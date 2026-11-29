@@ -26,5 +26,5 @@ export default {
   autoSelectAvailableAdvances: true,
   preventOwnersFromDeletingReportsAfterReviewCompleted: false,
   isReadOnly: false,
-  version: '3.1.0'
+  version: '3.2.0'
 } as const
