@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
+playwright_version=1.65.1
+test_dir="$RUNNER_TEMP/frontend-migration"
+mkdir -p "$test_dir"
+npm install --prefix "$test_dir" --no-save --package-lock=false "playwright@$playwright_version"
+
 cleanup() {
   if [ "$?" -ne 0 ]; then
     docker logs frontend-migration-previous || true
@@ -24,8 +30,8 @@ for port in 18765 18766; do
   done
   curl --fail --silent "http://127.0.0.1:${port}/sw.js" >/dev/null
 done
-cp frontend/tests/browser/*.mjs "$RUNNER_TEMP/frontend-migration/"
-cat > "$RUNNER_TEMP/frontend-migration/test.mjs" <<'EOF'
+cp frontend/tests/browser/*.mjs "$test_dir/"
+cat > "$test_dir/test.mjs" <<'EOF'
 import assert from 'node:assert/strict'
 import { createServer, request } from 'node:http'
 import { chromium, firefox } from 'playwright'
@@ -158,4 +164,7 @@ try {
   server.closeAllConnections()
 }
 EOF
-node "$RUNNER_TEMP/frontend-migration/test.mjs"
+# The tests and production images communicate over the runner's loopback ports.
+docker run --rm --init --ipc=host --network=host --env PREVIOUS_VERSION \
+  --mount "type=bind,source=$test_dir,target=/tests,readonly" --workdir /tests \
+  "mcr.microsoft.com/playwright:v${playwright_version}-noble" node test.mjs
