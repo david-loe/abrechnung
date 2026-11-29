@@ -338,11 +338,12 @@ export class TravelController extends Controller {
       allowNew: true,
       cb,
       async checkOldObject(oldObject: TravelDoc) {
+        const canEditApprovedTravel = oldObject.state === TravelState.APPROVED && request.user.access['approved:travel']
         if (
           !oldObject.historic &&
           oldObject.owner._id.equals(request.user._id) &&
           (oldObject.state === TravelState.APPROVED || oldObject.state === TravelState.IN_REVIEW) &&
-          oldObject.editor._id.equals(request.user._id)
+          (canEditApprovedTravel || oldObject.editor._id.equals(request.user._id))
         ) {
           await assertAdvanceOwnership(oldObject.owner, extendedBody.advances ?? oldObject.advances)
           await oldObject.saveToHistory()
