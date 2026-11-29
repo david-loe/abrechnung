@@ -1,3 +1,4 @@
+import { User } from 'abrechnung-common/types.js'
 import test, { type ExecutionContext } from 'ava'
 import mongoose, { Types } from 'mongoose'
 import { objectToFormFields } from '../../helper.js'
@@ -135,6 +136,33 @@ for (const type of reportTypes) {
     })
   }
 }
+
+test.serial('travel: an owner with approved:travel cannot withdraw a review after an examiner edits the travel', async (t) => {
+  const { id, examiner } = await fixture(t, 'travel', 'review')
+  await loginUser(agent, 'user')
+  const owner = (await agent.get('/user').expect(200)).body.data as User<string>
+
+  await loginUser(agent, examiner)
+  const reviewer = (await agent.get('/user').expect(200)).body.data as User<string>
+  const name = 'Renamed by examiner'
+  await agent.post('/examine/travel').send({ _id: id, name }).expect(200)
+  const expectedTravel = { state: states.review, editor: { _id: reviewer._id }, name }
+  t.like(await details('travel', id), expectedTravel)
+
+  try {
+    await reader
+      .post('/admin/user')
+      .send({ _id: owner._id, access: { ...owner.access, 'approved:travel': true } })
+      .expect(200)
+    await loginUser(agent, 'user')
+    const ownerWithAccess = (await agent.get('/user').expect(200)).body.data as User<string>
+    t.true(ownerWithAccess.access['approved:travel'])
+    await agent.post('/travel/approved').send({ _id: id }).expect(403)
+    t.like(await details('travel', id), expectedTravel)
+  } finally {
+    await reader.post('/admin/user').send({ _id: owner._id, access: owner.access }).expect(200)
+  }
+})
 
 for (const type of reportTypes) {
   test.serial(`${type}: a mixed booking batch books only the eligible report`, async (t) => {
