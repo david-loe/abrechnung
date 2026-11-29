@@ -14,6 +14,7 @@ async function loadLocaleMessages() {
 const i18n = i18next.createInstance({
   lng: 'de',
   fallbackLng: 'de',
+  returnEmptyString: true,
   resources: await loadLocaleMessages(),
   nsSeparator: false,
   interpolation: { prefix: '{', suffix: '}', nestingPrefix: "@:{'", nestingSuffix: "'}" }

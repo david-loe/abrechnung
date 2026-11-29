@@ -1,4 +1,6 @@
-FROM node:26.13.0-alpine
+FROM node:26.13.1-alpine
+
+RUN apk upgrade --no-cache
 
 LABEL org.opencontainers.image.source=https://github.com/david-loe/abrechnung
 LABEL org.opencontainers.image.description="abrechnung🧾 common DEVELOPMENT"

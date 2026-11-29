@@ -63,7 +63,7 @@ python3 dev-tools/tests/dependency-sync.py
 
 ## Production and browser checks
 
-The production CI job builds immutable images, runs the existing backend upgrade and frontend smoke checks, then `.github/scripts/frontend-migration.sh`. That script installs nothing: its caller provides Playwright 1.64.1 with Chromium and Firefox, and `RUNNER_TEMP/frontend-migration/node_modules` must contain it. It copies the browser example modules there and exercises the actual previous/current frontend images. The HTTP fixtures simulate backend replies; they do not replace frontend code. Backend API tests cover the real backend separately.
+The production CI job builds immutable images, runs the existing backend upgrade and frontend smoke checks, then `.github/scripts/frontend-migration.sh`. That script installs nothing: its caller provides Playwright 1.65.1 with Chromium and Firefox, and `RUNNER_TEMP/frontend-migration/node_modules` must contain it. It copies the browser example modules there and exercises the actual previous/current frontend images. The HTTP fixtures simulate backend replies; they do not replace frontend code. Backend API tests cover the real backend separately.
 
 For a local production validation, use separate image tags so the development images remain usable:
 

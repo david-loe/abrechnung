@@ -1,10 +1,10 @@
-FROM node:26.13.0-alpine
+FROM node:26.13.1-alpine
 
 LABEL org.opencontainers.image.source=https://github.com/david-loe/abrechnung
 LABEL org.opencontainers.image.description="abrechnung🧾 backend DEVELOPMENT"
 LABEL org.opencontainers.image.licenses=AGPL-3.0-only
 
-RUN apk add --no-cache tini
+RUN apk upgrade --no-cache && apk add --no-cache tini
 
 COPY common/docker-entrypoint.development.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod 755 /usr/local/bin/docker-entrypoint.sh
