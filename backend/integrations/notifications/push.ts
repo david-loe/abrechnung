@@ -1,7 +1,7 @@
 import { User } from 'abrechnung-common/types.js'
 import { SessionData } from 'express-session'
 import { Types } from 'mongoose'
-import webpush, { WebPushError } from 'web-push'
+import { sendNotification, WebPushError } from 'web-push'
 import { sessionStore } from '../../db.js'
 import ENV from '../../env.js'
 import { logger } from '../../logger.js'
@@ -52,12 +52,12 @@ export async function sendPushNotification(title: string, body: string, userIds:
 
     const latest = userSessions.reduce((max, session) => ((session.cookie.expires || 0) > (max.cookie.expires || 0) ? session : max))
     try {
-      await webpush.sendNotification(latest.subscription, payload, {
+      await sendNotification(latest.subscription, payload, {
         vapidDetails: { subject: ENV.VITE_FRONTEND_URL, publicKey: ENV.VITE_PUBLIC_VAPID_KEY, privateKey: ENV.PRIVATE_VAPID_KEY }
       })
       logger.debug(`Send push notification to ${userId}`)
     } catch (err) {
-      if ((err as WebPushError).statusCode === 410 || (err as WebPushError).statusCode === 404) {
+      if (err instanceof WebPushError && (err.statusCode === 410 || err.statusCode === 404)) {
         // need to clean up out-of-date subscriptions
       } else {
         logger.error(`Error while sending push notification to user '${userId}':`, err)

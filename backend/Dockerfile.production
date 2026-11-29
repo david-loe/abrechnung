@@ -1,4 +1,7 @@
-FROM node:26.13.0-alpine AS common-build
+FROM node:26.13.1-alpine AS node-base
+RUN apk upgrade --no-cache
+
+FROM node-base AS common-build
 
 WORKDIR /common
 
@@ -8,7 +11,7 @@ RUN npm ci
 COPY common/ ./
 RUN npm run build && npm prune --omit=dev && npm uninstall --no-save --omit=dev typescript
 
-FROM node:26.13.0-alpine AS backend-build
+FROM node-base AS backend-build
 
 WORKDIR /build
 
@@ -24,7 +27,7 @@ RUN npm run build \
   && npm prune --omit=dev \
   && npm uninstall --no-save --omit=dev typescript
 
-FROM node:26.13.0-alpine AS runtime
+FROM node-base AS runtime
 
 LABEL org.opencontainers.image.source=https://github.com/david-loe/abrechnung
 LABEL org.opencontainers.image.description="abrechnung🧾 backend"

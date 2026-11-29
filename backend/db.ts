@@ -92,7 +92,7 @@ export async function initDB() {
     if (DBsettings.migrateFrom) {
       assertSupportedMigration(DBsettings.migrateFrom, settings.version)
     }
-    if (DBsettings.version !== settings.version) {
+    if (DBsettings.version !== settings.version && !DBsettings.migrateFrom) {
       DBsettings.migrateFrom = DBsettings.version
     }
     DBsettings.version = settings.version
