@@ -56,10 +56,9 @@ export function assertSupportedMigration(migrateFrom: string, targetVersion: str
 export async function checkForMigrations() {
   const settings = await Settings.findOne()
   if (settings?.migrateFrom) {
-    const migrateFrom = settings.migrateFrom
-    assertSupportedMigration(migrateFrom, settings.version)
+    assertSupportedMigration(settings.migrateFrom, settings.version)
 
-    if (semver.lt(migrateFrom, '3.0.0')) {
+    if (semver.lt(settings.migrateFrom, '3.0.0')) {
       // Validate before changing any v3 report data. Each report is subsequently
       // converted atomically, so a retry can skip its already converted costs.
       for (const collectionName of ['travels', 'expensereports', 'healthcarecosts']) {
@@ -356,8 +355,10 @@ export async function checkForMigrations() {
           }
         )
       }
+      settings.migrateFrom = '3.0.0'
+      await settings.save()
     }
-    if (semver.lte(migrateFrom, '3.0.1')) {
+    if (semver.lte(settings.migrateFrom, '3.0.1')) {
       logger.info('Apply migration from v3.0.1: backfill expense report categories')
       const categories = await mongoose.connection
         .collection('categories')
@@ -379,6 +380,8 @@ export async function checkForMigrations() {
             : null
         await reports.updateOne({ _id: report._id, ...filter }, { $set: { category } })
       }
+      settings.migrateFrom = '3.0.2'
+      await settings.save()
     }
     settings.migrateFrom = undefined
     await settings.save()
