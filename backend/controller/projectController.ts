@@ -2,6 +2,7 @@ import { Body, Delete, Get, Post, Queries, Query, Request, Route, Security, Tags
 import { Project as IProject, locales, ProjectSimple, ProjectSimpleWithName, ProjectWithUsers } from 'abrechnung-common/types.js'
 import { Types } from 'mongoose'
 import { BACKEND_CACHE } from '../db.js'
+import Advance from '../models/advance.js'
 import ExpenseReport from '../models/expenseReport.js'
 import HealthCareCost from '../models/healthCareCost.js'
 import Project, { projectSchema, projectUsersSchema } from '../models/project.js'
@@ -87,21 +88,15 @@ export class ProjectAdminController extends Controller {
     return await this.deleter(Project, {
       _id: _id,
       referenceChecks: [
-        {
-          model: ExpenseReport,
-          paths: ['project', 'addUp.$elemMatch.project', 'expenses.cost.positions.project'],
-          conditions: { historic: false }
-        },
+        { model: User, paths: ['projects.assigned', 'projects.supervised'] },
+        { model: Advance, paths: ['project'], conditions: { historic: false } },
+        { model: ExpenseReport, paths: ['project', 'addUp.project', 'expenses.cost.positions.project'], conditions: { historic: false } },
         {
           model: Travel,
-          paths: ['project', 'addUp.$elemMatch.project', 'expenses.cost.positions.project', 'stages.cost.positions.project'],
+          paths: ['project', 'addUp.project', 'expenses.cost.positions.project', 'stages.cost.positions.project'],
           conditions: { historic: false }
         },
-        {
-          model: HealthCareCost,
-          paths: ['project', 'addUp.$elemMatch.project', 'expenses.cost.positions.project'],
-          conditions: { historic: false }
-        }
+        { model: HealthCareCost, paths: ['project', 'addUp.project', 'expenses.cost.positions.project'], conditions: { historic: false } }
       ],
       minDocumentCount: 1
     })

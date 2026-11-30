@@ -1,6 +1,6 @@
 import { baseCurrency, ReportModelName, travelExpenseItems } from 'abrechnung-common/types.js'
 import { divideAmount, multiplyAmountAndRound, roundAmount, subtractAmounts, sumAmounts } from 'abrechnung-common/utils/scripts.js'
-import mongoose from 'mongoose'
+import mongoose, { type Types } from 'mongoose'
 import semver from 'semver'
 import { logger } from './logger.js'
 import Settings from './models/settings.js'
@@ -44,6 +44,33 @@ export async function initializeUsersAndProjectsCreationAccess() {
         { $set: { 'accessIcons.create/usersAndProjects': ['person-plus', 'folder-plus'] } }
       )
   ])
+}
+
+async function removeOrphanedUserProjects() {
+  const projects = mongoose.connection.collection('projects')
+  const projectIds = new Set<string>()
+  for await (const project of projects.find({}, { projection: { _id: 1 } })) {
+    projectIds.add(project._id.toString())
+  }
+
+  const users = mongoose.connection.collection<{
+    projects?: { assigned?: (Types.ObjectId | null)[]; supervised?: (Types.ObjectId | null)[] }
+  }>('users')
+  const usersWithProjects = users.find(
+    { $or: [{ 'projects.assigned.0': { $exists: true } }, { 'projects.supervised.0': { $exists: true } }] },
+    { projection: { 'projects.assigned': 1, 'projects.supervised': 1 } }
+  )
+  for await (const user of usersWithProjects) {
+    const missingAssigned = user.projects?.assigned?.filter((id) => id !== null && !projectIds.has(id.toString()))
+    const missingSupervised = user.projects?.supervised?.filter((id) => id !== null && !projectIds.has(id.toString()))
+    const $pull = {
+      ...(missingAssigned?.length && { 'projects.assigned': { $in: missingAssigned } }),
+      ...(missingSupervised?.length && { 'projects.supervised': { $in: missingSupervised } })
+    }
+    if (Object.keys($pull).length > 0) {
+      await users.updateOne({ _id: user._id }, { $pull })
+    }
+  }
 }
 
 export function assertSupportedMigration(migrateFrom: string, targetVersion: string) {
@@ -382,6 +409,10 @@ export async function checkForMigrations() {
       }
       settings.migrateFrom = '3.0.2'
       await settings.save()
+    }
+    if (semver.lt(settings.migrateFrom, '3.2.2') && semver.gte(settings.version, '3.2.2')) {
+      logger.info('Apply migration to v3.2.2: remove orphaned project references from users')
+      await removeOrphanedUserProjects()
     }
     settings.migrateFrom = undefined
     await settings.save()

@@ -3,6 +3,7 @@ import { getSpecialLumpSumsList } from 'abrechnung-common/travel/lumpSums.js'
 import { CountryCode, Country as ICountry, locales } from 'abrechnung-common/types.js'
 import Country, { countrySchema } from '../models/country.js'
 import Travel from '../models/travel.js'
+import TravelSettings from '../models/travelSettings.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
 import { Controller, GetterQuery, SetterBody } from './controller.js'
 
@@ -40,6 +41,17 @@ export class CountryAdminController extends Controller {
     return await this.deleter(Country, {
       _id: _id,
       referenceChecks: [
+        { model: Country, paths: ['lumpSumsFrom'], conditions: { _id: { $ne: _id } } },
+        {
+          model: TravelSettings,
+          paths: [
+            'factorCateringLumpSumExceptions',
+            'factorOvernightLumpSumExceptions',
+            'fallbackLumpSumCountry',
+            'secondNightOnAirplaneLumpSumCountry',
+            'secondNightOnShipOrFerryLumpSumCountry'
+          ]
+        },
         {
           model: Travel,
           paths: [
@@ -47,7 +59,8 @@ export class CountryAdminController extends Controller {
             'destinationPlace.country',
             'stages.startLocation.country',
             'stages.endLocation.country',
-            'stages.midnightCountries.country'
+            'stages.midnightCountries.country',
+            'days.country'
           ],
           conditions: { historic: false }
         }

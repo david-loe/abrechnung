@@ -8,6 +8,7 @@ import LedgerAccount from '../models/ledgerAccount.js'
 import Organisation, { organisationSchema } from '../models/organisation.js'
 import Project from '../models/project.js'
 import Travel from '../models/travel.js'
+import User from '../models/user.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
 import { Controller, GetterQuery, SetterBody } from './controller.js'
 import { ValidationClientError } from './error.js'
@@ -103,7 +104,10 @@ export class OrganisationAdminController extends Controller {
   public async delete(@Query() _id: string) {
     return await this.deleter(Organisation, {
       _id: _id,
-      referenceChecks: [{ model: Project, paths: ['organisation'] }],
+      referenceChecks: [
+        { model: Project, paths: ['organisation'] },
+        { model: User, paths: ['settings.organisation'] }
+      ],
       minDocumentCount: 1
     })
   }
