@@ -1,6 +1,7 @@
 import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
 import { CurrencyCode, Currency as ICurrency, locales } from 'abrechnung-common/types.js'
 import Advance from '../models/advance.js'
+import Country from '../models/country.js'
 import Currency, { currencySchema } from '../models/currency.js'
 import ExpenseReport from '../models/expenseReport.js'
 import HealthCareCost from '../models/healthCareCost.js'
@@ -37,10 +38,11 @@ export class CurrencyAdminController extends Controller {
     return await this.deleter(Currency, {
       _id: _id,
       referenceChecks: [
-        { model: Travel, paths: ['stages.cost.currency', 'expenses.cost.currency'], conditions: { historic: false } },
-        { model: ExpenseReport, paths: ['expenses.cost.currency'], conditions: { historic: false } },
-        { model: HealthCareCost, paths: ['expenses.cost.currency'], conditions: { historic: false } },
-        { model: Advance, paths: ['budget.currency'], conditions: { historic: false } }
+        { model: Country, paths: ['currency'] },
+        { model: Travel, paths: ['stages.cost.currency', 'expenses.cost.currency', 'addUp.currency'], conditions: { historic: false } },
+        { model: ExpenseReport, paths: ['currency', 'expenses.cost.currency', 'addUp.currency'], conditions: { historic: false } },
+        { model: HealthCareCost, paths: ['expenses.cost.currency', 'addUp.currency'], conditions: { historic: false } },
+        { model: Advance, paths: ['budget.currency', 'balance.currency', 'offsetAgainst.currency'], conditions: { historic: false } }
       ],
       minDocumentCount: 1
     })

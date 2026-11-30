@@ -1,7 +1,9 @@
 import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
 import { HealthInsurance as IHealthInsurance, locales } from 'abrechnung-common/types.js'
 import { Types } from 'mongoose'
+import HealthCareCost from '../models/healthCareCost.js'
 import HealthInsurance, { healthInsuranceSchema } from '../models/healthInsurance.js'
+import User from '../models/user.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
 import { Controller, GetterQuery, SetterBody } from './controller.js'
 
@@ -31,7 +33,13 @@ export class HealthInsuranceAdminController extends Controller {
   }
   @Delete()
   public async delete(@Query() _id: string) {
-    return await this.deleter(HealthInsurance, { _id: _id })
+    return await this.deleter(HealthInsurance, {
+      _id,
+      referenceChecks: [
+        { model: User, paths: ['settings.insurance'] },
+        { model: HealthCareCost, paths: ['insurance'], conditions: { historic: false } }
+      ]
+    })
   }
   @Get('form')
   public async getForm() {
