@@ -410,9 +410,11 @@ export async function checkForMigrations() {
       settings.migrateFrom = '3.0.2'
       await settings.save()
     }
-    if (semver.lt(settings.migrateFrom, '3.2.2') && semver.gte(settings.version, '3.2.2')) {
-      logger.info('Apply migration to v3.2.2: remove orphaned project references from users')
+    if (semver.lte(settings.migrateFrom, '3.2.1')) {
+      logger.info('Apply migration from v3.2.1: remove orphaned project references from users')
       await removeOrphanedUserProjects()
+      settings.migrateFrom = '3.2.2'
+      await settings.save()
     }
     settings.migrateFrom = undefined
     await settings.save()
