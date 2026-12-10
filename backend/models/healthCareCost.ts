@@ -55,7 +55,6 @@ const populates = {
   bookings: [{ path: 'bookings.ledgerAccount' }, { path: 'bookings.project', select: { identifier: 1, organisation: 1 } }],
   project: [{ path: 'project' }],
   owner: [{ path: 'owner', select: { name: 1, email: 1, additionalDetails: 1 } }],
-  delegatedEditor: [{ path: 'delegatedEditor', select: { name: 1 } }],
   editor: [{ path: 'editor', select: { name: 1, email: 1 } }],
   log: healthCareCostStates.map((state) => ({ path: `log.${state}.by`, select: { name: 1, email: 1 } })),
   comments: [{ path: 'comments.author', select: { name: 1, email: 1 } }]

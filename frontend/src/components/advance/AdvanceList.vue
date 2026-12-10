@@ -164,10 +164,8 @@
         {{ advance.name }}
       </button>
     </template>
-    <template #item-editor="{ editor, delegatedEditor }: AdvanceSimple">
-      <span :title="formatter.name(delegatedEditor?.name ?? editor.name)">
-        {{ formatter.name(delegatedEditor?.name ?? editor.name, 'short') }}</span
-      >
+    <template #item-editor="{ editor }: AdvanceSimple">
+      <span :title="formatter.name(editor.name)"> {{ formatter.name(editor.name, 'short') }}</span>
     </template>
     <template #item-owner="{ owner }: AdvanceSimple">
       <span :title="formatter.name(owner.name)"> {{ formatter.name(owner.name, 'short') }}</span>

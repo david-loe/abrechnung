@@ -202,7 +202,6 @@ schema.methods.replaceReferences = async function (userIdToOverwrite: Types.Obje
   for (const collection of userReplaceCollections) {
     result[collection] = await mongoose.connection.collection(collection).updateMany(filter('owner'), update('owner'))
     await mongoose.connection.collection(collection).updateMany(filter('editor'), update('editor'))
-    await mongoose.connection.collection(collection).updateMany(filter('delegatedEditor'), update('delegatedEditor'))
     await mongoose.connection
       .collection(collection)
       .updateMany(filter('comments.author'), update('comments.$[elem].author'), arrayFilter('author'))

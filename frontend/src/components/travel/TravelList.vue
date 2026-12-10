@@ -194,10 +194,8 @@
     <template #item-destinationPlace="{ destinationPlace }">
       <PlaceElement :place="destinationPlace" />
     </template>
-    <template #item-editor="{ editor, delegatedEditor }">
-      <span :title="formatter.name(delegatedEditor?.name ?? editor.name)">
-        {{ formatter.name(delegatedEditor?.name ?? editor.name, 'short') }}</span
-      >
+    <template #item-editor="{ editor }">
+      <span :title="formatter.name(editor.name)"> {{ formatter.name(editor.name, 'short') }}</span>
     </template>
     <template #item-owner="{ owner }"><span :title="formatter.name(owner.name)"> {{ formatter.name(owner.name, 'short') }}</span></template>
     <template #item-state="{ progress, state }">

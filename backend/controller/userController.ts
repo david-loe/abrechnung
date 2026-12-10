@@ -235,33 +235,22 @@ export class UserAdminController extends Controller {
       referenceChecks: [
         {
           model: Travel,
-          paths: [
-            'owner',
-            'editor',
-            'delegatedEditor',
-            'comments.author',
-            'log.-10.by',
-            'log.0.by',
-            'log.10.by',
-            'log.20.by',
-            'log.30.by',
-            'log.40.by'
-          ],
+          paths: ['owner', 'editor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
           conditions: { historic: false }
         },
         {
           model: ExpenseReport,
-          paths: ['owner', 'editor', 'delegatedEditor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
+          paths: ['owner', 'editor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
           conditions: { historic: false }
         },
         {
           model: HealthCareCost,
-          paths: ['owner', 'editor', 'delegatedEditor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
+          paths: ['owner', 'editor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
           conditions: { historic: false }
         },
         {
           model: Advance,
-          paths: ['owner', 'editor', 'delegatedEditor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.30.by', 'log.40.by'],
+          paths: ['owner', 'editor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.30.by', 'log.40.by'],
           conditions: { historic: false }
         }
       ]

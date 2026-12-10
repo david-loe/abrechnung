@@ -581,7 +581,6 @@ export interface ReportSimple<idType extends _id = _id, S extends AnyState = Any
   name: string
   reference: number
   owner: ReportOwner<idType>
-  delegatedEditor?: UserWithName<idType>
   editor: UserSimple<idType>
   project: Project<idType>
   comment?: string | null

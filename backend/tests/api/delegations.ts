@@ -70,7 +70,8 @@ test('delegations require consent and acceptance, scope reports to their owner a
     })
     const saved = (await grantor.get(`/${type}`).query({ _id: report._id }).expect(200)).body.data
     t.is(saved.owner._id, owner._id)
-    t.is(saved.delegatedEditor._id, actor._id)
+    t.is(saved.editor._id, owner._id)
+    t.false(Object.hasOwn(saved, 'delegatedEditor'))
     t.is(saved.log[saved.state].by._id, actor._id)
     if (type === 'advance') t.is(saved.comments[0].author._id, actor._id)
     await delegate.get(`/${type}`).query({ _id: report._id }).expect(404)
