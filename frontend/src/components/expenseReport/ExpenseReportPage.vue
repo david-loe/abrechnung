@@ -26,12 +26,30 @@
           @edit="postExpense"
           @deleted="deleteExpense"
           @cancel="resetAndHide"
-          @next="() => {const next = getNext(modalObject as Expense<string>); if(next){showModal('edit', 'expense', next)}else{hideModal()}}"
-          @prev="() => {const prev = getPrev(modalObject as Expense<string>); if(prev){showModal('edit', 'expense', prev)}else{hideModal()}}" />
+          @next="
+            () => {
+              const next = getNext(modalObject as Expense<string>)
+              if (next) {
+                showModal('edit', 'expense', next)
+              } else {
+                hideModal()
+              }
+            }
+          "
+          @prev="
+            () => {
+              const prev = getPrev(modalObject as Expense<string>)
+              if (prev) {
+                showModal('edit', 'expense', prev)
+              } else {
+                hideModal()
+              }
+            }
+          " />
         <ExpenseReportForm
           v-else
           :mode="modalMode"
-          :expenseReport="(modalObject as Partial<ExpenseReportSimple<string>>)"
+          :expenseReport="modalObject as Partial<ExpenseReportSimple<string>>"
           :loading="modalFormIsLoading"
           :owner="expenseReport.owner"
           :update-user-org="endpointPrefix !== 'examine/' && !viewOnly"
@@ -55,7 +73,7 @@
           </nav>
         </div>
         <div class="col-auto">
-          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(expenseReport.reference,'ExpenseReport')" />
+          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(expenseReport.reference, 'ExpenseReport')" />
         </div>
       </div>
 
@@ -128,15 +146,13 @@
                     type="button"
                     :class="
                       'dropdown-item clickable' +
-                      (viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE)
-                        ? ' disabled'
-                        : '')
+                      (viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE) ? ' disabled' : '')
                     "
                     @click="
-                    viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE)
-                      ? null
-                      : deleteExpenseReport()
-                  ">
+                      viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE)
+                        ? null
+                        : deleteExpenseReport()
+                    ">
                     <span class="me-1"><i class="bi bi-trash"></i></span>
                     <span>{{ t('labels.delete') }}</span>
                   </button>
@@ -148,8 +164,8 @@
         <div class="text-secondary">
           {{
             (endpointPrefix === 'examine/' || viewOnly ? formatter.name(expenseReport.owner.name) + ' - ' : '') +
-              expenseReport.project.identifier +
-              (expenseReport.project.name ? ' ' + expenseReport.project.name : '')
+            expenseReport.project.identifier +
+            (expenseReport.project.name ? ' ' + expenseReport.project.name : '')
           }}
         </div>
       </div>
@@ -177,7 +193,6 @@
                 :template-fields="[
                   'cost.date',
                   'description',
-                  'cost.positions.0.description',
                   'cost.positions.0.grossAmount',
                   'cost.currency',
                   'cost.positions.0.project',
@@ -185,17 +200,7 @@
                   'cost.positions.0.vatRate',
                   'note'
                 ]"
-                :transformers="[
-                  { path: 'cost.date', fn: convertGermanDateToHTMLDate },
-                  { path: 'cost.currency', fn: (v) => v },
-                  { path: 'cost.positions.0.grossAmount', fn: (v) => Number.parseFloat(v || '0') },
-                  { path: 'cost.positions.0.vatRate', fn: (v) => Number.parseFloat(v || '0') },
-                  {
-                    path: 'cost.positions.0.project',
-                    fn: (v) => (v ? getById(v as string, APP_DATA?.projects || [])?._id : expenseReport.project._id)
-                  },
-                  { path: 'cost.positions.0.category', fn: (v) => (v ? (getById(v as string, APP_DATA?.categories || [])?._id ?? v) : expenseReport.category?._id) }
-                ]"
+                :prepare-rows="(rows) => prepareExpenseRows(rows, expenseReport, APP_DATA?.projects ?? [], APP_DATA?.categories ?? [])"
                 @submitted="() => (isReadOnly ? null : getExpenseReport())" />
             </div>
           </div>
@@ -371,7 +376,7 @@
 <script lang="ts" setup>
 import { type ValidationResult, Validator } from 'abrechnung-common/report/validator.js'
 import { Expense, ExpenseReport, ExpenseReportSimple, ExpenseReportState, State, UserSimple } from 'abrechnung-common/types.js'
-import { convertGermanDateToHTMLDate, getById, refNumberToString } from 'abrechnung-common/utils/scripts.js'
+import { getById, refNumberToString } from 'abrechnung-common/utils/scripts.js'
 import { sortByPath } from 'abrechnung-common/utils/sort.js'
 import { computed, PropType, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -396,6 +401,7 @@ import ExpenseForm from '@/components/expenseReport/forms/ExpenseForm.vue'
 import ExpenseReportForm from '@/components/expenseReport/forms/ExpenseReportForm.vue'
 import { saveExpense, saveExpenseReportDetails } from '@/components/expenseReport/scripts.js'
 import { getHasUnusedAdvances } from '@/components/scripts.js'
+import { prepareExpenseRows } from '@/csvImport.js'
 import APP_LOADER from '@/dataLoader.js'
 import { formatter } from '@/formatter.js'
 import { showFile } from '@/helper.js'
