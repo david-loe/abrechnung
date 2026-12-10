@@ -25,6 +25,7 @@ export interface APICallOptions {
 // These read-only reference lists are shared by all authenticated users.
 const sharedReads = new Set([
   'currency',
+  'currency/exchangeRate',
   'country',
   'settings',
   'travelSettings',

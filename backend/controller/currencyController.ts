@@ -1,5 +1,6 @@
 import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
 import { CurrencyCode, Currency as ICurrency, locales } from 'abrechnung-common/types.js'
+import { createCurrencyConverter } from '../factory.js'
 import Advance from '../models/advance.js'
 import Country from '../models/country.js'
 import Currency, { currencySchema } from '../models/currency.js'
@@ -17,6 +18,12 @@ export class CurrencyController extends Controller {
   @Get()
   public async get(@Queries() query: GetterQuery<ICurrency>) {
     return await this.getter(Currency, { query })
+  }
+
+  @Get('exchangeRate')
+  public async getExchangeRate(@Query() currency: CurrencyCode, @Query() date: Date) {
+    const conversion = await createCurrencyConverter().convert(date, 1, currency)
+    return { data: conversion?.rate ?? null }
   }
 }
 

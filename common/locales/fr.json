@@ -69,6 +69,7 @@
     "rateLimitExceeded": "Limite de taux de requêtes dépassée !",
     "reloadRequired": "Rafraîchissement requis",
     "reportCurrencyConflict": "Tous les frais et avances doivent utiliser la devise sélectionnée pour le décompte.",
+    "reportExchangeRatePending": "Le total en EUR s’affichera une fois le taux de change du rapport fixé.",
     "reviewBlockedByConflictsX": "Conflits bloquants : {X}.",
     "reviewBlockedByValidationErrorsX": "Corrigez les {X} erreurs de validation avant de soumettre.",
     "reviewRequirementsNotMet": "Le rapport ne peut pas encore être soumis pour examen.",

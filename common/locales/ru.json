@@ -69,6 +69,7 @@
     "rateLimitExceeded": "Превышено лимит запросов!",
     "reloadRequired": "Требуется перезагрузка",
     "reportCurrencyConflict": "Все расходы и авансы должны использовать выбранную валюту отчета.",
+    "reportExchangeRatePending": "Сумма в евро появится после установки обменного курса для отчёта.",
     "reviewBlockedByConflictsX": "Блокирующие конфликты: {X}.",
     "reviewBlockedByValidationErrorsX": "Исправьте все {X} ошибок валидации перед отправкой.",
     "reviewRequirementsNotMet": "Отчет пока нельзя отправить на проверку.",

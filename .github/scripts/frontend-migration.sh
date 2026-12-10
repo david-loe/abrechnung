@@ -37,6 +37,7 @@ import { createServer, request } from 'node:http'
 import { chromium, firefox } from 'playwright'
 import { testDelegations } from './delegations.mjs'
 import { testUserManagement } from './userManagement.mjs'
+import { testExpenseTotal } from './expenseTotal.mjs'
 import { testInteractions } from './interactions.mjs'
 import { testPasskeys } from './passkeys.mjs'
 import { testWorkerLifecycle } from './workerLifecycle.mjs'
@@ -149,6 +150,7 @@ try {
       await testUserManagement(browser, origin)
       await testDelegations(browser, origin)
       await testInteractions(browser, origin)
+      await testExpenseTotal(browser, origin)
       // WebAuthn RP IDs require a hostname rather than a loopback IP address.
       await testPasskeys(browser, origin.replace('127.0.0.1', 'localhost'))
       await testWorkerLifecycle(browser, origin, currentEntry)

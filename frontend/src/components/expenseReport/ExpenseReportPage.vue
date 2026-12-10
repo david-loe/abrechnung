@@ -17,7 +17,7 @@
           :mode="modalMode"
           :default-project="expenseReport.project"
           :category="expenseReport.category || undefined"
-          :report-currency="expenseReport.currency || undefined"
+          :report="expenseReport"
           :endpointPrefix="endpointPrefix"
           :ownerId="endpointPrefix === 'examine/' || viewOnly ? expenseReport.owner._id : undefined"
           :show-next-button="modalMode === 'edit' && Boolean(getNext(modalObject as Expense<string>))"
@@ -569,6 +569,7 @@ async function completeReview() {
 async function saveExchangeRateDate(exchangeRateDate: Date | null) {
   if (!canEditExchangeRateDate.value || exchangeRateDateSaving.value) return
   expenseReport.value.exchangeRateDate = exchangeRateDate
+  expenseReport.value.exchangeRate = undefined
   exchangeRateDateSaving.value = true
   const result = await API.setter<ExpenseReport<string>>(
     `${props.endpointPrefix}expenseReport${props.endpointPrefix === 'examine/' ? '' : '/inWork'}`,
