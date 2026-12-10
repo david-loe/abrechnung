@@ -26,12 +26,30 @@
           @edit="postExpense"
           @deleted="deleteExpense"
           @cancel="resetAndHide"
-          @next="() => {const next = getNext(modalObject as Expense<string>); if(next){showModal('edit', 'expense', next)}else{hideModal()}}"
-          @prev="() => {const prev = getPrev(modalObject as Expense<string>); if(prev){showModal('edit', 'expense', prev)}else{hideModal()}}" />
+          @next="
+            () => {
+              const next = getNext(modalObject as Expense<string>)
+              if (next) {
+                showModal('edit', 'expense', next)
+              } else {
+                hideModal()
+              }
+            }
+          "
+          @prev="
+            () => {
+              const prev = getPrev(modalObject as Expense<string>)
+              if (prev) {
+                showModal('edit', 'expense', prev)
+              } else {
+                hideModal()
+              }
+            }
+          " />
         <ExpenseReportForm
           v-else
           :mode="modalMode"
-          :expenseReport="(modalObject as Partial<ExpenseReportSimple<string>>)"
+          :expenseReport="modalObject as Partial<ExpenseReportSimple<string>>"
           :loading="modalFormIsLoading"
           :owner="expenseReport.owner"
           :update-user-org="endpointPrefix !== 'examine/' && !viewOnly"
@@ -55,7 +73,7 @@
           </nav>
         </div>
         <div class="col-auto">
-          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(expenseReport.reference,'ExpenseReport')" />
+          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(expenseReport.reference, 'ExpenseReport')" />
         </div>
       </div>
 
@@ -128,15 +146,13 @@
                     type="button"
                     :class="
                       'dropdown-item clickable' +
-                      (viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE)
-                        ? ' disabled'
-                        : '')
+                      (viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE) ? ' disabled' : '')
                     "
                     @click="
-                    viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE)
-                      ? null
-                      : deleteExpenseReport()
-                  ">
+                      viewOnly || (isReadOnly && endpointPrefix === 'examine/' && expenseReport.state < State.BOOKABLE)
+                        ? null
+                        : deleteExpenseReport()
+                    ">
                     <span class="me-1"><i class="bi bi-trash"></i></span>
                     <span>{{ t('labels.delete') }}</span>
                   </button>
@@ -148,8 +164,8 @@
         <div class="text-secondary">
           {{
             (endpointPrefix === 'examine/' || viewOnly ? formatter.name(expenseReport.owner.name) + ' - ' : '') +
-              expenseReport.project.identifier +
-              (expenseReport.project.name ? ' ' + expenseReport.project.name : '')
+            expenseReport.project.identifier +
+            (expenseReport.project.name ? ' ' + expenseReport.project.name : '')
           }}
         </div>
       </div>
