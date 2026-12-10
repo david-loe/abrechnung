@@ -13504,6 +13504,22 @@
 			"SetterBody_IDisplaySettings_mongoose.Types.ObjectId__": {
 				"$ref": "#/components/schemas/SetterPartial_IDisplaySettings_mongoose.Types.ObjectId_.NoPost_"
 			},
+			"UserWithName_mongoose.Types.ObjectId_": {
+				"properties": {
+					"_id": {
+						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+					},
+					"name": {
+						"$ref": "#/components/schemas/Name"
+					}
+				},
+				"required": [
+					"_id",
+					"name"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
 			"GETResponse_Currency-or-Currency-Array_": {
 				"properties": {
 					"data": {
@@ -16714,7 +16730,16 @@
 						]
 					}
 				],
-				"parameters": []
+				"parameters": [
+					{
+						"in": "query",
+						"name": "tokenId",
+						"required": false,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			},
 			"delete": {
 				"operationId": "DeleteUploadToken",
@@ -16738,7 +16763,16 @@
 						]
 					}
 				],
-				"parameters": []
+				"parameters": [
+					{
+						"in": "query",
+						"name": "tokenId",
+						"required": false,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			},
 			"post": {
 				"operationId": "PostUploadToken",
@@ -16755,6 +16789,9 @@
 													"properties": {
 														"expireAt": {
 															"$ref": "#/components/schemas/NativeDate"
+														},
+														"delegation": {
+															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
 														},
 														"files": {
 															"items": {
@@ -26641,6 +26678,230 @@
 					}
 				],
 				"parameters": []
+			}
+		},
+		"/user/delegations": {
+			"get": {
+				"operationId": "List",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"data": {
+											"items": {
+												"properties": {
+													"accepted": {
+														"type": "boolean"
+													},
+													"delegate": {
+														"$ref": "#/components/schemas/UserWithName_mongoose.Types.ObjectId_"
+													},
+													"grantor": {
+														"$ref": "#/components/schemas/UserWithName_mongoose.Types.ObjectId_"
+													},
+													"_id": {
+														"type": "string"
+													}
+												},
+												"required": [
+													"accepted",
+													"delegate",
+													"grantor",
+													"_id"
+												],
+												"type": "object"
+											},
+											"type": "array"
+										}
+									},
+									"required": [
+										"data"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"User"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					}
+				],
+				"parameters": []
+			},
+			"post": {
+				"operationId": "Invite",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"message": {
+											"type": "string"
+										},
+										"result": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"message",
+										"result"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"User"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"confirmed": {
+										"type": "boolean"
+									},
+									"email": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"confirmed",
+									"email"
+								],
+								"type": "object"
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"operationId": "Remove",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"message": {
+											"type": "string"
+										},
+										"result": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"message",
+										"result"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"User"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/user/delegations/accept": {
+			"post": {
+				"operationId": "Accept",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"message": {
+											"type": "string"
+										},
+										"result": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"message",
+										"result"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"User"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					}
+				],
+				"parameters": [],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"_id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"_id"
+								],
+								"type": "object"
+							}
+						}
+					}
+				}
 			}
 		},
 		"/currency": {
