@@ -1,0 +1,106 @@
+import { readFile } from 'node:fs/promises'
+import { type DelegationSummary, type User } from 'abrechnung-common/types.js'
+import test from 'ava'
+import mongoose from 'mongoose'
+import createAgent, { loginUser, shutdown } from '../_agent.js'
+
+test('delegations require consent and acceptance, scope reports to their owner and stop working immediately when revoked', async (t) => {
+  const grantor = await createAgent()
+  const delegate = await createAgent()
+  const other = await createAgent()
+  t.teardown(shutdown)
+  await loginUser(grantor, 'user')
+  await loginUser(delegate, 'admin')
+  await loginUser(other, 'travel')
+  const owner = (await grantor.get('/user')).body.data as User<string>
+  const actor = (await delegate.get('/user')).body.data as User<string>
+  const third = (await other.get('/user')).body.data as User<string>
+  const path = '/user/delegations'
+  await grantor.post(path).send({ email: actor.email, confirmed: false }).expect(422)
+  await grantor.post(path).send({ email: owner.email, confirmed: true }).expect(422)
+  const invites = await Promise.all([1, 2].map(() => grantor.post(path).send({ email: actor.email, confirmed: true })))
+  t.deepEqual(invites.map((r) => r.status).sort(), [200, 409])
+  const id = invites.find((r) => r.status === 200)?.body.result as string
+  t.teardown(async () => {
+    await grantor.delete(path).query({ _id: id })
+  })
+  const second = (await grantor.post(path).send({ email: third.email, confirmed: true }).expect(200)).body.result
+  await other.post(`${path}/accept`).send({ _id: second }).expect(200)
+  await other.delete(path).query({ _id: second }).expect(200)
+  await other.get(`/delegated/${second}/user`).expect(409)
+  const scoped = `/delegated/${id}`
+  await delegate.get(`${scoped}/user`).expect(409)
+  await other.post(`${path}/accept`).send({ _id: id }).expect(404)
+  await delegate.post(`${path}/accept`).send({ _id: id }).expect(200)
+  const list = (await delegate.get(path)).body.data as DelegationSummary[]
+  t.like(
+    list.find((entry) => entry._id === id),
+    { accepted: true, grantor: { _id: owner._id }, delegate: { _id: actor._id } }
+  )
+  const context = (await delegate.get(`${scoped}/user`).expect(200)).body.data
+  t.is(context._id, owner._id)
+  t.falsy(context.access.admin)
+  t.falsy(context.fk)
+  await delegate.get(`${scoped}/admin/user`).expect(403)
+  await delegate.post(`${scoped}/user/settings`).send({ language: 'en' }).expect(403)
+  await other.get(`${scoped}/advance`).expect(409)
+  const project = (await grantor.get('/project')).body.data[0]
+  const insurance = (await grantor.get('/healthInsurance')).body.data[0]
+  for (const [type, action, model] of [
+    ['expenseReport', 'inWork', 'ExpenseReport'],
+    ['travel', 'appliedFor', 'Travel'],
+    ['healthCareCost', 'inWork', 'HealthCareCost'],
+    ['advance', 'appliedFor', 'Advance']
+  ]) {
+    const body = {
+      name: 'Delegate scenario',
+      project,
+      insurance,
+      patientName: 'Patient',
+      reason: 'Conference',
+      destinationPlace: { country: 'DE', place: 'Berlin' },
+      startDate: '2026-07-01',
+      endDate: '2026-07-01',
+      budget: { amount: 100, currency: 'EUR' },
+      comment: 'Delegate submitted'
+    }
+    const report = (await delegate.post(`${scoped}/${type}/${action}`).send(body).expect(200)).body.result
+    t.teardown(async () => {
+      await mongoose.model(model).deleteOne({ _id: report._id })
+    })
+    const saved = (await grantor.get(`/${type}`).query({ _id: report._id }).expect(200)).body.data
+    t.is(saved.owner._id, owner._id)
+    t.is(saved.delegatedEditor._id, actor._id)
+    t.is(saved.log[saved.state].by._id, actor._id)
+    if (type === 'advance') t.is(saved.comments[0].author._id, actor._id)
+    await delegate.get(`/${type}`).query({ _id: report._id }).expect(404)
+    const result = await delegate.get(`${scoped}/search/ref`).query({ ref: saved.reference, type: model }).expect(200)
+    t.is(result.body.data._id, saved._id)
+  }
+  const token = (await delegate.post(`${scoped}/user/token`).send({}).expect(200)).body.result
+  const upload = { tokenId: token._id, userId: owner._id }
+  await delegate.get('/upload/new').query(upload).expect(200)
+  await delegate
+    .post('/upload/new')
+    .query(upload)
+    .field('files[0][name]', 'Receipt.pdf')
+    .field('files[0][type]', 'application/pdf')
+    .attach('files[0][data]', 'tests/files/dummy.pdf')
+    .expect(204)
+  const files = (await delegate.get(`${scoped}/user/token`).query({ tokenId: token._id }).expect(200)).body.data.files
+  const receipt = files[0]._id
+  t.teardown(async () => {
+    await mongoose.model('DocumentFile').deleteOne({ _id: receipt })
+  })
+  const bytes = await readFile('tests/files/dummy.pdf')
+  t.deepEqual((await grantor.get('/documentFile').query({ _id: receipt }).expect(200)).body, bytes)
+  t.deepEqual((await delegate.get(`${scoped}/documentFile`).query({ _id: receipt }).expect(200)).body, bytes)
+  await delegate.get('/documentFile').query({ _id: receipt }).expect(403)
+  await grantor.delete(path).query({ _id: id }).expect(200)
+  await delegate.get(`${scoped}/documentFile`).query({ _id: receipt }).expect(409)
+  await delegate.get('/upload/new').query(upload).expect(401)
+  const before = (await grantor.get('/expenseReport')).body
+  await delegate.post(`${scoped}/expenseReport/inWork`).send({ name: 'After revocation', project }).expect(409)
+  t.deepEqual((await grantor.get('/expenseReport')).body, before)
+  t.false(((await delegate.get(path)).body.data as DelegationSummary[]).some((entry) => entry._id === id))
+})

@@ -10,6 +10,7 @@ import {
 } from 'abrechnung-common/types.js'
 import { addUp } from 'abrechnung-common/utils/scripts.js'
 import { HydratedDocument, Model, model, mongo, Query, Schema, Types } from 'mongoose'
+import { delegationContext } from '../delegationScope.js'
 import { createOperationServices } from '../factory.js'
 import {
   addHistoryEntry,
@@ -76,6 +77,7 @@ const populates = {
   bookings: [{ path: 'bookings.ledgerAccount' }, { path: 'bookings.project', select: { identifier: 1, organisation: 1 } }],
   project: [{ path: 'project' }],
   owner: [{ path: 'owner', select: { name: 1, email: 1, additionalDetails: 1 } }],
+  delegatedEditor: [{ path: 'delegatedEditor', select: { name: 1 } }],
   editor: [{ path: 'editor', select: { name: 1, email: 1 } }],
   log: expenseReportStates.map((state) => ({ path: `log.${state}.by`, select: { name: 1, email: 1 } })),
   comments: [{ path: 'comments.author', select: { name: 1, email: 1 } }]
@@ -133,7 +135,10 @@ schema.methods.calculateExchangeRates = async function () {
 
 schema.methods.addComment = function () {
   if (this.comment) {
-    this.comments.push({ text: this.comment, author: this.editor, toState: this.state } as Comment<Types.ObjectId, ExpenseReportState>)
+    this.comments.push({ text: this.comment, author: delegationContext.getStore()?.actor ?? this.editor, toState: this.state } as Comment<
+      Types.ObjectId,
+      ExpenseReportState
+    >)
     this.comment = undefined
   }
 }

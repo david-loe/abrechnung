@@ -35,6 +35,7 @@ cat > "$test_dir/test.mjs" <<'EOF'
 import assert from 'node:assert/strict'
 import { createServer, request } from 'node:http'
 import { chromium, firefox } from 'playwright'
+import { testDelegations } from './delegations.mjs'
 import { testUserManagement } from './userManagement.mjs'
 import { testInteractions } from './interactions.mjs'
 import { testPasskeys } from './passkeys.mjs'
@@ -146,6 +147,7 @@ try {
       assert.equal(await observer.evaluate(() => performance.timeOrigin), observerDocument, 'Backend tabs must remain untouched')
       console.log(`${browserType.name()}: production ${process.env.PREVIOUS_VERSION} -> current worker and frontend; all tabs reloaded with query and fragment intact`)
       await testUserManagement(browser, origin)
+      await testDelegations(browser, origin)
       await testInteractions(browser, origin)
       // WebAuthn RP IDs require a hostname rather than a loopback IP address.
       await testPasskeys(browser, origin.replace('127.0.0.1', 'localhost'))

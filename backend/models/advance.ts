@@ -13,6 +13,7 @@ import {
 } from 'abrechnung-common/types.js'
 import { getBaseCurrencyAmount, multiplyAmountAndRound, roundAmount, subtractAmounts } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { Document, HydratedDocument, Model, model, Query, Schema, Types } from 'mongoose'
+import { delegationContext } from '../delegationScope.js'
 import { createOperationServices } from '../factory.js'
 import { setAdvanceBalance } from '../helper.js'
 import { addHistoryEntry, addReferenceOnNewDocs, costObject, populateAll, populateSelected, requestBaseSchema, setLog } from './helper.js'
@@ -68,6 +69,7 @@ const populates = {
   bookings: [{ path: 'bookings.ledgerAccount' }, { path: 'bookings.project', select: { identifier: 1, organisation: 1 } }],
   project: [{ path: 'project' }],
   owner: [{ path: 'owner', select: { name: 1, email: 1, additionalDetails: 1 } }],
+  delegatedEditor: [{ path: 'delegatedEditor', select: { name: 1 } }],
   editor: [{ path: 'editor', select: { name: 1, email: 1 } }],
   log: advanceStates.map((state) => ({ path: `log.${state}.by`, select: { name: 1, email: 1 } })),
   comments: [{ path: 'comments.author', select: { name: 1, email: 1 } }]
@@ -209,7 +211,10 @@ schema.methods.offset = async function (
 
 schema.methods.addComment = function () {
   if (this.comment) {
-    this.comments.push({ text: this.comment, author: this.editor, toState: this.state } as Comment<Types.ObjectId, AdvanceState>)
+    this.comments.push({ text: this.comment, author: delegationContext.getStore()?.actor ?? this.editor, toState: this.state } as Comment<
+      Types.ObjectId,
+      AdvanceState
+    >)
     this.comment = undefined
   }
 }

@@ -25,6 +25,7 @@ export async function browserFixture(browser) {
       },
       { _id: '000000000000000000000011', name: 'Meals', for: 'both', style: { color: '#336699', text: 'white' }, ledgerAccount: 'ledger' }
     ],
+    delegations: [],
     handlers: {},
     requests: [],
     errors: []
@@ -46,7 +47,7 @@ export async function browserFixture(browser) {
   await context.route('**/api/**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
-    const path = url.pathname.replace('/api/', '')
+    let path = url.pathname.replace('/api/', '')
     state.requests.push({ path, method: request.method(), query: url.search })
     if (
       !['GET', 'HEAD', 'OPTIONS'].includes(request.method()) &&
@@ -58,6 +59,17 @@ export async function browserFixture(browser) {
     if (handler) {
       await handler(route)
       return
+    }
+    let user = state.user
+    if (path.startsWith('delegated/')) {
+      const [, id, ...segments] = path.split('/')
+      const entry = state.delegations.find((value) => value._id === id && value.accepted)
+      if (!entry) {
+        await route.fulfill({ status: 409, json: { name: 'delegation.unavailable' } })
+        return
+      }
+      user = { ...user, ...entry.grantor, access: { user: true, 'inWork:expenseReport': true } }
+      path = segments.join('/')
     }
     if (path === 'auth/csrf') {
       await route.fulfill({ json: { csrfToken: 'a'.repeat(43) }, headers: { 'Cache-Control': 'no-store' } })
@@ -99,7 +111,12 @@ export async function browserFixture(browser) {
       if (pattern) categories = categories.filter(({ name }) => name.toLowerCase().includes(pattern.toLowerCase()))
     }
     const responses = {
-      user: state.user,
+      user,
+      'user/delegations': state.delegations,
+      expenseReport: [],
+      healthCareCost: [],
+      travel: [],
+      advance: [],
       'admin/user': state.users,
       'admin/user/form': form,
       users: state.users,

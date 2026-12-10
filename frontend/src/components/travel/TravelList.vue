@@ -10,7 +10,7 @@
     :rowsPerPage="props.rowsPerPage"
     :items-selected="props.itemsSelected"
     :dbKeyPrefix="props.dbKeyPrefix"
-    @update:items-selected="(v) => emits('update:itemsSelected',(v as TravelSimple[]))"
+    @update:items-selected="(v) => emits('update:itemsSelected', v as TravelSimple[])"
     @loaded="emits('loaded')">
     <template #header-reference="header">
       <div class="filter-column">
@@ -143,7 +143,7 @@
         </div>
         <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: Only stops clicks from bubbling to the enclosing row; child controls handle keyboard interaction. -->
         <div v-if="showFilter.owner" @click.stop>
-          <UserSelector v-model="(filter.owner as InstanceType<typeof UserSelector>['$props']['modelValue'])" />
+          <UserSelector v-model="filter.owner as InstanceType<typeof UserSelector>['$props']['modelValue']" />
         </div>
       </div>
     </template>
@@ -167,7 +167,7 @@
         </div>
       </div>
     </template>
-    <template #item-reference="{reference}">
+    <template #item-reference="{ reference }">
       <RefStringBadge :number="reference" type="Travel" :show-copy="false" />
     </template>
     <template #item-name="travel: TravelSimple">
@@ -194,13 +194,15 @@
     <template #item-destinationPlace="{ destinationPlace }">
       <PlaceElement :place="destinationPlace" />
     </template>
-    <template #item-editor="{ editor }">
-      <span :title="formatter.name(editor.name)"> {{ formatter.name(editor.name, 'short') }}</span>
+    <template #item-editor="{ editor, delegatedEditor }">
+      <span :title="formatter.name(delegatedEditor?.name ?? editor.name)">
+        {{ formatter.name(delegatedEditor?.name ?? editor.name, 'short') }}</span
+      >
     </template>
     <template #item-owner="{ owner }"><span :title="formatter.name(owner.name)"> {{ formatter.name(owner.name, 'short') }}</span></template>
     <template #item-state="{ progress, state }">
-      <StateBadge :state="state" :StateEnum="TravelState" style="display: inline-block" />
-      <ProgressCircle class="ms-3" v-if="state === TravelState.APPROVED" :progress="progress" style="display: inline-block" />
+      <StateBadge :state="state" :StateEnum="TravelState" style="display: inline-block;" />
+      <ProgressCircle class="ms-3" v-if="state === TravelState.APPROVED" :progress="progress" style="display: inline-block;" />
     </template>
     <template #item-organisation="{ project }">
       <span v-if="APP_DATA">{{ getById(project.organisation, APP_DATA.organisations)?.name }}</span>

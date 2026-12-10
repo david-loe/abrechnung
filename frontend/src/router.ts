@@ -6,6 +6,7 @@ import { adminSections, defaultAdminSection } from '@/components/settings/adminS
 import { registerVueformLanguageChange } from '@/dataLoader.js'
 import { logger } from '@/logger.js'
 import { getValidOfflineContext, purgeSession, refreshAuthContext, sessionState } from '@/session.js'
+import { activeDelegation, changeDelegation, delegationUnavailable } from './delegationContext.js'
 
 const routes = [
   {
@@ -198,6 +199,15 @@ let vueformLoaded = false
 
 router.beforeEach(async (to) => {
   const offline = !sessionState.isOnline.value
+  if (activeDelegation && offline) {
+    delegationUnavailable()
+    return false
+  }
+  if (activeDelegation && (to.path === '/user/settings' || to.path === '/login')) {
+    changeDelegation(null, to.fullPath)
+    return false
+  }
+  if (activeDelegation && /^\/(admin|approve|examine|book|create)(\/|$)/.test(to.path)) return '/user'
   if (offline && to.meta.requiresAuth && !to.meta.offlineCapable) return { path: '/offline-unavailable', query: { redirect: to.fullPath } }
   if (to.meta.requiresAuth && !(await auth())) return { path: '/login', query: { redirect: to.fullPath } }
   if (to.meta.requiredAccess && !sessionState.authContext.value?.permissions[to.meta.requiredAccess as Access]) {

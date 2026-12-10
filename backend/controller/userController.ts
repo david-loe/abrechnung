@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { Body, Consumes, Delete, Get, Middlewares, Post, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
 import {
   BankAccount,
@@ -14,11 +15,13 @@ import { mongo, Types } from 'mongoose'
 import { PushSubscription } from 'web-push'
 import { getActionCounts } from '../actionCounts.js'
 import { generateBearerToken, hashToken } from '../authStrategies/http-bearer.js'
+import { delegationContext } from '../delegationScope.js'
 import ENV from '../env.js'
 import { documentFileHandler, fileHandler } from '../helper.js'
 import i18n from '../i18n.js'
 import { enqueueMail } from '../integrations/notifications/email.js'
 import Advance from '../models/advance.js'
+import Delegation from '../models/delegation.js'
 import ExpenseReport from '../models/expenseReport.js'
 import HealthCareCost from '../models/healthCareCost.js'
 import Passkey from '../models/passkey.js'
@@ -48,18 +51,38 @@ export class UserController extends Controller {
   }
 
   @Get('token')
-  public getUploadToken(@Request() request: AuthenticatedExpressRequest) {
+  public async getUploadToken(@Request() request: AuthenticatedExpressRequest, @Query() tokenId?: string) {
+    const scope = delegationContext.getStore()
+    if (scope) {
+      const token =
+        tokenId && Types.ObjectId.isValid(tokenId)
+          ? await Token.findOne({ _id: tokenId, delegation: scope.delegationId, expireAt: { $gt: new Date() } })
+              .populate('files', 'name type')
+              .lean()
+          : null
+      return { data: token }
+    }
     return { data: request.user.token }
   }
 
   @Delete('token')
-  public async deleteUploadToken(@Request() request: AuthenticatedExpressRequest) {
+  public async deleteUploadToken(@Request() request: AuthenticatedExpressRequest, @Query() tokenId?: string) {
+    const scope = delegationContext.getStore()
+    if (scope) {
+      if (tokenId && Types.ObjectId.isValid(tokenId)) await Token.deleteOne({ _id: tokenId, delegation: scope.delegationId })
+      return
+    }
     request.user.token = undefined
     await request.user.save()
   }
 
   @Post('token')
   public async postUploadToken(@Request() request: AuthenticatedExpressRequest) {
+    const scope = delegationContext.getStore()
+    if (scope) {
+      const token = await Token.create({ _id: new Types.ObjectId(randomBytes(12)), delegation: scope.delegationId })
+      return { message: 'alerts.successSaving', result: token.toObject() }
+    }
     const token = (await new Token().save()).toObject()
     request.user.token = token as unknown as IToken<Types.ObjectId, mongo.Binary>
     await request.user.save()
@@ -212,27 +235,38 @@ export class UserAdminController extends Controller {
       referenceChecks: [
         {
           model: Travel,
-          paths: ['owner', 'editor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
+          paths: [
+            'owner',
+            'editor',
+            'delegatedEditor',
+            'comments.author',
+            'log.-10.by',
+            'log.0.by',
+            'log.10.by',
+            'log.20.by',
+            'log.30.by',
+            'log.40.by'
+          ],
           conditions: { historic: false }
         },
         {
           model: ExpenseReport,
-          paths: ['owner', 'editor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
+          paths: ['owner', 'editor', 'delegatedEditor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
           conditions: { historic: false }
         },
         {
           model: HealthCareCost,
-          paths: ['owner', 'editor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
+          paths: ['owner', 'editor', 'delegatedEditor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
           conditions: { historic: false }
         },
         {
           model: Advance,
-          paths: ['owner', 'editor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.30.by', 'log.40.by'],
+          paths: ['owner', 'editor', 'delegatedEditor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.30.by', 'log.40.by'],
           conditions: { historic: false }
         }
       ]
     })
-    if (result.deletedCount) await Passkey.deleteMany({ user: _id })
+    if (result.deletedCount) await removeUserCredentialsAndDelegations(_id)
     return result
   }
 
@@ -251,7 +285,7 @@ export class UserAdminController extends Controller {
     let deleteResult: DeleteResult | null = null
     if (delOverwritten) {
       deleteResult = await User.deleteOne({ _id: userIdToOverwrite })
-      if (deleteResult.deletedCount) await Passkey.deleteMany({ user: userIdToOverwrite })
+      if (deleteResult.deletedCount) await removeUserCredentialsAndDelegations(userIdToOverwrite)
     }
 
     const unmergedUser = user.toObject()
@@ -268,4 +302,8 @@ export class UserAdminController extends Controller {
   public async getForm() {
     return { data: mongooseSchemaToVueformSchema((await userSchema()).obj, locales) }
   }
+}
+
+async function removeUserCredentialsAndDelegations(id: string | Types.ObjectId) {
+  await Promise.all([Passkey.deleteMany({ user: id }), Delegation.deleteMany({ $or: [{ grantor: id }, { delegate: id }] })])
 }

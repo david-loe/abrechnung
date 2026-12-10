@@ -14,6 +14,7 @@
 import { OrganisationSimple } from 'abrechnung-common/types.js'
 import { ref } from 'vue'
 import APP_LOADER from '@/dataLoader.js'
+import { activeDelegation } from '@/delegationContext.js'
 import API from '../../api.js'
 
 const props = defineProps<{
@@ -33,12 +34,10 @@ const APP_DATA = APP_LOADER.data
 async function changeOrganisation() {
   if (selectedOrg.value) {
     emit('update:modelValue', selectedOrg.value)
-    if (props.updateUserOrg && APP_DATA.value) {
+    if (props.updateUserOrg && APP_DATA.value && !activeDelegation) {
       APP_DATA.value.user.settings.organisation = selectedOrg.value
       await API.setter('user/settings', { organisation: selectedOrg.value._id }, {}, false)
     }
   }
 }
 </script>
-
-<style></style>

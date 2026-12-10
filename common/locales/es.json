@@ -129,6 +129,27 @@
     "categories": "Solo se crean categorías nuevas. Importe primero las cuentas contables. name y ledgerAccount (número de cuenta) son obligatorios. for: ExpenseReport (predeterminado), Travel o both. isDefault: true/false o 1/0 (predeterminado: false). style.color: color hexadecimal (predeterminado: #6c757d); style.text: black o white (predeterminado: white).",
     "ledgerAccounts": "Solo se crean cuentas contables nuevas. identifier (número de cuenta único) y name son obligatorios. Formatee los números de cuenta como texto en la hoja de cálculo para conservar los ceros iniciales. Las cuentas existentes no se actualizan."
   },
+  "delegation": {
+    "accept": "Aceptar",
+    "accepted": "Aceptado",
+    "acting": "En representación de",
+    "consent": "Entiendo que {person} puede consultar, crear, modificar y presentar mis viajes, gastos, gastos médicos y anticipos.",
+    "decline": "Rechazar",
+    "email": "Correo de la persona autorizada",
+    "end": "Renunciar",
+    "incoming": "Poderes recibidos",
+    "invite": "Invitar",
+    "none": "No has recibido poderes.",
+    "outgoing": "Poderes otorgados",
+    "ownSettings": "Mis ajustes",
+    "pending": "Pendiente",
+    "pendingCount": "Invitaciones pendientes: {count}",
+    "person": "la persona invitada",
+    "revoke": "Revocar",
+    "self": "Mi cuenta",
+    "switch": "Cambiar de usuario",
+    "unavailable": "La representación ya no está disponible. Has vuelto a tu cuenta."
+  },
   "description": {
     "deleteApprovedTravelAfterXDaysUnused": "Para no realizar una eliminación automática, introduce 0",
     "deleteBookedAfterXDays": "Para no realizar una eliminación automática, introduce 0",

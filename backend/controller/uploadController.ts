@@ -6,6 +6,7 @@ import { BACKEND_CACHE } from '../db.js'
 import ENV from '../env.js'
 import { documentFileHandler, fileHandler } from '../helper.js'
 import i18n from '../i18n.js'
+import Delegation from '../models/delegation.js'
 import Token from '../models/token.js'
 import User from '../models/user.js'
 import { getFileUtilsContent, getUploadTemplate } from '../templates/cache.js'
@@ -13,8 +14,25 @@ import { AuthorizationError, NotFoundError } from './error.js'
 import { File } from './types.js'
 
 async function validateToken(req: ExRequest, _res: ExResponse, next: NextFunction) {
-  const user = await User.findOne({ _id: req.query.userId as string }).lean()
-  if (!user?.token?._id.equals(req.query.tokenId as string)) {
+  const { tokenId, userId } = req.query
+  if (typeof tokenId !== 'string' || typeof userId !== 'string' || !Types.ObjectId.isValid(tokenId) || !Types.ObjectId.isValid(userId)) {
+    throw new AuthorizationError()
+  }
+  const token = await Token.findOne({ _id: tokenId, expireAt: { $gt: new Date() } }).lean()
+  if (!token) throw new AuthorizationError()
+  if (token.delegation) {
+    const entry = await Delegation.findOne({ _id: token.delegation, grantor: userId, accepted: true }).lean()
+    if (!entry || (req.query.ownerId && req.query.ownerId !== req.query.userId)) throw new AuthorizationError()
+    const active = await User.countDocuments({
+      _id: { $in: [entry.grantor, entry.delegate] },
+      'access.user': true,
+      $or: [{ loseAccessAt: null }, { loseAccessAt: { $gt: new Date() } }]
+    })
+    if (active !== 2) throw new AuthorizationError()
+    return next()
+  }
+  const user = await User.findById(userId).select('token').lean()
+  if (!user?.token?._id.equals(tokenId)) {
     throw new AuthorizationError('Token not valid')
   }
   next()
@@ -34,7 +52,8 @@ export class UploadController extends Controller {
     @Query() ownerId?: string
   ): Promise<void> {
     const user = await User.findOne({ _id: userId }).lean()
-    if (!user?.token) {
+    const token = await Token.findById(tokenId).lean()
+    if (!user || !token?.expireAt) {
       throw new NotFoundError(`No user with token found for userId: ${userId}`)
     }
     const template = await getUploadTemplate()
@@ -48,7 +67,7 @@ export class UploadController extends Controller {
       }
       url.searchParams.append('ownerId', ownerId)
     }
-    const secondsLeft = Math.round((new Date(user.token.expireAt).valueOf() - Date.now()) / 1_000)
+    const secondsLeft = Math.round((new Date(token.expireAt).valueOf() - Date.now()) / 1_000)
     const text = {
       tapToUpload: i18n.t('labels.tapToUpload', { lng: user?.settings.language }),
       uploading: i18n.t('labels.uploading', { lng: user?.settings.language }),

@@ -19,6 +19,7 @@ import {
 } from 'abrechnung-common/types.js'
 import { getBaseCurrencyAmount, multiplyAmountAndRound, roundAmount } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { Document, HydratedDocument, PopulateOptions, Query, Schema, Types } from 'mongoose'
+import { delegationContext } from '../delegationScope.js'
 import { AdvanceDoc } from './advance.js'
 import { ProjectDoc } from './project.js'
 import { nextReference } from './referenceCounter.js'
@@ -217,8 +218,9 @@ export function logObject<T extends AnyState>(states: readonly T[]) {
 }
 
 export function setLog(doc: HydratedDocument<{ state: AnyState; log: Log<Types.ObjectId>; editor: UserSimple<Types.ObjectId> }>) {
+  if (!doc.get('historic')) doc.set('delegatedEditor', delegationContext.getStore()?.actor._id)
   if (doc.isModified('state') && !doc.log[doc.state]) {
-    doc.log[doc.state] = { on: new Date(), by: doc.editor }
+    doc.log[doc.state] = { on: new Date(), by: delegationContext.getStore()?.actor ?? doc.editor }
   }
 }
 
@@ -247,6 +249,7 @@ export function requestBaseSchema<S extends AnyState = AnyState>(
     project: { type: Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
     state: { type: Number, required: true, enum: stages, default: defaultState },
     log: logObject(stages),
+    delegatedEditor: { type: Schema.Types.ObjectId, ref: 'User' },
     editor: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     comment: { type: String },
     comments: {

@@ -3,7 +3,11 @@ import { BACKEND_CACHE } from '../db.js'
 
 const tokenSchema = () =>
   new Schema(
-    { files: { type: [{ type: Schema.Types.ObjectId, ref: 'DocumentFile' }] }, expireAt: { type: Date, expires: 0 } },
+    {
+      delegation: { type: Schema.Types.ObjectId, ref: 'Delegation' },
+      files: { type: [{ type: Schema.Types.ObjectId, ref: 'DocumentFile' }] },
+      expireAt: { type: Date, expires: 0 }
+    },
     { timestamps: true }
   )
 const schema = tokenSchema()

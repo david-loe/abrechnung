@@ -2,6 +2,7 @@ import { GETResponse, SETResponse } from 'abrechnung-common/types.js'
 import axios, { AxiosRequestConfig } from 'axios'
 import { Reactive, reactive } from 'vue'
 import { cookieWriteConfig } from './csrf.js'
+import { activeDelegation, delegationUnavailable } from './delegationContext.js'
 import ENV from './env.js'
 import { eventBus } from './eventBus.js'
 import i18n from './i18n.js'
@@ -21,6 +22,26 @@ export interface APICallOptions {
   showAlert?: { success: boolean; error: boolean }
 }
 
+// These read-only reference lists are shared by all authenticated users.
+const sharedReads = new Set([
+  'currency',
+  'country',
+  'settings',
+  'travelSettings',
+  'healthInsurance',
+  'organisation',
+  'category',
+  'specialLumpSums',
+  'displaySettings',
+  'printerSettings'
+])
+
+function endpointUrl(endpoint: string, method: 'GET' | 'POST' | 'DELETE') {
+  const personal = endpoint.startsWith('auth/') || (method === 'GET' && (endpoint === 'user/delegations' || sharedReads.has(endpoint)))
+  const prefix = activeDelegation && !personal ? `delegated/${encodeURIComponent(activeDelegation)}/` : ''
+  return `${ENV.VITE_BACKEND_URL}/${prefix}${endpoint}`
+}
+
 class API {
   alerts: Reactive<Alert[]>
   private loginRedirectHandler?: () => void
@@ -37,7 +58,7 @@ class API {
   ): Promise<{ ok?: GETResponse<T>; error?: unknown }> {
     const { showAlert = true, handleAuthenticationError = true } = options
     try {
-      const res = await axios.get(`${ENV.VITE_BACKEND_URL}/${endpoint}`, Object.assign({ params: params, withCredentials: true }, config))
+      const res = await axios.get(endpointUrl(endpoint, 'GET'), Object.assign({ params: params, withCredentials: true }, config))
       if (config.responseType === 'blob') {
         return { ok: { data: res.data, meta: { count: 1, page: 1, limit: 1, countPages: 1 } } }
       }
@@ -64,7 +85,7 @@ class API {
   ): Promise<{ ok?: T; error?: unknown }> {
     if (!sessionState.isOnline.value) return { error: new Error('Offline mode is read-only') }
     try {
-      const url = `${ENV.VITE_BACKEND_URL}/${endpoint}`
+      const url = endpointUrl(endpoint, 'POST')
       const res = await axios.post(url, data, await cookieWriteConfig(url, config))
       if (showAlert) this.addAlert({ title: i18n.global.t(res.data.message), type: 'success' })
       eventBus.dispatchEvent(new CustomEvent('api-mutation-succeeded', { detail: { endpoint, method: 'POST' } }))
@@ -86,7 +107,7 @@ class API {
       }
     }
     try {
-      const url = `${ENV.VITE_BACKEND_URL}/${endpoint}`
+      const url = endpointUrl(endpoint, 'DELETE')
       const res = await axios.delete(url, await cookieWriteConfig(url, { params }))
       if (showAlert.success) this.addAlert({ message: '', title: i18n.global.t('alerts.successDeleting'), type: 'success' })
       eventBus.dispatchEvent(new CustomEvent('api-mutation-succeeded', { detail: { endpoint, method: 'DELETE' } }))
@@ -105,7 +126,11 @@ class API {
       logger.error(error)
       return { error: error }
     }
-    if (handleAuthenticationError && (error.response.status === 401 || error.response.status === 403)) {
+    if (activeDelegation && error.response.data?.name === 'delegation.unavailable') {
+      delegationUnavailable()
+    } else if (activeDelegation && error.response.status === 403) {
+      if (showAlert) this.addAlert({ title: i18n.global.t('alerts.notAllowed'), type: 'danger' })
+    } else if (handleAuthenticationError && (error.response.status === 401 || error.response.status === 403)) {
       await purgeSession()
       if (showAlert) {
         this.redirectToLogin()

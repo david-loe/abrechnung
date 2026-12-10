@@ -5,7 +5,7 @@
         <template v-if="multiple">
           <FileUploadFileElement
             v-for="(file, index) of modelValue"
-            :file="(file as DocumentFile<string, Blob>)"
+            :file="file as DocumentFile<string, Blob>"
             :disabled="disabled"
             :rotating="isRotating(file, index)"
             :key="(file as DocumentFile<string, Blob>).name"
@@ -15,7 +15,7 @@
         </template>
         <FileUploadFileElement
           v-else
-          :file="(modelValue as DocumentFile<string, Blob>)"
+          :file="modelValue as DocumentFile<string, Blob>"
           :disabled="disabled"
           :rotating="isRotating(modelValue as Partial<DocumentFile<string>>)"
           @show="_showFile(modelValue as Partial<DocumentFile<string>>)"
@@ -111,7 +111,7 @@ function clear() {
     clearInterval(fetchTokenInterval)
   }
   if (token.value) {
-    API.deleter('user/token', { _id: '' }, false, { success: false, error: false })
+    API.deleter('user/token', { tokenId: token.value._id }, false, { success: false, error: false })
   }
   token.value = undefined
   qrSrc.value = ''
@@ -246,7 +246,7 @@ async function getTokenFiles() {
   if (token.value) {
     secondsLeft.value = Math.round((new Date(token.value.expireAt).valueOf() - Date.now()) / 1000)
   }
-  const result = (await API.getter<Token<string, Blob>>('user/token')).ok
+  const result = (await API.getter<Token<string, Blob>>('user/token', { tokenId: token.value?._id })).ok
   if (result?.data) {
     const fetchedToken: Token<string, Blob> = result.data
     if (fetchedToken.files.length > 0) {
@@ -264,5 +264,3 @@ async function getTokenFiles() {
 
 onUnmounted(clear)
 </script>
-
-<style></style>

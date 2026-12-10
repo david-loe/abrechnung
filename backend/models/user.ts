@@ -158,9 +158,13 @@ schema.pre('save', async function () {
   await populateAll(this, populates)
 })
 
+export function hasActiveAccess(user: Pick<User, 'access' | 'loseAccessAt'>) {
+  return user.access.user && (!user.loseAccessAt || new Date(user.loseAccessAt).valueOf() > Date.now())
+}
+
 schema.methods.isActive = async function () {
   if (this.access.user) {
-    if (!(this.loseAccessAt && (this.loseAccessAt as Date).valueOf() <= Date.now())) {
+    if (hasActiveAccess(this)) {
       return true
     }
     for (const access of accesses) {
@@ -198,6 +202,7 @@ schema.methods.replaceReferences = async function (userIdToOverwrite: Types.Obje
   for (const collection of userReplaceCollections) {
     result[collection] = await mongoose.connection.collection(collection).updateMany(filter('owner'), update('owner'))
     await mongoose.connection.collection(collection).updateMany(filter('editor'), update('editor'))
+    await mongoose.connection.collection(collection).updateMany(filter('delegatedEditor'), update('delegatedEditor'))
     await mongoose.connection
       .collection(collection)
       .updateMany(filter('comments.author'), update('comments.$[elem].author'), arrayFilter('author'))

@@ -9,6 +9,7 @@ import { errorHandler } from './controller/errorHandler.js'
 import { trustedOrigins } from './csrf.js'
 import { prepareDatabase } from './databaseSetup.js'
 import { BACKEND_CACHE, disconnectDB, sessionStore } from './db.js'
+import { resolveDelegation } from './delegationContext.js'
 import { RegisterRoutes } from './dist/routes.js'
 import swaggerDocument from './dist/swagger.json' with { type: 'json' }
 import ENV from './env.js'
@@ -99,7 +100,10 @@ export async function createApp() {
     )
   }
 
-  RegisterRoutes(app)
+  const routes = express.Router()
+  RegisterRoutes(routes)
+  app.use('/delegated/:delegationId', resolveDelegation, routes)
+  app.use(routes)
 
   app.use(errorHandler)
   return app

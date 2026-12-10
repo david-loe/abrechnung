@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict'
+import { browserFixture } from './fixture.mjs'
+
+export async function testDelegations(browser, origin) {
+  const { context, state, close } = await browserFixture(browser)
+  const entry = { _id: '000000000000000000000021', grantor: state.users[0], delegate: state.user, accepted: false }
+  entry.grantor.projects = { assigned: [{ _id: '000000000000000000000023', identifier: 'Project A' }], supervised: [] }
+  state.delegations.push(entry)
+  state.handlers['POST user/delegations/accept'] = async (route) => {
+    assert.equal(route.request().postDataJSON()._id, entry._id)
+    entry.accepted = true
+    await route.fulfill({ json: { result: true, message: 'alerts.successSaving' } })
+  }
+  try {
+    const page = await context.newPage()
+    await page.goto(`${origin}/user/settings`)
+    const invite = page.getByRole('button', { name: 'Invite delegate' })
+    await page.getByLabel('Email address of delegate').fill('other@example.invalid')
+    assert.ok(await invite.isDisabled())
+    await page.getByLabel(/I understand that/).check()
+    assert.ok(await invite.isEnabled())
+    await page.getByLabel('Email address of delegate').fill('another@example.invalid')
+    assert.ok(await invite.isDisabled())
+    await page.getByRole('heading', { name: /Delegations received.*1/ }).waitFor()
+    await page.getByRole('button', { name: 'Accept', exact: true }).click()
+    await page.getByRole('heading', { name: 'Delegations received', exact: true }).waitFor()
+
+    const menu = page.locator('.dropdown-toggle').filter({ hasText: 'Test' })
+    await menu.click()
+    await page.getByRole('button', { name: 'Switch user' }).click()
+    await page.getByRole('button', { name: 'Ada Lovelace' }).click()
+    const acting = page.getByRole('status').filter({ hasText: /Acting on behalf of.*Ada Lovelace/ })
+    await acting.waitFor()
+    await page.reload()
+    await acting.waitFor()
+    await page.setViewportSize({ width: 375, height: 700 })
+    assert.ok(await acting.isVisible())
+    const personal = await context.newPage()
+    await personal.goto(`${origin}/user/settings`)
+    await personal.getByRole('heading', { name: 'Delegations granted' }).waitFor()
+    assert.equal(await personal.getByText('Acting on behalf of', { exact: false }).count(), 0)
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.locator('.dropdown-toggle').filter({ hasText: 'Ada Lovelace' }).click()
+    await page.getByRole('button', { name: 'Switch user' }).click()
+    await page.getByRole('button', { name: 'My account' }).click()
+    await menu.waitFor()
+    await menu.click()
+    await page.getByRole('button', { name: 'Switch user' }).click()
+    await page.getByRole('button', { name: 'Ada Lovelace' }).click()
+    await acting.waitFor()
+    await page.getByRole('button', { name: 'Add Expense Report' }).click()
+    const draft = page.getByRole('dialog')
+    await draft.getByLabel('Expense report name').fill('Unsent delegated draft')
+    await draft.getByPlaceholder('Project').click()
+    await draft.getByRole('option', { name: 'Project A' }).click()
+    state.delegations.length = 0
+    await draft.getByRole('button', { name: 'Add Expense Report' }).click()
+    await page.getByText('The delegation is unavailable. You are back in your own account.').waitFor()
+    await menu.waitFor()
+    assert.deepEqual(
+      state.requests.filter((r) => r.method === 'POST' && r.path.endsWith('expenseReport/inWork')).map((r) => r.path),
+      [`delegated/${entry._id}/expenseReport/inWork`]
+    )
+    console.log(`${browser.browserType().name()}: invitation, user switch and revocation`)
+  } finally {
+    await close()
+  }
+}

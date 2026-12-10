@@ -129,6 +129,27 @@
     "categories": "Es werden nur neue Kategorien angelegt. Zuerst Sachkonten importieren. name und ledgerAccount (Kontonummer) sind erforderlich. for: ExpenseReport (Standard), Travel oder both. isDefault: true/false oder 1/0 (Standard: false). style.color: Hex-Farbe (Standard: #6c757d); style.text: black oder white (Standard: white).",
     "ledgerAccounts": "Es werden nur neue Sachkonten angelegt. identifier (eindeutige Kontonummer) und name sind erforderlich. Kontonummern in der Tabellenkalkulation als Text formatieren, um führende Nullen zu erhalten. Bestehende Konten werden nicht aktualisiert."
   },
+  "delegation": {
+    "accept": "Annehmen",
+    "accepted": "Angenommen",
+    "acting": "In Vertretung",
+    "consent": "Mir ist bewusst, dass {person} meine Reisen, Auslagen, Krankheitskosten und Vorschüsse einsehen, erstellen, ändern und einreichen kann.",
+    "decline": "Ablehnen",
+    "email": "E-Mail-Adresse der bevollmächtigten Person",
+    "end": "Niederlegen",
+    "incoming": "Erhaltene Vollmachten",
+    "invite": "Vollmacht anbieten",
+    "none": "Du hast keine Vollmachten erhalten.",
+    "outgoing": "Erteilte Vollmachten",
+    "ownSettings": "Eigene Benutzereinstellungen",
+    "pending": "Einladung offen",
+    "pendingCount": "Offene Einladungen: {count}",
+    "person": "die eingeladene Person",
+    "revoke": "Entziehen",
+    "self": "Mein Konto",
+    "switch": "Benutzer wechseln",
+    "unavailable": "Die Vertretung ist nicht mehr verfügbar. Du bist wieder in deinem eigenen Konto."
+  },
   "description": {
     "deleteApprovedTravelAfterXDaysUnused": "Um keine automatische Löschung durchzuführen 0 eingeben",
     "deleteBookedAfterXDays": "Um keine automatische Löschung durchzuführen 0 eingeben",
