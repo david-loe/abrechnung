@@ -1,5 +1,5 @@
 <template>
-  <div v-if="APP_DATA" class="container py-3 mx-auto" style="max-width: 720px">
+  <div v-if="APP_DATA" class="container py-3 mx-auto" style="max-width: 720px;">
     <h2 class="mb-4">{{ t('labels.userSettings') }}</h2>
 
     <section class="card mb-4">
@@ -52,6 +52,7 @@
       </div>
     </section>
 
+    <DelegationSettings />
     <PasskeySettings :enabled="APP_DATA.displaySettings.auth.passkey" />
 
     <section class="card">
@@ -68,6 +69,7 @@ import { type BankAccount, type DocumentFile, locales, type User } from 'abrechn
 import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import API from '@/api.js'
+import DelegationSettings from '@/components/DelegationSettings.vue'
 import ApiKeyForm from '@/components/elements/ApiKeyForm.vue'
 import BankAccountForm from '@/components/elements/BankAccountForm.vue'
 import FileUpload from '@/components/elements/FileUpload.vue'

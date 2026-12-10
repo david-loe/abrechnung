@@ -445,6 +445,13 @@ export interface User<idType extends _id = _id, dataType extends binary = binary
   token?: Token<idType, dataType> | null
 }
 
+export interface DelegationSummary {
+  _id: string
+  grantor: UserWithName<string>
+  delegate: UserWithName<string>
+  accepted: boolean
+}
+
 export interface UserWithName<idType extends _id = _id> {
   _id: idType
   name: Name

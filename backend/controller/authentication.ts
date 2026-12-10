@@ -4,6 +4,8 @@ import passport, { AuthenticateCallback } from 'passport'
 import httpBearerStrategy from '../authStrategies/http-bearer.js'
 import usageTokenStrategy from '../authStrategies/usage-token.js'
 import { validateCookieRequest } from '../csrf.js'
+import { delegationContext } from '../delegationScope.js'
+import { hasActiveAccess } from '../models/user.js'
 import { recordUserActivity } from '../userActivity.js'
 import { AuthorizationError } from './error.js'
 
@@ -12,7 +14,7 @@ export async function expressAuthentication(req: Request, securityName: string, 
     if (req.isAuthenticated()) {
       validateCookieRequest(req)
       if (await isUserAllowedToAccess(req.user, scopes as Access[] | undefined)) {
-        await recordUserActivity(req.user)
+        if (!delegationContext.getStore()) await recordUserActivity(req.user)
         return req.user
       }
     }
@@ -39,7 +41,8 @@ function bearerAuthentication(req: Request, strategy: passport.Strategy, scopes?
 }
 
 export async function isUserAllowedToAccess(user: Express.User, scopes?: Access[], condition: 'all' | 'one' = 'all') {
-  if (!(await user.isActive())) {
+  const active = delegationContext.getStore() ? hasActiveAccess(user) : await user.isActive()
+  if (!active) {
     return false
   }
   if (!scopes) {

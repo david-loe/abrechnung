@@ -18,6 +18,7 @@ import {
 import { Ref, ref } from 'vue'
 import API from './api.js'
 import { APP_DATA, LOGIN_APP_DATA } from './appData.js'
+import { activeDelegation } from './delegationContext.js'
 import { eventBus } from './eventBus.js'
 import { formatter } from './formatter.js'
 import i18n, { getLanguageFromNavigator } from './i18n.js'
@@ -58,11 +59,17 @@ class APP_LOADER {
 
   constructor() {
     registerSessionPurgeHandler(() => this.reset())
-    eventBus.addEventListener('lastCurrencies-updated', (e) =>
-      API.setter('user/settings', { lastCurrencies: (e as CustomEvent).detail.map((c: Currency) => c._id) }, {}, false)
+    eventBus.addEventListener(
+      'lastCurrencies-updated',
+      (e) =>
+        !activeDelegation &&
+        API.setter('user/settings', { lastCurrencies: (e as CustomEvent).detail.map((c: Currency) => c._id) }, {}, false)
     )
-    eventBus.addEventListener('lastCountries-updated', (e) =>
-      API.setter('user/settings', { lastCountries: (e as CustomEvent).detail.map((c: CountrySimple) => c._id) }, {}, false)
+    eventBus.addEventListener(
+      'lastCountries-updated',
+      (e) =>
+        !activeDelegation &&
+        API.setter('user/settings', { lastCountries: (e as CustomEvent).detail.map((c: CountrySimple) => c._id) }, {}, false)
     )
   }
 
@@ -78,6 +85,7 @@ class APP_LOADER {
   }
 
   async loadOptional<T>(endpoint: APP_DATA_OPTIONAL_ENDPOINTS) {
+    if (activeDelegation && endpoint !== 'project') return undefined
     const res = await API.getter<T>(endpoint, {}, {}, { showAlert: false, handleAuthenticationError: false })
     if (res.ok) {
       if (this.data.value) {
@@ -162,7 +170,7 @@ class APP_LOADER {
               languageChangeCB
             )
             const navLang = getLanguageFromNavigator()
-            if (!user.settings.hasUserSetLanguage && user.settings.language !== navLang) {
+            if (!activeDelegation && !user.settings.hasUserSetLanguage && user.settings.language !== navLang) {
               API.setter('user/settings', { language: navLang } as Partial<User['settings']>, {}, false)
             }
             logger.info(`${i18n.global.t('labels.user')}:`)

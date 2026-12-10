@@ -2,15 +2,42 @@
   <ReadOnlyBanner />
   <OfflineBanner ref="offlineBanner" />
   <template v-if="APP_DATA">
-    <ModalComponent :header="'🔍 ' +t('labels.search')+ ': ' + searchInput" ref="searchResultModal">
+    <ModalComponent :header="t('delegation.switch')" ref="switchModal">
+      <div class="list-group">
+        <button
+          type="button"
+          class="list-group-item list-group-item-action"
+          :class="{ active: !activeDelegation }"
+          :aria-pressed="!activeDelegation"
+          @click="switchAccount(null)">
+          {{ t('delegation.self') }}
+        </button>
+        <button
+          v-for="entry in accepted"
+          :key="entry._id"
+          type="button"
+          class="list-group-item list-group-item-action"
+          :class="{ active: activeDelegation === entry._id }"
+          :aria-pressed="activeDelegation === entry._id"
+          @click="switchAccount(entry._id)">
+          {{ APP_DATA.formatter.name(entry.grantor.name) }}
+        </button>
+      </div>
+    </ModalComponent>
+    <ModalComponent :header="'🔍 ' + t('labels.search') + ': ' + searchInput" ref="searchResultModal">
       <Suspense>
         <TableElement
           :items="searchResult"
-          :headers="[{text: 'labels.type', value: '_reportModelName'},{text: 'labels.label', value: 'name'}, {text: 'labels.state', value: 'state'}, {text: 'labels.owner', value: 'owner'} ]"
+          :headers="[
+            { text: 'labels.type', value: '_reportModelName' },
+            { text: 'labels.label', value: 'name' },
+            { text: 'labels.state', value: 'state' },
+            { text: 'labels.owner', value: 'owner' }
+          ]"
           body-row-class-name="clickable"
-          @click-row="(r) => clickSearchResult((r as SearchResult & { _reportModelName: ReportModelName }))">
+          @click-row="(r) => clickSearchResult(r as SearchResult & { _reportModelName: ReportModelName })">
           <template #customize-headers></template>
-          <template #item-_reportModelName="{_reportModelName}">
+          <template #item-_reportModelName="{ _reportModelName }">
             <span :title="t(`labels.${getReportTypeFromModelName(_reportModelName)}`)">
               <i
                 :key="icon"
@@ -21,15 +48,18 @@
           <template #item-state="result">
             <StateBadge :state="result.state" :StateEnum="getStateEnumFromModelName(result._reportModelName)" />
           </template>
-          <template #item-owner="{owner}">{{ getNameFromUserId(idDocumentToId(owner)) }}</template>
+          <template #item-owner="{ owner }">{{ getNameFromUserId(idDocumentToId(owner)) }}</template>
         </TableElement>
       </Suspense>
     </ModalComponent>
   </template>
 
+  <div v-if="activeDelegation && APP_DATA" class="bg-warning text-dark text-center py-1" role="status">
+    <i class="bi bi-person-badge me-1"></i>{{ t('delegation.acting') }} · <strong>{{ APP_DATA.formatter.name(APP_DATA.user.name) }}</strong>
+  </div>
   <HeaderComponent :language="APP_LOGIN_DATA?.language" @update:language="updateLanguage">
     <template v-if="APP_DATA">
-      <li class=" nav-item ms-lg-auto me-lg-auto">
+      <li class="nav-item ms-lg-auto me-lg-auto">
         <form @submit.prevent="search">
           <div class="position-relative">
             <div v-if="loadingSearch" class="z-1 position-absolute top-50 end-0 translate-middle-y">
@@ -87,16 +117,32 @@
           class="button-reset nav-link link-body-emphasis d-flex align-items-center dropdown-toggle clickable"
           data-bs-toggle="dropdown">
           <i class="fs-4 bi bi-person-circle"></i>
-          <span class="ms-1">{{ APP_DATA.user.name.givenName }}</span>
+          <span class="ms-1">{{ activeDelegation ? APP_DATA.formatter.name(APP_DATA.user.name) : APP_DATA.user.name.givenName }}</span>
+          <span v-if="activeDelegation" class="ms-2 rounded-circle bg-warning p-1" aria-hidden="true"></span>
+          <span
+            v-if="pending"
+            class="ms-1 rounded-circle bg-danger p-1"
+            :aria-label="t('delegation.pendingCount', { count: pending })"></span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
           <li>
-            <router-link to="/user/settings" class="d-flex align-items-center dropdown-item">
+            <router-link v-if="!activeDelegation" to="/user/settings" class="d-flex align-items-center dropdown-item">
               <i class="fs-4 bi bi-gear"></i>
-              <span class="ms-1">{{ t('labels.userSettings') }}</span>
+              <span class="ms-1">{{ t('labels.userSettings') }}</span><ActionCountBadge :count="pending" />
             </router-link>
+            <button v-else type="button" class="d-flex align-items-center dropdown-item" @click="switchAccount(null, '/user/settings')">
+              <i class="fs-4 bi bi-gear"></i>
+              <span class="ms-1">{{ t('delegation.ownSettings') }}</span><ActionCountBadge :count="pending" />
+            </button>
           </li>
-          <template v-if="isMobile && !alreadyInstalled && !offlineBannerRef?.isOffline">
+          <li v-if="accepted.length || activeDelegation">
+            <button type="button" class="d-flex align-items-center dropdown-item" @click="switchModal?.modal?.show()">
+              <i class="fs-4 bi bi-people"></i>
+              <span class="ms-1">{{ t('delegation.switch') }}</span>
+              <span v-if="activeDelegation" class="ms-2 rounded-circle bg-warning p-1" aria-hidden="true"></span>
+            </button>
+          </li>
+          <template v-if="!activeDelegation && isMobile && !alreadyInstalled && !offlineBannerRef?.isOffline">
             <li>
               <hr class="dropdown-divider">
             </li>
@@ -126,7 +172,7 @@
     <div class="spinner-grow me-3" role="status"><span class="visually-hidden">Loading...</span></div>
     <div class="spinner-grow" role="status"><span class="visually-hidden">Loading...</span></div>
   </div>
-  <div class="position-relative">
+  <fieldset class="position-relative" :disabled="delegationOffline" :class="{ 'pe-none': delegationOffline }">
     <AlertComponent />
     <router-view :class="loadState === 'LOADED' ? 'd-block' : 'd-none'" v-slot="{ Component, route }">
       <template v-if="Component">
@@ -138,13 +184,13 @@
         </Suspense>
       </template>
     </router-view>
-  </div>
+  </fieldset>
   <FooterComponent :version="APP_DATA?.settings.version" />
   <Suspense>
     <template #default>
       <InstallationBanner
         ref="installBanner"
-        v-if="loadState === 'LOADED' && APP_DATA?.user && !offlineBannerRef?.isOffline && !alreadyInstalled" />
+        v-if="!activeDelegation && loadState === 'LOADED' && APP_DATA?.user && !offlineBannerRef?.isOffline && !alreadyInstalled" />
     </template>
     <template #fallback>Loading.. </template>
   </Suspense>
@@ -168,7 +214,7 @@ import {
   User
 } from 'abrechnung-common/types.js'
 import { getById } from 'abrechnung-common/utils/scripts.js'
-import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { actionCountState, refreshActionCounts, startActionCountUpdates } from '@/actionCounts.js'
@@ -185,7 +231,10 @@ import StateBadge from '@/components/elements/StateBadge.vue'
 import TableElement from '@/components/elements/TableElement.vue'
 import APP_LOADER from '@/dataLoader.js'
 import { getRouteForReport, getRouteForReportReference, isMobile, subscribeToPush } from '@/helper.js'
+import { activeDelegation, changeDelegation, consumeDelegationNotice } from './delegationContext.js'
+import { accepted, pending, refreshDelegations } from './delegations.js'
 import { beginLogout, completeLogout, sessionState } from './session.js'
+import { confirmAccountSwitch } from './useUnsavedChangesGuard.js'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -193,9 +242,18 @@ const { t } = useI18n()
 const APP_DATA = APP_LOADER.data
 const APP_LOGIN_DATA = APP_LOADER.loginData
 const loadState = APP_LOADER.state
+const delegationOffline = computed(() => Boolean(activeDelegation) && !sessionState.isOnline.value)
 const alreadyInstalled = window.matchMedia('(display-mode: standalone)').matches
 const actionCounts = actionCountState.counts
 
+const switchModal = useTemplateRef('switchModal')
+function switchAccount(id: string | null, path = '/user') {
+  if (id === activeDelegation && path === '/user') {
+    void switchModal.value?.hideModal()
+    return
+  }
+  if (confirmAccountSwitch(t('alerts.unsavedChangesWillBeLost'))) changeDelegation(id, path)
+}
 const installationBannerRef = useTemplateRef('installBanner')
 const offlineBannerRef = useTemplateRef('offlineBanner')
 
@@ -205,13 +263,14 @@ async function logout() {
     const success = await API.deleter('auth/logout', {}, false, { success: false, error: true })
     if (success) await completeLogout()
   }
-  await router.replace({ path: '/login' })
+  if (activeDelegation) changeDelegation(null, '/login')
+  else await router.replace({ path: '/login' })
 }
 async function updateLanguage(locale: Locale) {
   if (APP_LOGIN_DATA.value) {
     APP_LOGIN_DATA.value.language = locale
   }
-  if (APP_DATA.value) {
+  if (APP_DATA.value && !activeDelegation) {
     APP_DATA.value.user.settings.language = locale
     APP_DATA.value.user.settings.hasUserSetLanguage = true
     await API.setter('user/settings', { language: locale, hasUserSetLanguage: true } as Partial<User['settings']>, {}, false)
@@ -298,21 +357,41 @@ function getNameFromUserId(userId: string) {
 
 onMounted(() => {
   startActionCountUpdates()
+  window.addEventListener('focus', refreshDelegations)
+  window.addEventListener('online', refreshDelegations)
+  document.addEventListener('visibilitychange', refreshVisibleDelegations)
+  if (consumeDelegationNotice()) API.addAlert({ title: t('delegation.unavailable'), type: 'danger' })
   if (!offlineBannerRef.value?.isOffline) {
     subscribeToPush()
   }
 })
 
+function refreshVisibleDelegations() {
+  if (document.visibilityState === 'visible') void refreshDelegations()
+}
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', refreshDelegations)
+  window.removeEventListener('online', refreshDelegations)
+  document.removeEventListener('visibilitychange', refreshVisibleDelegations)
+})
 watch(
   APP_DATA,
   (data) => {
-    if (data) void refreshActionCounts()
+    if (data) {
+      void refreshActionCounts()
+      void refreshDelegations()
+    }
   },
   { immediate: true }
 )
 </script>
 
-<style>
+<style scoped>
+/* Bootstrap makes modal content clickable even when its parent ignores pointer events. */
+fieldset:disabled :deep(.modal-content) {
+  pointer-events: none;
+}
+
 .menu-action-count {
   /* biome-ignore lint/complexity/noImportantStyles: Override the badge’s Bootstrap margin utility when positioning the menu count. */
   margin-left: 0 !important;

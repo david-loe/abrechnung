@@ -158,9 +158,13 @@ schema.pre('save', async function () {
   await populateAll(this, populates)
 })
 
+export function hasActiveAccess(user: Pick<User, 'access' | 'loseAccessAt'>) {
+  return user.access.user && (!user.loseAccessAt || new Date(user.loseAccessAt).valueOf() > Date.now())
+}
+
 schema.methods.isActive = async function () {
   if (this.access.user) {
-    if (!(this.loseAccessAt && (this.loseAccessAt as Date).valueOf() <= Date.now())) {
+    if (hasActiveAccess(this)) {
       return true
     }
     for (const access of accesses) {

@@ -2,6 +2,7 @@ import type { AuthContext } from 'abrechnung-common/types.js'
 import axios from 'axios'
 import { readonly, ref } from 'vue'
 import { clearCsrfToken, cookieWriteConfig } from './csrf.js'
+import { forgetDelegation } from './delegationContext.js'
 import ENV from './env.js'
 import {
   clearLogoutTombstone,
@@ -18,6 +19,7 @@ const channel = typeof BroadcastChannel === 'undefined' ? undefined : new Broadc
 const purgeHandlers = new Set<() => void | Promise<void>>()
 
 async function purge(notify = true) {
+  forgetDelegation()
   clearCsrfToken()
   authContext.value = null
   await Promise.all([...purgeHandlers].map((handler) => handler()))

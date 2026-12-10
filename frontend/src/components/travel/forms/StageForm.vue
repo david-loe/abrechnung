@@ -105,11 +105,11 @@
           <option v-for="distanceRefundType of distanceRefundTypes" :value="distanceRefundType" :key="distanceRefundType">
             {{
               t('distanceRefundTypes.' + distanceRefundType) +
-                ' (' +
-                props.travelSettings.distanceRefunds[distanceRefundType as DistanceRefundType] +
-                ' ' +
-                baseCurrency.symbol +
-                '/km)'
+              ' (' +
+              props.travelSettings.distanceRefunds[distanceRefundType as DistanceRefundType] +
+              ' ' +
+              baseCurrency.symbol +
+              '/km)'
             }}
           </option>
         </select>
@@ -142,7 +142,7 @@
           id="stageFormVehicleRegistration"
           :model-value="props.vehicleRegistration"
           @update:model-value="updateVehicleRegistration"
-          :disabled="disabled"
+          :disabled="disabled || !!activeDelegation"
           :required="props.travelSettings.vehicleRegistrationWhenUsingOwnCar === 'required'"
           :endpointPrefix="endpointPrefix"
           :ownerId="ownerId"
@@ -271,6 +271,7 @@ import {
 import { datetimeToDate, datetimeToDateString, getDayList, multiplyAmountAndRound } from 'abrechnung-common/utils/scripts.js'
 import { computed, PropType, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { activeDelegation } from '@/delegationContext.js'
 import { cloneFormValue, useUnsavedChangesGuard } from '@/useUnsavedChangesGuard.js'
 import { formatter } from '../../../formatter'
 import CostPositionsEditor from '../../elements/CostPositionsEditor.vue'
@@ -510,5 +511,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

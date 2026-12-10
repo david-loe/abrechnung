@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import { computed, nextTick, ref, toRaw } from 'vue'
+import { computed, getCurrentScope, nextTick, onMounted, onScopeDispose, ref, toRaw, watch } from 'vue'
 
 function unwrapReactiveValues(value: unknown, seen = new WeakMap<object, object>()) {
   const rawValue = toRaw(value)
@@ -72,9 +72,19 @@ function snapshot(value: unknown) {
   )
 }
 
+const dirtyForms = new Set<Readonly<Ref<boolean>>>()
+export function confirmAccountSwitch(message: string) {
+  return !Array.from(dirtyForms).some((form) => form.value) || globalThis.confirm(message)
+}
+
 export function useUnsavedChangesGuard<T>(formValue: Ref<T>) {
   const initialSnapshot = ref(snapshot(formValue.value))
   const hasUnsavedChanges = computed(() => snapshot(formValue.value) !== initialSnapshot.value)
+
+  if (getCurrentScope()) {
+    dirtyForms.add(hasUnsavedChanges)
+    onScopeDispose(() => dirtyForms.delete(hasUnsavedChanges))
+  }
 
   function resetInitialValue() {
     initialSnapshot.value = snapshot(formValue.value)
@@ -90,4 +100,10 @@ export function useUnsavedChangesGuard<T>(formValue: Ref<T>) {
   }
 
   return { confirmNavigation, hasUnsavedChanges, resetInitialValue, resetInitialValueAfterUpdate }
+}
+
+export function useReportDraftGuard<T>(formValue: Ref<T>) {
+  const { resetInitialValueAfterUpdate } = useUnsavedChangesGuard(formValue)
+  onMounted(resetInitialValueAfterUpdate)
+  watch(formValue, resetInitialValueAfterUpdate)
 }

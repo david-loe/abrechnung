@@ -12,6 +12,7 @@ import {
 import { addUp, getCostGrossAmount } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { HydratedDocument, Model, model, mongo, Query, Schema, Types } from 'mongoose'
 import { BACKEND_CACHE } from '../db.js'
+import { delegationContext } from '../delegationScope.js'
 import { createOperationServices } from '../factory.js'
 import ApprovedTravel from './approvedTravel.js'
 import DocumentFile from './documentFile.js'
@@ -199,7 +200,10 @@ schema.methods.calculateExchangeRates = async function () {
 
 schema.methods.addComment = function () {
   if (this.comment) {
-    this.comments.push({ text: this.comment, author: this.editor, toState: this.state } as Comment<Types.ObjectId, TravelState>)
+    this.comments.push({ text: this.comment, author: delegationContext.getStore()?.actor ?? this.editor, toState: this.state } as Comment<
+      Types.ObjectId,
+      TravelState
+    >)
     this.comment = undefined
   }
 }

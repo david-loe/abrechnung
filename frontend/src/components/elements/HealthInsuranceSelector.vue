@@ -9,7 +9,7 @@
     :getOptionKey="(option: HealthInsurance<string>) => option._id"
     :getOptionLabel="(option: HealthInsurance<string>) => option.name"
     :disabled="props.disabled"
-    style="min-width: 160px">
+    style="min-width: 160px;">
     <template #option="{ name }">
       <span>{{ name }}</span>
     </template>
@@ -27,6 +27,7 @@ import { HealthInsurance, User } from 'abrechnung-common/types.js'
 import { onMounted, PropType } from 'vue'
 import API from '@/api.js'
 import APP_LOADER from '@/dataLoader.js'
+import { activeDelegation } from '@/delegationContext.js'
 
 const APP_DATA = APP_LOADER.data
 
@@ -43,7 +44,7 @@ function filter(options: HealthInsurance<string>[], search: string): HealthInsur
   return options.filter((option) => option.name.toLowerCase().indexOf(search.toLowerCase()) > -1)
 }
 function updateInsurance(insurance: HealthInsurance<string> | null) {
-  if (props.updateUserInsurance && APP_DATA.value) {
+  if (props.updateUserInsurance && APP_DATA.value && !activeDelegation) {
     APP_DATA.value.user.settings.insurance = insurance
     API.setter('user/settings', { insurance } as Partial<User['settings']>, {}, false)
   }
@@ -59,5 +60,3 @@ onMounted(() => {
 
 await APP_LOADER.loadData()
 </script>
-
-<style></style>

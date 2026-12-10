@@ -1,6 +1,7 @@
 import { AddUp, Comment, HealthCareCost, HealthCareCostState, healthCareCostStates } from 'abrechnung-common/types.js'
 import { addUp } from 'abrechnung-common/utils/scripts.js'
 import { HydratedDocument, Model, model, mongo, Query, Schema, Types } from 'mongoose'
+import { delegationContext } from '../delegationScope.js'
 import { createOperationServices } from '../factory.js'
 import {
   addHistoryEntry,
@@ -99,7 +100,10 @@ schema.methods.calculateExchangeRates = async function () {
 
 schema.methods.addComment = function () {
   if (this.comment) {
-    this.comments.push({ text: this.comment, author: this.editor, toState: this.state } as Comment<Types.ObjectId, HealthCareCostState>)
+    this.comments.push({ text: this.comment, author: delegationContext.getStore()?.actor ?? this.editor, toState: this.state } as Comment<
+      Types.ObjectId,
+      HealthCareCostState
+    >)
     this.comment = undefined
   }
 }

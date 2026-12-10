@@ -129,6 +129,32 @@
     "categories": "Seules de nouvelles catégories sont créées. Importez d’abord les comptes comptables. name et ledgerAccount (numéro de compte) sont obligatoires. for : ExpenseReport (par défaut), Travel ou both. isDefault : true/false ou 1/0 (par défaut : false). style.color : couleur hexadécimale (par défaut : #6c757d) ; style.text : black ou white (par défaut : white).",
     "ledgerAccounts": "Seuls de nouveaux comptes comptables sont créés. identifier (numéro de compte unique) et name sont obligatoires. Dans le tableur, formatez les numéros de compte en texte pour conserver les zéros initiaux. Les comptes existants ne sont pas modifiés."
   },
+  "delegation": {
+    "accept": "Accepter",
+    "accepted": "Acceptée",
+    "acting": "Pour le compte de",
+    "consent": "Je comprends que {person} pourra consulter, créer, modifier et soumettre mes voyages, notes de frais, frais de santé et avances.",
+    "decline": "Refuser",
+    "email": "Adresse e-mail du mandataire",
+    "end": "Renoncer",
+    "incoming": "Procurations reçues",
+    "invitation": {
+      "body": "{grantor} vous invite à agir en son nom. Vous pouvez dès maintenant consulter et accepter cette invitation dans les paramètres de votre compte.",
+      "button": "Voir l’invitation",
+      "subject": "Invitation à représenter une personne"
+    },
+    "invite": "Inviter",
+    "none": "Vous n’avez reçu aucune procuration.",
+    "outgoing": "Procurations accordées",
+    "ownSettings": "Mes paramètres",
+    "pending": "En attente",
+    "pendingCount": "Invitations en attente : {count}",
+    "person": "la personne invitée",
+    "revoke": "Révoquer",
+    "self": "Mon compte",
+    "switch": "Changer d’utilisateur",
+    "unavailable": "La procuration est indisponible. Vous êtes de retour dans votre compte."
+  },
   "description": {
     "deleteApprovedTravelAfterXDaysUnused": "Entrez 0 pour ne pas effectuer de suppression automatique",
     "deleteBookedAfterXDays": "Entrez 0 pour ne pas effectuer de suppression automatique",

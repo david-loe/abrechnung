@@ -93,6 +93,7 @@ import InfoPoint from '@/components/elements/InfoPoint.vue'
 import ProjectSelector from '@/components/elements/ProjectSelector.vue'
 import CTextArea from '@/components/elements/TextArea.vue'
 import UserSelector from '@/components/elements/UserSelector.vue'
+import { useReportDraftGuard } from '@/useUnsavedChangesGuard.js'
 
 const commentId = useId()
 const { t } = useI18n()
@@ -110,6 +111,7 @@ const props = defineProps({
 const emit = defineEmits<{ cancel: []; edit: [Partial<AdvanceSimple>]; add: [Partial<AdvanceSimple>]; deleted: [string] }>()
 
 const formAdvance = ref(input())
+useReportDraftGuard(formAdvance)
 
 function defaultAdvance() {
   return {
@@ -156,5 +158,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

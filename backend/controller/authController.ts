@@ -108,11 +108,9 @@ const magicloginCallbackHandler = async (req: ExRequest, res: ExResponse, next: 
     }
   }
   if (BACKEND_CACHE.displaySettings.auth.magiclogin || tokenAdmin) {
-    passport.authenticate(magiclogin, { failureRedirect: `${ENV.VITE_FRONTEND_URL}/login${redirect ? `?redirect=${redirect}` : ''}` })(
-      req,
-      res,
-      next
-    )
+    passport.authenticate(magiclogin, {
+      failureRedirect: `${ENV.VITE_FRONTEND_URL}/login${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ''}`
+    })(req, res, next)
   } else {
     NotImplementedMiddleware(req, res, next)
   }

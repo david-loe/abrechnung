@@ -129,6 +129,32 @@
     "categories": "Only new categories are created. Import ledger accounts first. name and ledgerAccount (account number) are required. for: ExpenseReport (default), Travel or both. isDefault: true/false or 1/0 (default: false). style.color: hex color (default: #6c757d); style.text: black or white (default: white).",
     "ledgerAccounts": "Only new ledger accounts are created. identifier (unique account number) and name are required. Format account numbers as text in your spreadsheet to preserve leading zeros. Existing accounts are not updated."
   },
+  "delegation": {
+    "accept": "Accept",
+    "accepted": "Accepted",
+    "acting": "Acting on behalf of",
+    "consent": "I understand that {person} can view, create, change and submit my travel, expenses, health care costs and advances.",
+    "decline": "Decline",
+    "email": "Email address of delegate",
+    "end": "End delegation",
+    "incoming": "Delegations received",
+    "invitation": {
+      "body": "{grantor} has invited you to act on their behalf. You can now review and accept the invitation in your user settings.",
+      "button": "View invitation",
+      "subject": "Invitation to act as a delegate"
+    },
+    "invite": "Invite delegate",
+    "none": "You have no incoming delegations.",
+    "outgoing": "Delegations granted",
+    "ownSettings": "My user settings",
+    "pending": "Invitation pending",
+    "pendingCount": "Pending invitations: {count}",
+    "person": "the invited person",
+    "revoke": "Revoke",
+    "self": "My account",
+    "switch": "Switch user",
+    "unavailable": "The delegation is unavailable. You are back in your own account."
+  },
   "description": {
     "deleteApprovedTravelAfterXDaysUnused": "Enter 0 to prevent automatic deletion",
     "deleteBookedAfterXDays": "Enter 0 to prevent automatic deletion",

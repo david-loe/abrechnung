@@ -13,6 +13,7 @@ import {
 } from 'abrechnung-common/types.js'
 import { getBaseCurrencyAmount, multiplyAmountAndRound, roundAmount, subtractAmounts } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { Document, HydratedDocument, Model, model, Query, Schema, Types } from 'mongoose'
+import { delegationContext } from '../delegationScope.js'
 import { createOperationServices } from '../factory.js'
 import { setAdvanceBalance } from '../helper.js'
 import { addHistoryEntry, addReferenceOnNewDocs, costObject, populateAll, populateSelected, requestBaseSchema, setLog } from './helper.js'
@@ -209,7 +210,10 @@ schema.methods.offset = async function (
 
 schema.methods.addComment = function () {
   if (this.comment) {
-    this.comments.push({ text: this.comment, author: this.editor, toState: this.state } as Comment<Types.ObjectId, AdvanceState>)
+    this.comments.push({ text: this.comment, author: delegationContext.getStore()?.actor ?? this.editor, toState: this.state } as Comment<
+      Types.ObjectId,
+      AdvanceState
+    >)
     this.comment = undefined
   }
 }
