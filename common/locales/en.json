@@ -69,6 +69,7 @@
     "rateLimitExceeded": "Rate Limit Exceeded!",
     "reloadRequired": "Reload required",
     "reportCurrencyConflict": "All expenses and advances must use the selected expense report currency.",
+    "reportExchangeRatePending": "The EUR total will appear once the report exchange rate is set.",
     "reviewBlockedByConflictsX": "Blocking conflicts: {X}.",
     "reviewBlockedByValidationErrorsX": "Resolve all {X} validation errors to submit.",
     "reviewRequirementsNotMet": "The report cannot be submitted for review yet.",

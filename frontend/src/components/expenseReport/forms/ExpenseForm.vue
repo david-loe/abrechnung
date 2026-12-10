@@ -33,11 +33,9 @@
         <CurrencySelector
           id="expenseFormCurrency"
           v-model="formExpense.cost.currency"
-          :disabled="disabled || Boolean(reportCurrency)"
+          :disabled="disabled || Boolean(report.currency)"
           :required="true" />
-        <small v-if="formExpense.cost.positions.length > 1" class="text-secondary tnum">
-          {{ t('labels.total') }}: {{ formatter.currency(getCostGrossAmount(formExpense.cost), formExpense.cost.currency._id) }}
-        </small>
+        <ExpenseTotal :cost="formExpense.cost" :saved-cost="expense?.cost" :report="report" />
       </div>
       <div class="col">
         <label for="invoiceDateInput" class="form-label">
@@ -103,17 +101,16 @@
 </template>
 
 <script lang="ts" setup>
-import { baseCurrency, Category, Currency, Expense, ProjectSimple } from 'abrechnung-common/types.js'
-import { getCostGrossAmount } from 'abrechnung-common/utils/scripts.js'
+import { baseCurrency, Category, Expense, ExpenseReport, ProjectSimple } from 'abrechnung-common/types.js'
 import { PropType, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CostPositionsEditor from '@/components/elements/CostPositionsEditor.vue'
 import CurrencySelector from '@/components/elements/CurrencySelector.vue'
 import DateInput from '@/components/elements/DateInput.vue'
+import ExpenseTotal from '@/components/elements/ExpenseTotal.vue'
 import FileUpload from '@/components/elements/FileUpload.vue'
 import InfoPoint from '@/components/elements/InfoPoint.vue'
 import CTextArea from '@/components/elements/TextArea.vue'
-import { formatter } from '@/formatter.js'
 import { cloneFormValue, useUnsavedChangesGuard } from '@/useUnsavedChangesGuard.js'
 
 const { t } = useI18n()
@@ -137,7 +134,7 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
   defaultProject: { type: Object as PropType<ProjectSimple<string>>, required: true },
   category: { type: Object as PropType<Category<string>> },
-  reportCurrency: { type: Object as PropType<Currency> }
+  report: { type: Object as PropType<ExpenseReport<string>>, required: true }
 })
 
 const formExpense = ref(input())
@@ -147,7 +144,7 @@ const fileUploadRef = useTemplateRef('fileUpload')
 function defaultExpense() {
   return {
     description: '',
-    cost: { positions: [], currency: props.reportCurrency ?? baseCurrency, receipts: [], date: '' },
+    cost: { positions: [], currency: props.report.currency ?? baseCurrency, receipts: [], date: '' },
     note: undefined
   }
 }
@@ -179,5 +176,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

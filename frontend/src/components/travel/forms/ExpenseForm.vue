@@ -31,9 +31,7 @@
           <span class="text-danger">*</span>
         </label>
         <CurrencySelector id="expenseFormCurrency" v-model="formExpense.cost.currency" :disabled="disabled" :required="true" />
-        <small v-if="formExpense.cost.positions.length > 1" class="text-secondary tnum">
-          {{ t('labels.total') }}: {{ formatter.currency(getCostGrossAmount(formExpense.cost), formExpense.cost.currency._id) }}
-        </small>
+        <ExpenseTotal :cost="formExpense.cost" :saved-cost="expense?.cost" />
       </div>
       <div class="col">
         <label for="invoiceDateInput" class="form-label">
@@ -108,10 +106,9 @@
 
 <script lang="ts" setup>
 import { baseCurrency, ProjectSimple, TravelExpense } from 'abrechnung-common/types.js'
-import { getCostGrossAmount } from 'abrechnung-common/utils/scripts.js'
 import { PropType, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatter } from '@/formatter.js'
+import ExpenseTotal from '@/components/elements/ExpenseTotal.vue'
 import { cloneFormValue, useUnsavedChangesGuard } from '@/useUnsavedChangesGuard.js'
 import CostPositionsEditor from '../../elements/CostPositionsEditor.vue'
 import CurrencySelector from '../../elements/CurrencySelector.vue'
@@ -184,5 +181,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

@@ -69,6 +69,7 @@
     "rateLimitExceeded": "Anfrageratenlimit überschritten!",
     "reloadRequired": "Neuladen erforderlich",
     "reportCurrencyConflict": "Alle Auslagen und Vorschüsse müssen die gewählte Abrechnungswährung verwenden.",
+    "reportExchangeRatePending": "Der EUR-Gesamtbetrag erscheint, sobald der Wechselkurs für die Abrechnung feststeht.",
     "reviewBlockedByConflictsX": "Blockierende Konflikte: {X}.",
     "reviewBlockedByValidationErrorsX": "Behebe alle {X} Validierungsfehler, um einzureichen.",
     "reviewRequirementsNotMet": "Der Report kann noch nicht zur Prüfung eingereicht werden.",

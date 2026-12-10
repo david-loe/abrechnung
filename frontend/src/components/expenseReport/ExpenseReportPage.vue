@@ -17,7 +17,7 @@
           :mode="modalMode"
           :default-project="expenseReport.project"
           :category="expenseReport.category || undefined"
-          :report-currency="expenseReport.currency || undefined"
+          :report="expenseReport"
           :endpointPrefix="endpointPrefix"
           :ownerId="endpointPrefix === 'examine/' || viewOnly ? expenseReport.owner._id : undefined"
           :show-next-button="modalMode === 'edit' && Boolean(getNext(modalObject as Expense<string>))"

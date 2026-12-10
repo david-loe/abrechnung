@@ -14,7 +14,6 @@ import {
 import { CurrencyConverter, ExchangeRateProviderWithLocalStorage } from 'abrechnung-common/utils/currencyConverter.js'
 import Formatter from 'abrechnung-common/utils/formatter.js'
 import { Types } from 'mongoose'
-import { BackendConfigSnapshot } from './data/cache.js'
 import { BACKEND_CACHE } from './db.js'
 import { sources } from './exchangeRateSource.js'
 import i18n from './i18n.js'
@@ -84,7 +83,7 @@ export function createApprovedTravelsPrinter(
   return printer
 }
 
-function createCurrencyConverter(snapshot: BackendConfigSnapshot) {
+export function createCurrencyConverter(snapshot = BACKEND_CACHE.getSnapshot()) {
   return new CurrencyConverter(snapshot.settings.exchangeRateProvider, [
     new ExchangeRateProviderWithLocalStorage(
       'InforEuro',
