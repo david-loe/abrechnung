@@ -46,7 +46,7 @@ watchEffect(async (onCleanup) => {
   rate.value = undefined
   if (!currency.value || currency.value === baseCurrency._id || !invoiceDate.value) return
   if (props.report?.currency) {
-    rate.value = props.report.exchangeRate ?? null
+    rate.value = props.report.exchangeRate
     return
   }
 

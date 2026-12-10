@@ -135,6 +135,32 @@ export async function testExpenseTotal(browser, origin) {
     await dialog.getByRole('button', { name: 'Add Position' }).click()
     await dialog.getByRole('spinbutton').nth(1).fill('0.01')
     await dialog.getByText('Total: €5.01', { exact: true }).waitFor()
+
+    for (const [nextDate, accepted] of [
+      ['2024-02-20', true],
+      ['2024-02-21', false]
+    ]) {
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+      await dialog.waitFor({ state: 'hidden' })
+      const save = Promise.withResolvers()
+      state.handlers['POST expenseReport/inWork'] = async (route) => {
+        await save.promise
+        if (!accepted) return route.fulfill({ status: 422, json: { message: 'Date rejected' } })
+        Object.assign(report, { exchangeRateDate: nextDate, exchangeRate: 0.75 })
+        await route.fulfill({ json: { message: 'alerts.successSaving', result: report } })
+      }
+      await page.getByLabel('Exchange rate date').fill(nextDate)
+      try {
+        await page.getByRole('button', { name: /Add Expense/ }).click()
+        await date.fill(invoiceDate)
+        await amount.fill('20')
+        assert.equal(await dialog.getByText(/Total: €/).count(), 0, 'Hide the previous rate while the date is being saved')
+        assert.equal(await dialog.getByText('No exchange rate is available for the selected date.').count(), 0)
+      } finally {
+        save.resolve()
+      }
+      await dialog.getByText('Total: €15.00', { exact: true }).waitFor()
+    }
     assert.equal(requests.length, requestsBeforeFixedReport)
   } finally {
     delayedRate.resolve()

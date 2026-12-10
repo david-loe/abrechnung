@@ -569,6 +569,7 @@ async function completeReview() {
 async function saveExchangeRateDate(exchangeRateDate: Date | null) {
   if (!canEditExchangeRateDate.value || exchangeRateDateSaving.value) return
   expenseReport.value.exchangeRateDate = exchangeRateDate
+  expenseReport.value.exchangeRate = undefined
   exchangeRateDateSaving.value = true
   const result = await API.setter<ExpenseReport<string>>(
     `${props.endpointPrefix}expenseReport${props.endpointPrefix === 'examine/' ? '' : '/inWork'}`,
