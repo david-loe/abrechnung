@@ -129,15 +129,16 @@
               <i class="fs-4 bi bi-gear"></i>
               <span class="ms-1">{{ t('labels.userSettings') }}</span><ActionCountBadge :count="pending" />
             </router-link>
-          </li>
-          <li v-if="activeDelegation">
-            <button type="button" class="dropdown-item" @click="switchAccount(null, '/user/settings')">
-              {{ t('delegation.ownSettings') }}<ActionCountBadge :count="pending" />
+            <button v-else type="button" class="d-flex align-items-center dropdown-item" @click="switchAccount(null, '/user/settings')">
+              <i class="fs-4 bi bi-gear"></i>
+              <span class="ms-1">{{ t('delegation.ownSettings') }}</span><ActionCountBadge :count="pending" />
             </button>
           </li>
           <li v-if="accepted.length || activeDelegation">
-            <button type="button" class="dropdown-item" @click="switchModal?.modal?.show()">
-              <i class="bi bi-people me-1"></i>{{ t('delegation.switch') }}
+            <button type="button" class="d-flex align-items-center dropdown-item" @click="switchModal?.modal?.show()">
+              <i class="fs-4 bi bi-people"></i>
+              <span class="ms-1">{{ t('delegation.switch') }}</span>
+              <span v-if="activeDelegation" class="ms-2 rounded-circle bg-warning p-1" aria-hidden="true"></span>
             </button>
           </li>
           <template v-if="!activeDelegation && isMobile && !alreadyInstalled && !offlineBannerRef?.isOffline">
