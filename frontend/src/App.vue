@@ -118,6 +118,7 @@
           data-bs-toggle="dropdown">
           <i class="fs-4 bi bi-person-circle"></i>
           <span class="ms-1">{{ activeDelegation ? APP_DATA.formatter.name(APP_DATA.user.name) : APP_DATA.user.name.givenName }}</span>
+          <span v-if="activeDelegation" class="ms-2 rounded-circle bg-warning p-1" aria-hidden="true"></span>
           <span
             v-if="pending"
             class="ms-1 rounded-circle bg-danger p-1"
