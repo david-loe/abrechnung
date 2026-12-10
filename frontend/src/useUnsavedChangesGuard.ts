@@ -1,5 +1,5 @@
 import type { Ref } from 'vue'
-import { computed, getCurrentScope, nextTick, onScopeDispose, ref, toRaw } from 'vue'
+import { computed, getCurrentScope, nextTick, onMounted, onScopeDispose, ref, toRaw, watch } from 'vue'
 
 function unwrapReactiveValues(value: unknown, seen = new WeakMap<object, object>()) {
   const rawValue = toRaw(value)
@@ -100,4 +100,10 @@ export function useUnsavedChangesGuard<T>(formValue: Ref<T>) {
   }
 
   return { confirmNavigation, hasUnsavedChanges, resetInitialValue, resetInitialValueAfterUpdate }
+}
+
+export function useReportDraftGuard<T>(formValue: Ref<T>) {
+  const { resetInitialValueAfterUpdate } = useUnsavedChangesGuard(formValue)
+  onMounted(resetInitialValueAfterUpdate)
+  watch(formValue, resetInitialValueAfterUpdate)
 }

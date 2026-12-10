@@ -85,6 +85,7 @@ import InfoPoint from '@/components/elements/InfoPoint.vue'
 import ProjectSelector from '@/components/elements/ProjectSelector.vue'
 import UserSelector from '@/components/elements/UserSelector.vue'
 import APP_LOADER from '@/dataLoader.js'
+import { useReportDraftGuard } from '@/useUnsavedChangesGuard.js'
 
 const { t } = useI18n()
 
@@ -100,6 +101,7 @@ const props = defineProps({
 })
 const APP_DATA = APP_LOADER.data
 const formExpenseReport = ref(input())
+useReportDraftGuard(formExpenseReport)
 const showCurrencySelector = ref(Boolean(formExpenseReport.value.currency))
 const currencyConflict = computed(() => {
   if (!formExpenseReport.value.currency) return false
@@ -139,5 +141,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

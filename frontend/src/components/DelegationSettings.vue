@@ -4,9 +4,16 @@
       <h3 class="h5">{{ t('delegation.outgoing') }}</h3>
       <form class="mb-3" @submit.prevent="invite">
         <label class="form-label" for="delegate-email">{{ t('delegation.email') }}</label>
-        <input id="delegate-email" v-model.trim="email" type="email" required class="form-control mb-2" @input="confirmed = false">
+        <input
+          id="delegate-email"
+          v-model.trim="email"
+          type="email"
+          :disabled="busy"
+          required
+          class="form-control mb-2"
+          @input="confirmed = false">
         <div class="form-check mb-3">
-          <input id="delegate-consent" v-model="confirmed" class="form-check-input" type="checkbox" required>
+          <input id="delegate-consent" v-model="confirmed" class="form-check-input" type="checkbox" :disabled="busy" required>
           <label for="delegate-consent" class="form-check-label">{{
             t('delegation.consent', { person: email || t('delegation.person') })
           }}</label>

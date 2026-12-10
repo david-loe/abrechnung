@@ -155,6 +155,7 @@ import PlaceInput from '@/components/elements/PlaceInput.vue'
 import ProjectSelector from '@/components/elements/ProjectSelector.vue'
 import UserSelector from '@/components/elements/UserSelector.vue'
 import APP_LOADER from '@/dataLoader.js'
+import { useReportDraftGuard } from '@/useUnsavedChangesGuard.js'
 
 const { t } = useI18n()
 
@@ -171,6 +172,7 @@ const props = defineProps({
 })
 const APP_DATA = APP_LOADER.data
 const formTravel = ref(input())
+useReportDraftGuard(formTravel)
 
 function defaultTravel() {
   return {
@@ -211,5 +213,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

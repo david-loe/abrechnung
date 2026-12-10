@@ -172,7 +172,7 @@
     <div class="spinner-grow me-3" role="status"><span class="visually-hidden">Loading...</span></div>
     <div class="spinner-grow" role="status"><span class="visually-hidden">Loading...</span></div>
   </div>
-  <div class="position-relative">
+  <fieldset class="position-relative" :disabled="delegationOffline" :class="{ 'pe-none': delegationOffline }">
     <AlertComponent />
     <router-view :class="loadState === 'LOADED' ? 'd-block' : 'd-none'" v-slot="{ Component, route }">
       <template v-if="Component">
@@ -184,7 +184,7 @@
         </Suspense>
       </template>
     </router-view>
-  </div>
+  </fieldset>
   <FooterComponent :version="APP_DATA?.settings.version" />
   <Suspense>
     <template #default>
@@ -242,6 +242,7 @@ const { t } = useI18n()
 const APP_DATA = APP_LOADER.data
 const APP_LOGIN_DATA = APP_LOADER.loginData
 const loadState = APP_LOADER.state
+const delegationOffline = computed(() => Boolean(activeDelegation) && !sessionState.isOnline.value)
 const alreadyInstalled = window.matchMedia('(display-mode: standalone)').matches
 const actionCounts = actionCountState.counts
 
@@ -386,6 +387,11 @@ watch(
 </script>
 
 <style scoped>
+/* Bootstrap makes modal content clickable even when its parent ignores pointer events. */
+fieldset:disabled :deep(.modal-content) {
+  pointer-events: none;
+}
+
 .menu-action-count {
   /* biome-ignore lint/complexity/noImportantStyles: Override the badge’s Bootstrap margin utility when positioning the menu count. */
   margin-left: 0 !important;

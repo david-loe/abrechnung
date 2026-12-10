@@ -1,12 +1,12 @@
 import type { Access } from 'abrechnung-common/types.js'
 import axios from 'axios'
-import { createRouter, createWebHistory, RouteLocationNormalized } from 'vue-router'
+import { createRouter, createWebHistory, RouteLocationNormalized, START_LOCATION } from 'vue-router'
 import { app } from '@/app.js'
 import { adminSections, defaultAdminSection } from '@/components/settings/adminSections'
 import { registerVueformLanguageChange } from '@/dataLoader.js'
 import { logger } from '@/logger.js'
 import { getValidOfflineContext, purgeSession, refreshAuthContext, sessionState } from '@/session.js'
-import { activeDelegation, changeDelegation, delegationUnavailable } from './delegationContext.js'
+import { activeDelegation, changeDelegation } from './delegationContext.js'
 
 const routes = [
   {
@@ -197,19 +197,23 @@ export async function auth() {
 
 let vueformLoaded = false
 
-router.beforeEach(async (to) => {
-  const offline = !sessionState.isOnline.value
-  if (activeDelegation && offline) {
-    delegationUnavailable()
-    return false
+router.beforeEach(async (to, from) => {
+  if (activeDelegation && !sessionState.isOnline.value) {
+    if (from !== START_LOCATION) return false
+    // A fresh tab has no delegated data to display until the server can authorize it.
+    await new Promise<void>((resolve) => window.addEventListener('online', () => resolve(), { once: true }))
   }
+  const offline = !sessionState.isOnline.value
   if (activeDelegation && (to.path === '/user/settings' || to.path === '/login')) {
     changeDelegation(null, to.fullPath)
     return false
   }
   if (activeDelegation && /^\/(admin|approve|examine|book|create)(\/|$)/.test(to.path)) return '/user'
   if (offline && to.meta.requiresAuth && !to.meta.offlineCapable) return { path: '/offline-unavailable', query: { redirect: to.fullPath } }
-  if (to.meta.requiresAuth && !(await auth())) return { path: '/login', query: { redirect: to.fullPath } }
+  if (to.meta.requiresAuth && !(await auth())) {
+    if (activeDelegation && !sessionState.isOnline.value) return false
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
   if (to.meta.requiredAccess && !sessionState.authContext.value?.permissions[to.meta.requiredAccess as Access]) {
     return { path: '/user' }
   }

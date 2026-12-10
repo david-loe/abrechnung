@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { type DelegationSummary, type User } from 'abrechnung-common/types.js'
 import test from 'ava'
 import mongoose from 'mongoose'
+import DocumentFile from '../../models/documentFile.js'
+import Token from '../../models/token.js'
 import createAgent, { loginUser, shutdown } from '../_agent.js'
 
 test('delegations require consent and acceptance, scope reports to their owner and stop working immediately when revoked', async (t) => {
@@ -25,6 +27,9 @@ test('delegations require consent and acceptance, scope reports to their owner a
     await grantor.delete(path).query({ _id: id })
   })
   const second = (await grantor.post(path).send({ email: third.email, confirmed: true }).expect(200)).body.result
+  t.teardown(async () => {
+    await grantor.delete(path).query({ _id: second })
+  })
   await other.post(`${path}/accept`).send({ _id: second }).expect(200)
   await other.delete(path).query({ _id: second }).expect(200)
   await other.get(`/delegated/${second}/user`).expect(409)
@@ -79,6 +84,13 @@ test('delegations require consent and acceptance, scope reports to their owner a
     t.is(result.body.data._id, saved._id)
   }
   const token = (await delegate.post(`${scoped}/user/token`).send({}).expect(200)).body.result
+  t.teardown(async () => {
+    const stored = await Token.findById(token._id, 'files').lean()
+    if (stored) {
+      await DocumentFile.deleteMany({ _id: { $in: stored.files } })
+      await Token.deleteOne({ _id: token._id })
+    }
+  })
   const upload = { tokenId: token._id, userId: owner._id }
   await delegate.get('/upload/new').query(upload).expect(200)
   await delegate
@@ -90,9 +102,6 @@ test('delegations require consent and acceptance, scope reports to their owner a
     .expect(204)
   const files = (await delegate.get(`${scoped}/user/token`).query({ tokenId: token._id }).expect(200)).body.data.files
   const receipt = files[0]._id
-  t.teardown(async () => {
-    await mongoose.model('DocumentFile').deleteOne({ _id: receipt })
-  })
   const bytes = await readFile('tests/files/dummy.pdf')
   t.deepEqual((await grantor.get('/documentFile').query({ _id: receipt }).expect(200)).body, bytes)
   t.deepEqual((await delegate.get(`${scoped}/documentFile`).query({ _id: receipt }).expect(200)).body, bytes)
