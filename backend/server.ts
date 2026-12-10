@@ -1,16 +1,6 @@
 import APP, { shutdown } from './app.js'
 import ENV from './env.js'
 import { logger } from './logger.js'
-import { UserDoc } from './models/user.js'
-
-declare global {
-  namespace Express {
-    interface User extends UserDoc {}
-    interface AuthInfo {
-      redirect?: string
-    }
-  }
-}
 
 const app = await APP()
 

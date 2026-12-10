@@ -27,7 +27,7 @@ export function idDocumentToId<T>(doc: T): IdOf<T> {
 }
 
 /**
- * @pattern /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/
+ * @pattern ^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$
  */
 export type HexColor = string
 

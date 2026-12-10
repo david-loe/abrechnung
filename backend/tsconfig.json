@@ -6,7 +6,7 @@
     "strict": true,
     "module": "NodeNext",
     "target": "ES2022",
-    "types": ["node"],
+    "types": ["node", "multer"],
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "experimentalDecorators": true,

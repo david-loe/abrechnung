@@ -1,4 +1,4 @@
-import { Get, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import { Get, QueryParam, QueryParams, Request, Route, Security, Tags } from '@tsoa/runtime'
 import {
   AdvanceState,
   AnyState,
@@ -28,7 +28,7 @@ interface SearchQuery extends PaginationQuery {
 @Security('httpBearer', ['user'])
 export class SearchController {
   @Get()
-  public async get(@Queries() query: SearchQuery, @Request() request: AuthenticatedExpressRequest) {
+  public async get(@QueryParams() query: SearchQuery, @Request() request: AuthenticatedExpressRequest) {
     const meta: Meta = { limit: query.limit || 10, page: query.page || 1, count: 1, countPages: 1 }
     const result = await simpleSearch(query.term, request.user, meta.limit, meta.page)
     meta.count = result.total
@@ -39,7 +39,7 @@ export class SearchController {
   }
 
   @Get('ref')
-  public async getByRef(@Query() ref: number, @Query() type: ReportModelName, @Request() request: AuthenticatedExpressRequest) {
+  public async getByRef(@QueryParam() ref: number, @QueryParam() type: ReportModelName, @Request() request: AuthenticatedExpressRequest) {
     const filter = getPermissionFilter(request.user)[type]
     const report = await model<{ state: AnyState; name: string; owner: UserSimple }>(type)
       .findOne({ ...filter, reference: ref })

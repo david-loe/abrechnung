@@ -1,4 +1,4 @@
-import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
 import { getSpecialLumpSumsList } from 'abrechnung-common/travel/lumpSums.js'
 import { CountryCode, Country as ICountry, locales } from 'abrechnung-common/types.js'
 import Country, { countrySchema } from '../models/country.js'
@@ -13,7 +13,7 @@ import { Controller, GetterQuery, SetterBody } from './controller.js'
 @Security('httpBearer', ['user'])
 export class CountryController extends Controller {
   @Get('country')
-  public async get(@Queries() query: GetterQuery<ICountry>) {
+  public async get(@QueryParams() query: GetterQuery<ICountry>) {
     return await this.getter(Country, { query })
   }
   @Get('specialLumpSums')
@@ -37,7 +37,7 @@ export class CountryAdminController extends Controller {
     return await this.insertMany(Country, { requestBody })
   }
   @Delete()
-  public async delete(@Query() _id: CountryCode) {
+  public async delete(@QueryParam() _id: CountryCode) {
     return await this.deleter(Country, {
       _id: _id,
       referenceChecks: [

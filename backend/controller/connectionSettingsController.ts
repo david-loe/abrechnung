@@ -3,7 +3,7 @@ import { ConnectionSettings as IConnectionSettings, locales } from 'abrechnung-c
 import { maskValue } from 'abrechnung-common/utils/masking.js'
 import ConnectionSettings, { connectionSettingsSchema } from '../models/connectionSettings.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
-import { Controller } from './controller.js'
+import { Controller, setResponse } from './controller.js'
 
 export const SECRET_PLACEHOLDER = maskValue('', { maskedLength: 8 })
 const SECRET_PATHS = [
@@ -58,8 +58,7 @@ function ensurePath(object: unknown, path: string[]) {
   return current
 }
 
-function sanitizeConnectionSettings(connectionSettings?: IConnectionSettings | null) {
-  if (!connectionSettings) return connectionSettings
+function sanitizeConnectionSettings(connectionSettings: IConnectionSettings) {
   const sanitized = cloneSettings(connectionSettings)
 
   for (const path of SECRET_PATHS) {
@@ -98,7 +97,7 @@ export class ConnectionSettingsController extends Controller {
   public async get() {
     const connectionSettings = (await ConnectionSettings.findOne({}, { __v: 0 }).lean()) as IConnectionSettings | null
 
-    return { data: sanitizeConnectionSettings(connectionSettings) as IConnectionSettings }
+    return { data: connectionSettings && sanitizeConnectionSettings(connectionSettings) }
   }
   @Post()
   public async post(@Body() requestBody: IConnectionSettings) {
@@ -106,7 +105,7 @@ export class ConnectionSettingsController extends Controller {
     const mergedRequest = keepOriginalSecrets(requestBody, existingSettings)
     const result = await this.setter(ConnectionSettings, { requestBody: mergedRequest, allowNew: false })
 
-    return { ...result, result: sanitizeConnectionSettings(result.result as IConnectionSettings) }
+    return setResponse(sanitizeConnectionSettings(result.result as IConnectionSettings), result.message)
   }
   @Get('form')
   public async getForm() {

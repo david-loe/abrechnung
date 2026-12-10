@@ -1,5 +1,18 @@
-import { Readable } from 'node:stream'
-import { Body, Consumes, Delete, Get, Middlewares, Post, Produces, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import {
+  Body,
+  Consumes,
+  Delete,
+  Get,
+  Middlewares,
+  Post,
+  Produces,
+  QueryParam,
+  QueryParams,
+  Request,
+  Route,
+  Security,
+  Tags
+} from '@tsoa/runtime'
 import { Validator } from 'abrechnung-common/report/validator.js'
 import {
   BookingExportPackageRequest,
@@ -22,7 +35,7 @@ import Currency from '../models/currency.js'
 import ExpenseReport, { ExpenseReportDoc } from '../models/expenseReport.js'
 import User from '../models/user.js'
 import { createBookingExportPackage, getBookingExportPreview } from './bookingExport.js'
-import { assertAdvanceOwnership, Controller, checkOwner, GetterQuery, SetterBody } from './controller.js'
+import { assertAdvanceOwnership, Controller, checkOwner, GetterQuery, SetterBody, setResponse } from './controller.js'
 import { AuthorizationError, NotAllowedError, NotFoundError, ValidationClientError } from './error.js'
 import { bulkSaveImport, resolveImportReferences, validateImportValues } from './reportImport.js'
 import { AuthenticatedExpressRequest, ExpenseBulkImportPost, ExpenseReportBulkImportPost } from './types.js'
@@ -107,7 +120,7 @@ async function postExpensesBulk(
   expenses.sort((a, b) => new Date(a.cost.date || 0).valueOf() - new Date(b.cost.date || 0).valueOf())
   parentObject.markModified('expenses')
 
-  return { message: 'alerts.successSaving', result: (await parentObject.save()).toObject() }
+  return setResponse((await parentObject.save()).toObject())
 }
 
 @Tags('Expense Report')
@@ -116,7 +129,7 @@ async function postExpensesBulk(
 @Security('httpBearer', ['user'])
 export class ExpenseReportController extends Controller {
   @Get()
-  public async getOwn(@Queries() query: GetterQuery<IExpenseReport>, @Request() request: AuthenticatedExpressRequest) {
+  public async getOwn(@QueryParams() query: GetterQuery<IExpenseReport>, @Request() request: AuthenticatedExpressRequest) {
     return await this.getter(ExpenseReport, {
       query,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -127,7 +140,7 @@ export class ExpenseReportController extends Controller {
     })
   }
   @Delete()
-  public async deleteOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const notAfterReview = BACKEND_CACHE.settings.preventOwnersFromDeletingReportsAfterReviewCompleted
     return await this.deleter(ExpenseReport, {
       _id: _id,
@@ -141,7 +154,7 @@ export class ExpenseReportController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postExpenseToOwn(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: ExpenseSetterBody,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -165,7 +178,7 @@ export class ExpenseReportController extends Controller {
 
   @Post('expense/bulk')
   public async postExpensesToOwn(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: ExpenseBulkImportPost[],
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -180,7 +193,11 @@ export class ExpenseReportController extends Controller {
   }
 
   @Delete('expense')
-  public async deleteExpenseFromOwn(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteExpenseFromOwn(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(ExpenseReport, {
       _id,
       parentId,
@@ -256,7 +273,7 @@ export class ExpenseReportController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReportForOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReportForOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const expenseReport = await ExpenseReport.findOne({
       _id: _id,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -268,10 +285,7 @@ export class ExpenseReportController extends Controller {
       throw new NotFoundError(`No expense report with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(expenseReport, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(expenseReport.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${expenseReport.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Get('examiner')
@@ -290,7 +304,7 @@ export class ExpenseReportController extends Controller {
 @Security('httpBearer', ['examine/expenseReport'])
 export class ExpenseReportExamineController extends Controller {
   @Get()
-  public async getToExamine(@Queries() query: GetterQuery<IExpenseReport>, @Request() request: AuthenticatedExpressRequest) {
+  public async getToExamine(@QueryParams() query: GetterQuery<IExpenseReport>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IExpenseReport> = { historic: false }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -341,11 +355,11 @@ export class ExpenseReportExamineController extends Controller {
     })
     const result = await bulkSaveImport(ExpenseReport, documents)
     await Promise.all(result.map((report) => emitIntegrationEvent({ type: 'report.review_requested', report })))
-    return { message: 'alerts.successSaving', result }
+    return setResponse(result)
   }
 
   @Delete()
-  public async delete(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async delete(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await this.deleter(ExpenseReport, {
       _id: _id,
       async checkOldObject(oldObject: ExpenseReportDoc) {
@@ -358,7 +372,7 @@ export class ExpenseReportExamineController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postExpenseToAny(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: ExpenseSetterBody,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -386,7 +400,7 @@ export class ExpenseReportExamineController extends Controller {
 
   @Post('expense/bulk')
   public async postExpensesToAny(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: ExpenseBulkImportPost[],
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -405,7 +419,11 @@ export class ExpenseReportExamineController extends Controller {
   }
 
   @Delete('expense')
-  public async deleteExpenseFromAny(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteExpenseFromAny(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(ExpenseReport, {
       _id,
       parentId,
@@ -544,7 +562,7 @@ export class ExpenseReportExamineController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IExpenseReport<Types.ObjectId, mongo.Binary>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -555,10 +573,7 @@ export class ExpenseReportExamineController extends Controller {
       throw new NotFoundError(`No expense report with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(expenseReport, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(expenseReport.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${expenseReport.name}.pdf`, 'application/pdf', 'attachment')
   }
 }
 
@@ -568,7 +583,7 @@ export class ExpenseReportExamineController extends Controller {
 @Security('httpBearer', ['book/expenseReport'])
 export class ExpenseReportBookableController extends Controller {
   @Get()
-  public async getBookable(@Queries() query: GetterQuery<IExpenseReport>, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookable(@QueryParams() query: GetterQuery<IExpenseReport>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IExpenseReport> = { historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -585,7 +600,7 @@ export class ExpenseReportBookableController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getBookableReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookableReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IExpenseReport<Types.ObjectId, mongo.Binary>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -596,10 +611,7 @@ export class ExpenseReportBookableController extends Controller {
       throw new NotFoundError(`No expense report with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(expenseReport, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(expenseReport.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${expenseReport.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Post('bookingExportPreview')

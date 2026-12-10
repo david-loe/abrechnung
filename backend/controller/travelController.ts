@@ -1,5 +1,18 @@
-import { Readable } from 'node:stream'
-import { Body, Consumes, Delete, Get, Middlewares, Post, Produces, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import {
+  Body,
+  Consumes,
+  Delete,
+  Get,
+  Middlewares,
+  Post,
+  Produces,
+  QueryParam,
+  QueryParams,
+  Request,
+  Route,
+  Security,
+  Tags
+} from '@tsoa/runtime'
 import {
   BookingExportPackageRequest,
   baseCurrency,
@@ -26,7 +39,7 @@ import Country from '../models/country.js'
 import Travel, { TravelDoc } from '../models/travel.js'
 import User from '../models/user.js'
 import { createBookingExportPackage, getBookingExportPreview } from './bookingExport.js'
-import { assertAdvanceOwnership, Controller, checkOwner, GetterQuery, SetterBody } from './controller.js'
+import { assertAdvanceOwnership, Controller, checkOwner, GetterQuery, SetterBody, setResponse } from './controller.js'
 import { AuthorizationError, ConflictError, NotAllowedError, NotFoundError, ValidationClientError } from './error.js'
 import { bulkSaveImport, resolveImportReferences, validateImportValues } from './reportImport.js'
 import { AuthenticatedExpressRequest, TravelApplication, TravelBulkImportPost, TravelPost } from './types.js'
@@ -86,7 +99,7 @@ function createImportedStage(stage: Stage<Types.ObjectId, mongo.Binary>, targetT
 @Security('httpBearer', ['user'])
 export class TravelController extends Controller {
   @Get()
-  public async getOwn(@Queries() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
+  public async getOwn(@QueryParams() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
     return await this.getter(Travel, {
       query,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -98,7 +111,7 @@ export class TravelController extends Controller {
   }
 
   @Get('stage/import')
-  public async getOwnStageImportSources(@Query() targetTravelId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getOwnStageImportSources(@QueryParam() targetTravelId: string, @Request() request: AuthenticatedExpressRequest) {
     const targetTravel = await Travel.findOne({
       _id: targetTravelId,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -161,11 +174,11 @@ export class TravelController extends Controller {
     targetTravel.editor = request.user._id as any
     targetTravel.markModified('stages')
     const result = (await targetTravel.save()).toObject()
-    return { message: 'alerts.successSaving', result }
+    return setResponse(result)
   }
 
   @Delete()
-  public async deleteOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const notAfterReview = BACKEND_CACHE.settings.preventOwnersFromDeletingReportsAfterReviewCompleted
     return await this.deleter(Travel, {
       _id: _id,
@@ -192,7 +205,7 @@ export class TravelController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postExpenseToOwn(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: SetterBody<TravelExpense<Types.ObjectId, mongo.Binary>>,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -218,7 +231,7 @@ export class TravelController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postStageToOwn(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: SetterBody<Stage<Types.ObjectId, mongo.Binary>>,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -241,7 +254,11 @@ export class TravelController extends Controller {
   }
 
   @Delete('expense')
-  public async deleteExpeneseFromOwn(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteExpeneseFromOwn(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(Travel, {
       _id,
       parentId,
@@ -258,7 +275,11 @@ export class TravelController extends Controller {
   }
 
   @Delete('stage')
-  public async deleteStageFromOwn(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteStageFromOwn(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(Travel, {
       _id,
       parentId,
@@ -378,7 +399,7 @@ export class TravelController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getOwnReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getOwnReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const travel = await Travel.findOne({
       _id: _id,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -390,10 +411,7 @@ export class TravelController extends Controller {
       throw new NotFoundError(`No travel with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(travel, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(travel.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${travel.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Get('examiner')
@@ -412,7 +430,7 @@ export class TravelController extends Controller {
 @Security('httpBearer', ['approve/travel'])
 export class TravelApproveController extends Controller {
   @Get()
-  public async getToApprove(@Queries() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
+  public async getToApprove(@QueryParams() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<ITravel> = { $and: [{ historic: false, state: { $gte: State.APPLIED_FOR, $lt: State.IN_REVIEW } }] }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -501,7 +519,7 @@ export class TravelApproveController extends Controller {
     })
     const result = await bulkSaveImport(Travel, documents)
     await Promise.all(result.map((travel) => emitIntegrationEvent({ type: 'travel.approved', report: travel })))
-    return { message: 'alerts.successSaving', result }
+    return setResponse(result)
   }
 
   @Post('approved')
@@ -593,7 +611,7 @@ export class TravelApproveController extends Controller {
 @Security('httpBearer', ['examine/travel'])
 export class TravelExamineController extends Controller {
   @Get()
-  public async getToExamine(@Queries() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
+  public async getToExamine(@QueryParams() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<ITravel> = { $and: [{ historic: false, state: { $gte: State.EDITABLE_BY_OWNER } }] }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -633,7 +651,7 @@ export class TravelExamineController extends Controller {
   }
 
   @Delete()
-  public async deleteAny(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteAny(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await this.deleter(Travel, {
       _id: _id,
       async checkOldObject(oldObject: TravelDoc) {
@@ -646,7 +664,7 @@ export class TravelExamineController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postExpenseToAny(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: SetterBody<TravelExpense<Types.ObjectId, mongo.Binary>>,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -676,7 +694,7 @@ export class TravelExamineController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postStageToAny(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: SetterBody<Stage<Types.ObjectId, mongo.Binary>>,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -703,7 +721,11 @@ export class TravelExamineController extends Controller {
   }
 
   @Delete('expense')
-  public async deleteExpeneseFromAny(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteExpeneseFromAny(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(Travel, {
       _id,
       parentId,
@@ -724,7 +746,11 @@ export class TravelExamineController extends Controller {
   }
 
   @Delete('stage')
-  public async deleteStageFromAny(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteStageFromAny(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(Travel, {
       _id,
       parentId,
@@ -822,7 +848,7 @@ export class TravelExamineController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<ITravel<Types.ObjectId, mongo.Binary>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -833,10 +859,7 @@ export class TravelExamineController extends Controller {
       throw new NotFoundError(`No travel with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(travel, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(travel.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${travel.name}.pdf`, 'application/pdf', 'attachment')
   }
 }
 
@@ -846,7 +869,7 @@ export class TravelExamineController extends Controller {
 @Security('httpBearer', ['book/travel'])
 export class TravelBookableController extends Controller {
   @Get()
-  public async getBookable(@Queries() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookable(@QueryParams() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<ITravel> = { historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -863,7 +886,7 @@ export class TravelBookableController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getBookableReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookableReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<ITravel<Types.ObjectId, mongo.Binary>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -874,10 +897,7 @@ export class TravelBookableController extends Controller {
       throw new NotFoundError(`No travel with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(travel, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(travel.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${travel.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Post('bookingExportPreview')

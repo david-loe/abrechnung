@@ -8,7 +8,7 @@ import {
   type IntegrationSettingsRequestBody,
   saveIntegrationSettings
 } from '../integrations/settings.js'
-import { Controller } from './controller.js'
+import { Controller, setResponse } from './controller.js'
 
 @Tags('Integration Settings')
 @Route('admin/integrationSettings')
@@ -30,6 +30,6 @@ export class IntegrationSettingsController extends Controller {
     const payload: IntegrationSettingsPayload = { ...requestBody, integrationKey }
     const result = await saveIntegrationSettings(integrationKey, payload)
     await syncIntegrationSchedules()
-    return { message: 'alerts.successSaving', result }
+    return setResponse(result)
   }
 }

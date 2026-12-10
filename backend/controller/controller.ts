@@ -1,5 +1,5 @@
 import { Controller as TsoaController } from '@tsoa/runtime'
-import { _id, GETResponse, IdDocument, idDocumentToId, Meta, User } from 'abrechnung-common/types.js'
+import { _id, DocumentFileType, GETResponse, IdDocument, idDocumentToId, Meta, User } from 'abrechnung-common/types.js'
 import { Base64 } from 'abrechnung-common/utils/encoding.js'
 import { DeleteResult } from 'mongodb'
 import { HydratedDocument, Model, mongo, QueryFilter, SortOrder, Types } from 'mongoose'
@@ -8,6 +8,10 @@ import Country from '../models/country.js'
 import Currency from '../models/currency.js'
 import { ConflictError, NotAllowedError, NotFoundError, ValidationClientError } from './error.js'
 import { parseGetterFilter } from './getterFilter.js'
+
+export function setResponse<T>(result: T, message = 'alerts.successSaving') {
+  return { message, result }
+}
 
 export interface PaginationQuery {
   /**
@@ -73,71 +77,11 @@ type SetterPartial<T, U extends string> = T extends object
               ? Data | mongo.Binary | undefined
               : T[P] extends (infer ElementType)[] | null | undefined
                 ? ElementType extends { _id: infer idType extends _id | string }
-                  ? _SetterPartial2<ElementType, U>[] | IdDocument<idType>[] | null | undefined
-                  : _SetterPartial2<ElementType, U>[] | null | undefined
+                  ? SetterPartial<ElementType, U>[] | IdDocument<idType>[] | null | undefined
+                  : SetterPartial<ElementType, U>[] | null | undefined
                 : T[P] extends { _id: infer idType extends _id | string } | null | undefined
                   ? T[P] | IdDocument<idType> | null | undefined
-                  : _SetterPartial2<T[P], U> | undefined
-    }
-  : T
-
-type _SetterPartial2<T, U extends string> = T extends object
-  ? {
-      [P in Exclude<keyof T, U>]?: T[P] extends
-        | string
-        | number
-        | Date
-        | boolean
-        | null
-        | undefined
-        | string[]
-        | number[]
-        | Date[]
-        | boolean[]
-        ? T[P] | undefined | null
-        : T[P] extends Types.ObjectId
-          ? T[P] | string | undefined | null
-          : T[P] extends Types.ObjectId[]
-            ? T[P] | string[] | undefined | null
-            : T[P] extends mongo.Binary | null | undefined
-              ? Data | mongo.Binary | undefined
-              : T[P] extends (infer ElementType)[] | null | undefined
-                ? ElementType extends { _id: infer idType extends _id | string }
-                  ? _SetterPartial2<ElementType, U>[] | IdDocument<idType>[] | null | undefined
-                  : _SetterPartial2<ElementType, U>[] | null | undefined
-                : T[P] extends { _id: infer idType extends _id | string } | null | undefined
-                  ? T[P] | IdDocument<idType> | null | undefined
-                  : _SetterPartial1<T[P], U> | undefined
-    }
-  : T
-
-type _SetterPartial1<T, U extends string> = T extends object
-  ? {
-      [P in Exclude<keyof T, U>]?: T[P] extends
-        | string
-        | number
-        | Date
-        | boolean
-        | null
-        | undefined
-        | string[]
-        | number[]
-        | Date[]
-        | boolean[]
-        ? T[P] | undefined | null
-        : T[P] extends Types.ObjectId
-          ? T[P] | string | undefined | null
-          : T[P] extends Types.ObjectId[]
-            ? T[P] | string[] | undefined | null
-            : T[P] extends mongo.Binary | null | undefined
-              ? Data | mongo.Binary | undefined
-              : T[P] extends (infer ElementType)[] | null | undefined
-                ? ElementType extends { _id: infer idType extends _id | string }
-                  ? _SetterPartial2<ElementType, U>[] | IdDocument<idType>[] | null | undefined
-                  : _SetterPartial2<ElementType, U>[] | null | undefined
-                : T[P] extends { _id: infer idType extends _id | string } | null | undefined
-                  ? T[P] | IdDocument<idType> | null | undefined
-                  : T[P]
+                  : SetterPartial<T[P], U> | undefined
     }
   : T
 
@@ -184,6 +128,12 @@ export interface DeleterForArrayElemetOptions<ModelType, ArrayElementType, Model
 }
 
 export class Controller extends TsoaController {
+  fileResponse(bytes: Uint8Array, filename: string, contentType: DocumentFileType, disposition: 'inline' | 'attachment') {
+    this.setHeader('Content-Disposition', `${disposition}; filename*=UTF-8''${encodeURIComponent(filename)}`)
+    this.setHeader('Content-Type', contentType)
+    return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  }
+
   async getter<Type, ModelType extends Type = Type>(
     model: Model<ModelType>,
     options: GetterOptions<Type>
@@ -286,7 +236,7 @@ export class Controller extends TsoaController {
     if (options.cb) {
       options.cb(result)
     }
-    return { message: 'alerts.successSaving', result }
+    return setResponse(result)
   }
 
   async setterForArrayElement<
@@ -328,7 +278,7 @@ export class Controller extends TsoaController {
     if (options.cb) {
       options.cb(result)
     }
-    return { message: 'alerts.successSaving', result: result }
+    return setResponse(result)
   }
 
   async deleter<ModelType>(model: Model<ModelType>, options: DeleterOptions<ModelType>) {
@@ -399,7 +349,7 @@ export class Controller extends TsoaController {
     if (options.cb) {
       options.cb(deletedElement)
     }
-    return { message: 'alerts.successDeleting', result: result }
+    return setResponse(result, 'alerts.successDeleting')
   }
 
   async insertMany<ModelType extends { _id?: Types.ObjectId | string }>(
@@ -410,7 +360,7 @@ export class Controller extends TsoaController {
     if (options.cb) {
       options.cb(result)
     }
-    return { message: 'alerts.successSaving', result }
+    return setResponse(result)
   }
 }
 export function checkOwner(requestUser: User<Types.ObjectId>) {

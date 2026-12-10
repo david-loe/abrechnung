@@ -1,7 +1,7 @@
-import { Body, Delete, Get, Post, Query, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, Route, Security, Tags } from '@tsoa/runtime'
 import { IdDocument, ProjectSimple, ReportModelName, UserSimple } from 'abrechnung-common/types.js'
 import mongoose from 'mongoose'
-import { Controller } from './controller.js'
+import { Controller, setResponse } from './controller.js'
 import { NotFoundError } from './error.js'
 
 @Tags('Admin')
@@ -10,7 +10,7 @@ import { NotFoundError } from './error.js'
 @Security('httpBearer', ['admin'])
 export class AdminToolController extends Controller {
   @Get('report/ref')
-  public async getByRef(@Query() ref: number, @Query() type: ReportModelName) {
+  public async getByRef(@QueryParam() ref: number, @QueryParam() type: ReportModelName) {
     const report = await mongoose
       .model<{ name: string; owner: UserSimple; project: ProjectSimple; reference: number }>(type)
       .findOne({ reference: ref, historic: false })
@@ -37,11 +37,11 @@ export class AdminToolController extends Controller {
     if (!report) {
       throw new NotFoundError(`No ${requestBody.type} with ref: '${requestBody.ref}' found`)
     }
-    return { message: 'alerts.successSaving', result: report }
+    return setResponse(report)
   }
 
   @Delete('report')
-  public async deleteReport(@Query() ref: number, @Query() type: ReportModelName) {
+  public async deleteReport(@QueryParam() ref: number, @QueryParam() type: ReportModelName) {
     const model = mongoose.model<{ name: string; owner: UserSimple; project: ProjectSimple; reference: number }>(type)
     const result = await model.deleteOne({ reference: ref, historic: false })
     if (result.deletedCount === 0) {

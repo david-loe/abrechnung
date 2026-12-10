@@ -1,4 +1,4 @@
-import { Body, Delete, Get, Post, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, QueryParams, Request, Route, Security, Tags } from '@tsoa/runtime'
 import { Project as IProject, locales, ProjectSimple, ProjectSimpleWithName, ProjectWithUsers } from 'abrechnung-common/types.js'
 import { Types } from 'mongoose'
 import { BACKEND_CACHE } from '../db.js'
@@ -20,7 +20,7 @@ import { AuthenticatedExpressRequest } from './types.js'
 @Security('httpBearer', ['user'])
 export class ProjectController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<ProjectSimple>, @Request() request: AuthenticatedExpressRequest) {
+  public async get(@QueryParams() query: GetterQuery<ProjectSimple>, @Request() request: AuthenticatedExpressRequest) {
     const { settings } = BACKEND_CACHE.getSnapshot()
     const userHasExtendedAccess = await isUserAllowedToAccess(
       request.user,
@@ -60,7 +60,7 @@ export class ProjectController extends Controller {
 @Security('httpBearer', ['admin'])
 export class ProjectAdminController extends Controller {
   @Get()
-  public async getComplete(@Queries() query: GetterQuery<IProject>) {
+  public async getComplete(@QueryParams() query: GetterQuery<IProject>) {
     return await this.getter(Project, { query, sort: { identifier: 1 } })
   }
   @Post()
@@ -84,7 +84,7 @@ export class ProjectAdminController extends Controller {
     return await this.insertMany(Project, { requestBody })
   }
   @Delete()
-  public async delete(@Query() _id: string) {
+  public async delete(@QueryParam() _id: string) {
     return await this.deleter(Project, {
       _id: _id,
       referenceChecks: [

@@ -109,7 +109,12 @@ test('delegations require consent and acceptance, scope reports to their owner a
     }
   })
   const upload = { tokenId: token._id, userId: owner._id }
-  await delegate.get('/upload/new').query(upload).expect(200)
+  const page = await delegate
+    .get('/upload/new')
+    .query(upload)
+    .expect(200)
+    .expect('Content-Type', /text\/html/)
+  t.regex(page.text, /^<!doctype html>/i)
   await delegate
     .post('/upload/new')
     .query(upload)
@@ -120,7 +125,11 @@ test('delegations require consent and acceptance, scope reports to their owner a
   const files = (await delegate.get(`${scoped}/user/token`).query({ tokenId: token._id }).expect(200)).body.data.files
   const receipt = files[0]._id
   const bytes = await readFile('tests/files/dummy.pdf')
-  t.deepEqual((await grantor.get('/documentFile').query({ _id: receipt }).expect(200)).body, bytes)
+  const download = await grantor.get('/documentFile').query({ _id: receipt }).expect(200)
+  t.is(download.type, 'application/pdf')
+  t.is(download.headers['content-length'], String(bytes.length))
+  t.is(download.headers['content-disposition'], "inline; filename*=UTF-8''Receipt.pdf")
+  t.deepEqual(download.body, bytes)
   t.deepEqual((await delegate.get(`${scoped}/documentFile`).query({ _id: receipt }).expect(200)).body, bytes)
   await delegate.get('/documentFile').query({ _id: receipt }).expect(403)
   await grantor.delete(path).query({ _id: id }).expect(200)

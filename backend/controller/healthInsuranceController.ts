@@ -1,4 +1,4 @@
-import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
 import { HealthInsurance as IHealthInsurance, locales } from 'abrechnung-common/types.js'
 import { Types } from 'mongoose'
 import HealthCareCost from '../models/healthCareCost.js'
@@ -13,7 +13,7 @@ import { Controller, GetterQuery, SetterBody } from './controller.js'
 @Security('httpBearer', ['user'])
 export class HealthInsuranceController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<IHealthInsurance>) {
+  public async get(@QueryParams() query: GetterQuery<IHealthInsurance>) {
     return await this.getter(HealthInsurance, { query })
   }
 }
@@ -32,7 +32,7 @@ export class HealthInsuranceAdminController extends Controller {
     return await this.insertMany(HealthInsurance, { requestBody })
   }
   @Delete()
-  public async delete(@Query() _id: string) {
+  public async delete(@QueryParam() _id: string) {
     return await this.deleter(HealthInsurance, {
       _id,
       referenceChecks: [

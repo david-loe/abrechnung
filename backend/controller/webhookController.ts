@@ -1,4 +1,4 @@
-import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
 import { Webhook as IWebhook, locales } from 'abrechnung-common/types.js'
 import { Types } from 'mongoose'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
@@ -11,7 +11,7 @@ import { Controller, GetterQuery, SetterBody } from './controller.js'
 @Security('httpBearer', ['admin'])
 export class WebhookAdminController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<unknown>) {
+  public async get(@QueryParams() query: GetterQuery<IWebhook>) {
     return await this.getter(Webhook, { query })
   }
   @Post()
@@ -19,7 +19,7 @@ export class WebhookAdminController extends Controller {
     return await this.setter(Webhook, { requestBody: requestBody, allowNew: true })
   }
   @Delete()
-  public async delete(@Query() _id: string) {
+  public async delete(@QueryParam() _id: string) {
     return await this.deleter(Webhook, { _id })
   }
   @Get('form')

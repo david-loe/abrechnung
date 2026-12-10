@@ -1,10 +1,11 @@
-import { Body, Delete, Get, Post, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, Request, Route, Security, Tags } from '@tsoa/runtime'
 import { tokenAdminUser, type UserWithName } from 'abrechnung-common/types.js'
 import { mongo, Types } from 'mongoose'
 import { notifyDelegationRecipient } from '../integrations/notifications/delegation.js'
 import { logger } from '../logger.js'
 import Delegation from '../models/delegation.js'
 import User from '../models/user.js'
+import { setResponse } from './controller.js'
 import { ConflictError, NotFoundError, ValidationClientError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
 
@@ -39,7 +40,7 @@ export class DelegationController {
       await notifyDelegationRecipient(req.user.name, delegate).catch((error: unknown) => {
         logger.error(`Could not queue notification for delegation ${entry.id}`, error)
       })
-      return { result: entry.id as string, message: 'alerts.successSaving' }
+      return setResponse(entry.id as string)
     } catch (error) {
       if (error instanceof mongo.MongoServerError && error.code === 11000) throw new ConflictError('Delegation already exists')
       throw error
@@ -51,15 +52,15 @@ export class DelegationController {
     if (!Types.ObjectId.isValid(body._id)) throw new NotFoundError()
     const result = await Delegation.updateOne({ _id: body._id, delegate: req.user._id }, { $set: { accepted: true } })
     if (!result.matchedCount) throw new NotFoundError()
-    return { result: true, message: 'alerts.successSaving' }
+    return setResponse(true)
   }
 
   @Delete()
-  public async remove(@Query() _id: string, @Request() req: AuthenticatedExpressRequest) {
+  public async remove(@QueryParam() _id: string, @Request() req: AuthenticatedExpressRequest) {
     if (!Types.ObjectId.isValid(_id)) throw new NotFoundError()
     const id = req.user._id
     const result = await Delegation.deleteOne({ _id, $or: [{ grantor: id }, { delegate: id }] })
     if (!result.deletedCount) throw new NotFoundError()
-    return { result: true, message: 'alerts.successDeleting' }
+    return setResponse(true, 'alerts.successDeleting')
   }
 }

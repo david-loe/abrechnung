@@ -237,7 +237,8 @@ export async function getBookingExportPreview(
       }
     ]
   })
-  return { organisations, errors: context.errors } satisfies BookingExportPreview<Types.ObjectId>
+  const preview: BookingExportPreview<Types.ObjectId> = { organisations, errors: context.errors }
+  return preview
 }
 
 export async function createBookingExportPackage(
