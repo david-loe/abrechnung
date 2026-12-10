@@ -177,7 +177,6 @@
                 :template-fields="[
                   'cost.date',
                   'description',
-                  'cost.positions.0.description',
                   'cost.positions.0.grossAmount',
                   'cost.currency',
                   'cost.positions.0.project',
