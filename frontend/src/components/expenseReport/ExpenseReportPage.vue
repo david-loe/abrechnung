@@ -185,17 +185,7 @@
                   'cost.positions.0.vatRate',
                   'note'
                 ]"
-                :transformers="[
-                  { path: 'cost.date', fn: convertGermanDateToHTMLDate },
-                  { path: 'cost.currency', fn: (v) => v },
-                  { path: 'cost.positions.0.grossAmount', fn: (v) => Number.parseFloat(v || '0') },
-                  { path: 'cost.positions.0.vatRate', fn: (v) => Number.parseFloat(v || '0') },
-                  {
-                    path: 'cost.positions.0.project',
-                    fn: (v) => (v ? getById(v as string, APP_DATA?.projects || [])?._id : expenseReport.project._id)
-                  },
-                  { path: 'cost.positions.0.category', fn: (v) => (v ? (getById(v as string, APP_DATA?.categories || [])?._id ?? v) : expenseReport.category?._id) }
-                ]"
+                :prepare-rows="(rows) => prepareExpenseRows(rows, expenseReport, APP_DATA?.projects ?? [], APP_DATA?.categories ?? [])"
                 @submitted="() => (isReadOnly ? null : getExpenseReport())" />
             </div>
           </div>
@@ -371,7 +361,7 @@
 <script lang="ts" setup>
 import { type ValidationResult, Validator } from 'abrechnung-common/report/validator.js'
 import { Expense, ExpenseReport, ExpenseReportSimple, ExpenseReportState, State, UserSimple } from 'abrechnung-common/types.js'
-import { convertGermanDateToHTMLDate, getById, refNumberToString } from 'abrechnung-common/utils/scripts.js'
+import { getById, refNumberToString } from 'abrechnung-common/utils/scripts.js'
 import { sortByPath } from 'abrechnung-common/utils/sort.js'
 import { computed, PropType, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -396,6 +386,7 @@ import ExpenseForm from '@/components/expenseReport/forms/ExpenseForm.vue'
 import ExpenseReportForm from '@/components/expenseReport/forms/ExpenseReportForm.vue'
 import { saveExpense, saveExpenseReportDetails } from '@/components/expenseReport/scripts.js'
 import { getHasUnusedAdvances } from '@/components/scripts.js'
+import { prepareExpenseRows } from '@/csvImport.js'
 import APP_LOADER from '@/dataLoader.js'
 import { formatter } from '@/formatter.js'
 import { showFile } from '@/helper.js'

@@ -12,10 +12,11 @@
 </template>
 
 <script lang="ts" setup>
-import { csvToObjects, detectSeparator, download } from 'abrechnung-common/utils/scripts.js'
+import { download } from 'abrechnung-common/utils/scripts.js'
 import { PropType, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import API from '@/api.js'
+import { parseCsvRows } from '@/csvImport.js'
 
 const { t } = useI18n()
 
@@ -26,6 +27,7 @@ const props = defineProps({
   buttonStyle: { type: String, default: 'outline-secondary' },
   templateFileName: { type: String, default: 'CSV Template' },
   templateFields: { type: Array as PropType<Array<string>>, required: true },
+  prepareRows: Function as PropType<(rows: ReturnType<typeof parseCsvRows>) => Record<string, unknown>[]>,
   // biome-ignore-start lint/suspicious/noExplicitAny: generic function
   transformers: {
     type: Array as PropType<
@@ -68,11 +70,6 @@ function readFile(event: Event) {
   }
 }
 function convert(csv: string) {
-  let csvWithoutComment = csv
-  //remove first row if it starts with #
-  if (csvWithoutComment.startsWith('#') || csvWithoutComment.startsWith('"#')) {
-    csvWithoutComment = csvWithoutComment.slice(csv.indexOf('\n') + 1)
-  }
   // biome-ignore lint/suspicious/noExplicitAny: generic function
   const transformer: { [key: string]: (val: string | undefined) => any } = {}
   for (const entry of props.transformers) {
@@ -92,8 +89,8 @@ function convert(csv: string) {
       }
     }
   }
-  const separator = detectSeparator(csvWithoutComment)
-  return csvToObjects(csvWithoutComment, transformer, separator)
+  const rows = parseCsvRows(csv, transformer)
+  return props.prepareRows ? props.prepareRows(rows) : rows
 }
 async function submit(data: Record<string, unknown>[]) {
   if (loading.value) {
