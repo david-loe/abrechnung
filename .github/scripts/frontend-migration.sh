@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-playwright_version=1.65.1
+playwright_version=1.65.2
 test_dir="$RUNNER_TEMP/frontend-migration"
 mkdir -p "$test_dir"
 npm install --prefix "$test_dir" --no-save --package-lock=false "playwright@$playwright_version"
