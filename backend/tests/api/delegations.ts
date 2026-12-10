@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises'
 import { type DelegationSummary, type User } from 'abrechnung-common/types.js'
 import test from 'ava'
 import mongoose from 'mongoose'
+import ENV from '../../env.js'
+import { getIntegrationQueue } from '../../integrations/queue.js'
 import DocumentFile from '../../models/documentFile.js'
 import Token from '../../models/token.js'
 import createAgent, { loginUser, shutdown } from '../_agent.js'
@@ -17,6 +19,7 @@ test('delegations require consent and acceptance, scope reports to their owner a
   const owner = (await grantor.get('/user')).body.data as User<string>
   const actor = (await delegate.get('/user')).body.data as User<string>
   const third = (await other.get('/user')).body.data as User<string>
+  await delegate.post('/user/settings').send({ language: 'en' }).expect(200)
   const path = '/user/delegations'
   await grantor.post(path).send({ email: actor.email, confirmed: false }).expect(422)
   await grantor.post(path).send({ email: owner.email, confirmed: true }).expect(422)
@@ -25,6 +28,20 @@ test('delegations require consent and acceptance, scope reports to their owner a
   const id = invites.find((r) => r.status === 200)?.body.result as string
   t.teardown(async () => {
     await grantor.delete(path).query({ _id: id })
+  })
+  const jobs = await getIntegrationQueue().getJobs(['waiting'])
+  t.deepEqual(jobs.map((job) => job.name).sort(), ['notifications.email.send', 'notifications.push.send'])
+  const push = jobs.find((job) => job.name === 'notifications.push.send')?.data.payload as { body: string }
+  const link = `${ENV.VITE_FRONTEND_URL}/user/settings#received-delegations`
+  t.like(push, { userIds: [actor._id], title: 'Invitation to act as a delegate', url: link })
+  t.true(push.body.includes(owner.name.familyName))
+  t.true(push.body.includes('review and accept'))
+  t.like(jobs.find((job) => job.name === 'notifications.email.send')?.data.payload, {
+    recipient: { email: actor.email },
+    language: 'en',
+    subject: 'Invitation to act as a delegate',
+    paragraph: push.body,
+    button: { text: 'View invitation', link }
   })
   const second = (await grantor.post(path).send({ email: third.email, confirmed: true }).expect(200)).body.result
   t.teardown(async () => {

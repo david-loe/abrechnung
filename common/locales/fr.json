@@ -138,6 +138,11 @@
     "email": "Adresse e-mail du mandataire",
     "end": "Renoncer",
     "incoming": "Procurations reçues",
+    "invitation": {
+      "body": "{grantor} vous invite à agir en son nom. Vous pouvez dès maintenant consulter et accepter cette invitation dans les paramètres de votre compte.",
+      "button": "Voir l’invitation",
+      "subject": "Invitation à représenter une personne"
+    },
     "invite": "Inviter",
     "none": "Vous n’avez reçu aucune procuration.",
     "outgoing": "Procurations accordées",

@@ -1,6 +1,8 @@
 import { Body, Delete, Get, Post, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
 import { tokenAdminUser, type UserWithName } from 'abrechnung-common/types.js'
 import { mongo, Types } from 'mongoose'
+import { notifyDelegationRecipient } from '../integrations/notifications/delegation.js'
+import { logger } from '../logger.js'
 import Delegation from '../models/delegation.js'
 import User from '../models/user.js'
 import { ConflictError, NotFoundError, ValidationClientError } from './error.js'
@@ -34,6 +36,9 @@ export class DelegationController {
     if (delegate._id.equals(req.user._id)) throw new ValidationClientError('Choose another account')
     try {
       const entry = await Delegation.create({ grantor: req.user._id, delegate: delegate._id })
+      await notifyDelegationRecipient(req.user.name, delegate).catch((error: unknown) => {
+        logger.error(`Could not queue notification for delegation ${entry.id}`, error)
+      })
       return { result: entry.id as string, message: 'alerts.successSaving' }
     } catch (error) {
       if (error instanceof mongo.MongoServerError && error.code === 11000) throw new ConflictError('Delegation already exists')

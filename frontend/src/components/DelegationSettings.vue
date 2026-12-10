@@ -29,7 +29,7 @@
       </div>
     </div>
   </section>
-  <section class="card mb-4">
+  <section id="received-delegations" ref="receivedDelegations" class="card mb-4">
     <div class="card-body">
       <h3 class="h5">{{ t('delegation.incoming') }}<ActionCountBadge :count="pending" /></h3>
       <p v-if="!incoming.length" class="mb-0">{{ t('delegation.none') }}</p>
@@ -49,8 +49,9 @@
   </section>
 </template>
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import API from '@/api.js'
 import { incoming, outgoing, pending, refreshDelegations } from '@/delegations.js'
 import { formatter } from '@/formatter.js'
@@ -60,6 +61,12 @@ const { t } = useI18n()
 const email = ref('')
 const confirmed = ref(false)
 const busy = ref(false)
+const route = useRoute()
+const receivedDelegations = useTemplateRef('receivedDelegations')
+
+onMounted(() => {
+  if (route.hash === '#received-delegations') receivedDelegations.value?.scrollIntoView()
+})
 
 async function invite() {
   if (!confirmed.value || busy.value) return

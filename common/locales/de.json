@@ -138,6 +138,11 @@
     "email": "E-Mail-Adresse der bevollmächtigten Person",
     "end": "Niederlegen",
     "incoming": "Erhaltene Vollmachten",
+    "invitation": {
+      "body": "{grantor} hat dir eine Vollmacht angeboten. Du kannst sie jetzt in deinen Benutzereinstellungen ansehen und annehmen.",
+      "button": "Vollmacht ansehen",
+      "subject": "Einladung zur Vertretung"
+    },
     "invite": "Vollmacht anbieten",
     "none": "Du hast keine Vollmachten erhalten.",
     "outgoing": "Erteilte Vollmachten",

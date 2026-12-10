@@ -1,6 +1,6 @@
 <template>
   <div v-if="LOGIN_APP_DATA?.displaySettings && loginReady" class="text-center" id="loginPage">
-    <i class="bi bi-receipt" style="font-size: 8rem"></i>
+    <i class="bi bi-receipt" style="font-size: 8rem;"></i>
     <h2 class="h3 mb-3 fw-normal">{{ t('login.signIn') }}</h2>
     <div v-if="strategy === 'ldapauth'">
       <form v-if="LOGIN_APP_DATA.displaySettings.auth.ldapauth" class="form-signin" @submit.prevent="login()">
@@ -186,10 +186,10 @@ async function requestMagicLogin() {
   }
 }
 function microsoftLink() {
-  return `${ENV.VITE_BACKEND_URL}/auth/microsoft${route.query.redirect ? `?redirect=${route.query.redirect as string}` : ''}`
+  return `${ENV.VITE_BACKEND_URL}/auth/microsoft${route.query.redirect ? `?redirect=${encodeURIComponent(route.query.redirect as string)}` : ''}`
 }
 function oidcLink() {
-  return `${ENV.VITE_BACKEND_URL}/auth/oidc${route.query.redirect ? `?redirect=${route.query.redirect as string}` : ''}`
+  return `${ENV.VITE_BACKEND_URL}/auth/oidc${route.query.redirect ? `?redirect=${encodeURIComponent(route.query.redirect as string)}` : ''}`
 }
 
 // Mount while offline so the online handler can finish a pending logout and load the public login settings.

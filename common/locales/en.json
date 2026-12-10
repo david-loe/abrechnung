@@ -138,6 +138,11 @@
     "email": "Email address of delegate",
     "end": "End delegation",
     "incoming": "Delegations received",
+    "invitation": {
+      "body": "{grantor} has invited you to act on their behalf. You can now review and accept the invitation in your user settings.",
+      "button": "View invitation",
+      "subject": "Invitation to act as a delegate"
+    },
     "invite": "Invite delegate",
     "none": "You have no incoming delegations.",
     "outgoing": "Delegations granted",

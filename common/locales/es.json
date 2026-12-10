@@ -138,6 +138,11 @@
     "email": "Correo de la persona autorizada",
     "end": "Renunciar",
     "incoming": "Poderes recibidos",
+    "invitation": {
+      "body": "{grantor} te ha invitado a actuar en su nombre. Ya puedes revisar y aceptar la invitación en los ajustes de tu cuenta.",
+      "button": "Ver invitación",
+      "subject": "Invitación para actuar como representante"
+    },
     "invite": "Invitar",
     "none": "No has recibido poderes.",
     "outgoing": "Poderes otorgados",

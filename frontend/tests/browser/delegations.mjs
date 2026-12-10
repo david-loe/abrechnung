@@ -13,7 +13,13 @@ export async function testDelegations(browser, origin) {
   }
   try {
     const page = await context.newPage()
-    await page.goto(`${origin}/user/settings`)
+    await page.goto(`${origin}/user/settings#received-delegations`)
+    const received = page.getByRole('heading', { name: /Delegations received.*1/ })
+    await received.waitFor()
+    await page.waitForFunction(() => {
+      const heading = document.querySelector('#received-delegations h3').getBoundingClientRect()
+      return heading.top >= 0 && heading.bottom <= window.innerHeight
+    })
     const invite = page.getByRole('button', { name: 'Invite delegate' })
     await page.getByLabel('Email address of delegate').fill('other@example.invalid')
     assert.ok(await invite.isDisabled())
@@ -39,7 +45,6 @@ export async function testDelegations(browser, origin) {
     await page.waitForFunction(() => !document.querySelector('#delegate-email').disabled)
     assert.equal(await email.inputValue(), 'another@example.invalid')
     assert.ok(await consent.isChecked())
-    await page.getByRole('heading', { name: /Delegations received.*1/ }).waitFor()
     await page.getByRole('button', { name: 'Accept', exact: true }).click()
     await page.getByRole('heading', { name: 'Delegations received', exact: true }).waitFor()
 
