@@ -1,4 +1,4 @@
-FROM node:26.13.1-alpine AS node-base
+FROM node:26.15.0-alpine AS node-base
 RUN apk upgrade --no-cache
 
 FROM node-base AS common-build

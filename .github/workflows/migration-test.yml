@@ -2,10 +2,10 @@ name: Build, Test & Migrate
 
 on:
   push:
-    branches: [main]
-    tags: ['**']
+    branches: [ main ]
+    tags: [ "**" ]
   pull_request:
-    branches: [main]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: biomejs/setup-biome@4c91541eaada48f67d7dbd7833600ce162b68f51 # v2.7.1
+      - uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2.8.0
         with:
           working-dir: backend
       - name: Run Biome
@@ -39,12 +39,12 @@ jobs:
   production:
     uses: ./.github/workflows/production-build.yml
     with:
-      previous-version: '2.6.3'
+      previous-version: "2.6.3"
 
   ci-success:
     name: CI successful
     if: ${{ always() }}
-    needs: [code-quality, tests, production]
+    needs: [ code-quality, tests, production ]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every check to succeed
@@ -54,7 +54,7 @@ jobs:
           jq -e 'all(.["code-quality"], .tests, .production; .result == "success")' <<< "$CHECK_RESULTS"
 
   publish-images:
-    needs: [ci-success]
+    needs: [ ci-success ]
     if: ${{ github.event_name != 'pull_request' }}
     permissions:
       contents: read
@@ -65,7 +65,7 @@ jobs:
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   publish-docs:
-    needs: [ci-success]
+    needs: [ ci-success ]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: write
