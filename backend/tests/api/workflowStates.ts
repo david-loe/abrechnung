@@ -349,20 +349,27 @@ test.serial('project review retries missing reassignment and finance notificatio
   t.deepEqual(await notifications('projectReview'), ids.map((id) => [id, owner]).sort())
 
   unavailable.add(ids[0])
+  unavailable.add(ids[1])
   outage.events['report.review_requested'] = failUnavailable
-  await reader.post('/admin/project').send({ _id: project._id, projectReviewer: null }).expect(200)
+  const forward = { _id: project._id, projectReviewer: null }
+  await reader.post('/admin/project').send(forward).expect(200)
   for (const id of ids) t.is((await details('expenseReport', id)).state, 20)
-  t.deepEqual(
-    (await notifications('examine')).map(([id]) => id),
-    ids.slice(1).sort()
-  )
+  const financeIds = async () => (await notifications('examine')).map(([id]) => id)
+  t.deepEqual(await financeIds(), [ids[2]])
+
+  await agent.post('/expenseReport/inWork').send({ _id: ids[1] }).expect(200)
+  t.is((await details('expenseReport', ids[1])).state, 10)
+  unavailable.delete(ids[1])
+  await reader.post('/admin/project').send(forward).expect(200)
+  t.deepEqual(await financeIds(), [ids[2]])
   delete outage.events['report.review_requested']
   await recoverProjectReviews()
+  t.deepEqual(await financeIds(), [ids[0], ids[2]].sort())
+
+  await agent.post('/expenseReport/underExamination').send({ _id: ids[1] }).expect(200)
+  t.is((await details('expenseReport', ids[1])).state, 20)
   await recoverProjectReviews()
-  t.deepEqual(
-    (await notifications('examine')).map(([id]) => id),
-    [...ids].sort()
-  )
+  t.deepEqual(await financeIds(), [...ids].sort())
 })
 
 test.serial('expenseReport: finance and project review can be performed by the same person after a new submission', async (t) => {

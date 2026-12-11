@@ -7,6 +7,7 @@ import {
   addHistoryEntry,
   addReferenceOnNewDocs,
   addToProjectBalance,
+  clearFinanceNotificationOnStateChange,
   getCostPositionValidationIssues,
   invalidateMissingCostExchangeRates,
   offsetAdvance,
@@ -140,6 +141,7 @@ schema.pre('validate', async function () {
 })
 
 schema.pre('save', async function () {
+  clearFinanceNotificationOnStateChange(this)
   setLog(this)
   await addReferenceOnNewDocs(this, 'HealthCareCost')
   if (!this.historic && this.state < HealthCareCostState.REVIEW_COMPLETED) {

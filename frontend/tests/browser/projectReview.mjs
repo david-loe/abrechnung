@@ -121,6 +121,13 @@ export async function testProjectReview(browser, origin) {
     }
     await page.reload()
     await page.getByText('No reports are awaiting your project review.').waitFor()
+
+    state.handlers['GET projectReview/travel'] = (route) => {
+      state.handlers['GET auth/authenticated'] = (auth) => auth.fulfill({ status: 401 })
+      return route.fulfill({ status: 401 })
+    }
+    await page.reload()
+    await page.waitForURL((url) => url.pathname === '/login' && url.searchParams.get('redirect') === '/projectReview')
   } finally {
     await close()
   }

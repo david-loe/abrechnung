@@ -75,7 +75,7 @@ class API {
       ) {
         error.response.data = JSON.parse(await error.response.data.text())
       }
-      return this.#handleError(error, showAlert, handleAuthenticationError)
+      return this.#handleError(error, showAlert, { handleAuthenticationError, redirectOnUnauthorized: true })
     }
   }
   async setter<T>(
@@ -122,7 +122,7 @@ class API {
     return false
   }
 
-  async #handleError(error: unknown, showAlert: boolean, handleAuthenticationError = true) {
+  async #handleError(error: unknown, showAlert: boolean, { handleAuthenticationError = true, redirectOnUnauthorized = false } = {}) {
     if (!axios.isAxiosError(error) || !error.response) {
       logger.error(error)
       return { error: error }
@@ -133,7 +133,7 @@ class API {
       if (showAlert) this.addAlert({ title: i18n.global.t('alerts.notAllowed'), type: 'danger' })
     } else if (handleAuthenticationError && (error.response.status === 401 || error.response.status === 403)) {
       await purgeSession()
-      if (showAlert) {
+      if (showAlert || (redirectOnUnauthorized && error.response.status === 401)) {
         this.redirectToLogin()
       }
     } else if (showAlert) {

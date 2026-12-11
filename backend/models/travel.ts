@@ -20,6 +20,7 @@ import {
   addHistoryEntry,
   addReferenceOnNewDocs,
   addToProjectBalance,
+  clearFinanceNotificationOnStateChange,
   costObject,
   getCostPositionValidationIssues,
   invalidateMissingCostExchangeRates,
@@ -281,6 +282,7 @@ schema.pre('validate', async function () {
 })
 
 schema.pre('save', async function () {
+  clearFinanceNotificationOnStateChange(this)
   setLog(this)
   await addReferenceOnNewDocs(this, 'Travel')
   if (!this.historic && this.state < TravelState.REVIEW_COMPLETED) {

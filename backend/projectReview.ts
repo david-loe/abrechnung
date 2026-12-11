@@ -123,18 +123,25 @@ async function updatePendingReviews(name: ReportModelNameWithoutAdvance, project
       $unset: { notifiedProjectReviewer: 1 }
     })
   }
-  await notifyPendingReviews(name, { ...scope, financeReviewNotificationPending: true })
+  await notifyPendingReviews(name, { ...scope, state: State.IN_REVIEW, financeReviewNotificationPending: true })
 }
 
 async function notifyPendingReviews(name: ReportModelNameWithoutAdvance, filter: QueryFilter<mongo.Document>, reviewer?: Types.ObjectId) {
-  for await (const report of reviewModel(name).find(filter).cursor()) {
+  const model = reviewModel(name)
+  const pending = model.find(filter)
+  if (!reviewer) pending.select({ _id: 1 })
+  for await (const report of pending.cursor()) {
     try {
       if (reviewer) {
         await emitIntegrationEvent({ type: 'report.project_reassigned', report: report.toObject() })
         await report.updateOne({ $set: { notifiedProjectReviewer: reviewer } }, { timestamps: false })
       } else {
-        await emitIntegrationEvent({ type: 'report.review_requested', report: { ...report.toObject(), state: State.IN_REVIEW } })
-        await report.updateOne({ $unset: { financeReviewNotificationPending: 1 } }, { timestamps: false })
+        await withReportLock(report._id.toString(), async () => {
+          const current = await model.findOne({ ...filter, _id: report._id })
+          if (!current) return
+          await emitIntegrationEvent({ type: 'report.review_requested', report: current.toObject() })
+          await current.updateOne({ $unset: { financeReviewNotificationPending: 1 } }, { timestamps: false })
+        })
       }
     } catch (error) {
       logger.error(`Failed to queue review notification for ${name} ${report._id}`, error)
@@ -152,7 +159,7 @@ export async function recoverProjectReviews() {
   for (const name of reportModelNamesWithoutAdvance) {
     const projects = await reviewModel(name).distinct('project', {
       historic: false,
-      $or: [{ state: State.IN_PROJECT_REVIEW }, { financeReviewNotificationPending: true }]
+      $or: [{ state: State.IN_PROJECT_REVIEW }, { state: State.IN_REVIEW, financeReviewNotificationPending: true }]
     })
     for (const project of projects) {
       const id = idDocumentToId(project)

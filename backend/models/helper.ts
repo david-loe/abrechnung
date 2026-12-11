@@ -218,6 +218,14 @@ export function logObject<T extends AnyState>(states: readonly T[]) {
   return log
 }
 
+// A handoff retry belongs to one stay in financial review. The handoff itself uses updateMany.
+export function clearFinanceNotificationOnStateChange(doc: Document) {
+  if (!doc.isNew && doc.isModified('state')) {
+    doc.set('financeReviewNotificationPending', undefined)
+    doc.markModified('financeReviewNotificationPending')
+  }
+}
+
 export function setLog(doc: HydratedDocument<{ state: AnyState; log: Log<Types.ObjectId>; editor: UserSimple<Types.ObjectId> }>) {
   if (doc.isModified('state') && doc.state !== State.IN_PROJECT_REVIEW && !doc.log[doc.state]) {
     doc.log[doc.state] = { on: new Date(), by: delegationContext.getStore()?.actor ?? doc.editor }
