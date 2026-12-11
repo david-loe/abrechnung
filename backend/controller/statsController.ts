@@ -1,4 +1,5 @@
-import { Body, Get, Post, Queries, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Get, Post, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
+import type { ReportModelName } from 'abrechnung-common/types.js'
 import { datetimeToDate, isValidDate } from 'abrechnung-common/utils/scripts.js'
 import mongoose from 'mongoose'
 import { BACKEND_CACHE } from '../db.js'
@@ -24,7 +25,8 @@ interface ReportUsageQuery {
 export class StatsController extends Controller {
   @Get('health')
   public async get() {
-    return { status: 'ok' }
+    const health: { status: 'ok' } = { status: 'ok' }
+    return health
   }
 
   @Get('ready')
@@ -48,13 +50,14 @@ export class StatsController extends Controller {
   @Security('cookieAuth', ['admin'])
   @Security('httpBearer', ['admin'])
   @Security('usageToken')
-  public async getReportUsage(@Queries() q: ReportUsageQuery) {
+  public async getReportUsage(@QueryParams() q: ReportUsageQuery) {
     const from = datetimeToDate(q.from)
     const to = new Date(datetimeToDate(q.to).valueOf() + 86_400_000 - 1) // include whole day
     if (!isValidDate(from) || !isValidDate(to) || from > to) {
       throw new ClientError('Invalid dates')
     }
-    return { data: { reportUsage: await getReportUsage(from, to), from, to } }
+    const data = { reportUsage: await getReportUsage(from, to), from, to }
+    return { data }
   }
 
   @Post('readOnly')
@@ -82,7 +85,7 @@ function getDbState() {
 }
 
 async function getReportUsage(from: Date, to: Date) {
-  const reportUsage = { ExpenseReport: 0, Travel: 0, HealthCareCost: 0, Advance: 0 }
+  const reportUsage: Record<ReportModelName, number> = { ExpenseReport: 0, Travel: 0, HealthCareCost: 0, Advance: 0 }
   const result = await ReportUsage.aggregate([
     { $match: { createdAt: { $gte: from, $lte: to } } },
     { $group: { _id: '$reportModelName', count: { $sum: 1 } } }

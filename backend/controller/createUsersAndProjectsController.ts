@@ -1,4 +1,4 @@
-import { Body, Get, Post, Queries, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Get, Post, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
 import {
   accesses,
   BankAccount,
@@ -14,7 +14,7 @@ import { BACKEND_CACHE } from '../db.js'
 import Project, { projectSchema, projectUsersSchema } from '../models/project.js'
 import User, { userSchema } from '../models/user.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
-import { Controller, GetterQuery } from './controller.js'
+import { Controller, GetterQuery, setResponse } from './controller.js'
 import { sendNewMagicloginMail } from './userController.js'
 
 interface CreateUserSettings {
@@ -122,7 +122,7 @@ const supervisorAccesses = [
 @Security('httpBearer', ['create/usersAndProjects'])
 export class CreateUserController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<IUser>) {
+  public async get(@QueryParams() query: GetterQuery<IUser>) {
     return await this.getter(User, {
       query,
       projection: creatorUserProjection,
@@ -134,7 +134,7 @@ export class CreateUserController extends Controller {
   public async post(@Body() requestBody: CreateUserBody) {
     const user = await new User(createUserDocument(requestBody)).save()
     await sendMagicloginMailIfEnabled(user as unknown as IUser)
-    return { message: 'alerts.successSaving', result: creationUserView(user.toObject() as unknown as IUser) }
+    return setResponse(creationUserView(user.toObject() as unknown as IUser))
   }
 
   @Post('bulk')
@@ -143,7 +143,7 @@ export class CreateUserController extends Controller {
     for (const user of users) {
       await sendMagicloginMailIfEnabled(user as unknown as IUser)
     }
-    return { message: 'alerts.successSaving', result: users.map((user) => creationUserView(user.toObject() as unknown as IUser)) }
+    return setResponse(users.map((user) => creationUserView(user.toObject() as unknown as IUser)))
   }
 
   @Get('form')
@@ -200,7 +200,7 @@ async function assignProjectUsers(projectId: Types.ObjectId, requestBody: Create
 @Security('httpBearer', ['create/usersAndProjects'])
 export class CreateProjectController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<IProject>) {
+  public async get(@QueryParams() query: GetterQuery<IProject>) {
     return await this.getter(Project, { query, sort: { identifier: 1 } })
   }
 
@@ -208,14 +208,14 @@ export class CreateProjectController extends Controller {
   public async post(@Body() requestBody: CreateProjectBody) {
     const project = await new Project(createProjectDocument(requestBody)).save()
     await assignProjectUsers(project._id, requestBody)
-    return { message: 'alerts.successSaving', result: project.toObject() }
+    return setResponse(project.toObject())
   }
 
   @Post('bulk')
   public async postMany(@Body() requestBody: CreateProjectBody[]) {
     const projects = await Project.insertMany(requestBody.map(createProjectDocument))
     await Promise.all(projects.map((project, index) => assignProjectUsers(project._id, requestBody[index])))
-    return { message: 'alerts.successSaving', result: projects.map((project) => project.toObject()) }
+    return setResponse(projects.map((project) => project.toObject()))
   }
 
   @Get('form')

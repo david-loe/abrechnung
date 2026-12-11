@@ -1,5 +1,4 @@
-import { Readable } from 'node:stream'
-import { Body, Delete, Get, Post, Produces, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, Produces, QueryParam, QueryParams, Request, Route, Security, Tags } from '@tsoa/runtime'
 import {
   AdvanceState,
   BookingExportPackageRequest,
@@ -22,7 +21,7 @@ import HealthCareCost from '../models/healthCareCost.js'
 import ReportUsage from '../models/reportUsage.js'
 import Travel from '../models/travel.js'
 import { createBookingExportPackage, getBookingExportPreview } from './bookingExport.js'
-import { Controller, checkOwner, GetterQuery } from './controller.js'
+import { Controller, checkOwner, GetterQuery, setResponse } from './controller.js'
 import { AuthorizationError, NotAllowedError, NotFoundError } from './error.js'
 import { bulkSaveImport, resolveImportReferences, validateImportValues } from './reportImport.js'
 import { AdvanceBulkImportPost, AuthenticatedExpressRequest, MoneyPost } from './types.js'
@@ -59,7 +58,7 @@ async function unlinkAdvanceFromIncompleteReports(advanceId: Types.ObjectId) {
 @Security('httpBearer', ['user'])
 export class AdvanceController extends Controller {
   @Get()
-  public async getOwn(@Queries() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
+  public async getOwn(@QueryParams() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
     return await this.getter(Advance, {
       query,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -70,7 +69,7 @@ export class AdvanceController extends Controller {
   }
 
   @Delete()
-  public async deleteOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const notAfterReview = BACKEND_CACHE.settings.preventOwnersFromDeletingReportsAfterReviewCompleted
     return await this.deleter(Advance, {
       _id: _id,
@@ -130,7 +129,7 @@ export class AdvanceController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReportForOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReportForOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const advance = await Advance.findOne({
       _id: _id,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -142,10 +141,7 @@ export class AdvanceController extends Controller {
       throw new NotFoundError(`No advance with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(advance, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(advance.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${advance.name}.pdf`, 'application/pdf', 'attachment')
   }
 }
 
@@ -161,7 +157,7 @@ export class AdvanceController extends Controller {
 @Security('httpBearer', ['user', 'examine/healthCareCost'])
 export class AdvanceExamineController extends Controller {
   @Get()
-  public async getForExamineReport(@Queries() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
+  public async getForExamineReport(@QueryParams() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IAdvance> = { $and: [{ historic: false }, { state: { $gte: AdvanceState.APPROVED } }] }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -182,7 +178,7 @@ export class AdvanceExamineController extends Controller {
 @Security('httpBearer', ['approve/advance'])
 export class AdvanceApproveController extends Controller {
   @Get()
-  public async getToApprove(@Queries() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
+  public async getToApprove(@QueryParams() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IAdvance> = { $and: [{ historic: false }, { state: { $gte: State.APPLIED_FOR } }] }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -227,11 +223,11 @@ export class AdvanceApproveController extends Controller {
     const documents = imports.map((advance) => new Advance(advance))
     const result = await bulkSaveImport(Advance, documents)
     await Promise.all(result.map((advance) => emitIntegrationEvent({ type: 'report.review_completed', report: advance })))
-    return { message: 'alerts.successSaving', result }
+    return setResponse(result)
   }
 
   @Delete()
-  public async deleteApproved(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteApproved(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const result = await this.deleter(Advance, {
       _id,
       referenceChecks: [
@@ -373,13 +369,13 @@ export class AdvanceApproveController extends Controller {
       .select({ historic: 0, history: 0 })
       .lean()
     if (result) {
-      return { message: 'alerts.successSaving', result }
+      return setResponse(result)
     }
   }
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReportForAny(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReportForAny(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IAdvance<Types.ObjectId>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -390,10 +386,7 @@ export class AdvanceApproveController extends Controller {
       throw new NotFoundError(`No advance with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(advance, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(advance.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${advance.name}.pdf`, 'application/pdf', 'attachment')
   }
 }
 
@@ -403,7 +396,7 @@ export class AdvanceApproveController extends Controller {
 @Security('httpBearer', ['book/advance'])
 export class AdvanceBookableController extends Controller {
   @Get()
-  public async getBookable(@Queries() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookable(@QueryParams() query: GetterQuery<IAdvance>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IAdvance> = { historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -419,7 +412,7 @@ export class AdvanceBookableController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getBookableReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookableReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IAdvance<Types.ObjectId>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -430,10 +423,7 @@ export class AdvanceBookableController extends Controller {
       throw new NotFoundError(`No advance with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(advance, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(advance.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${advance.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Post('bookingExportPreview')

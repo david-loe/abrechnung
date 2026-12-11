@@ -1,5 +1,18 @@
-import { Readable } from 'node:stream'
-import { Body, Consumes, Delete, Get, Middlewares, Post, Produces, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import {
+  Body,
+  Consumes,
+  Delete,
+  Get,
+  Middlewares,
+  Post,
+  Produces,
+  QueryParam,
+  QueryParams,
+  Request,
+  Route,
+  Security,
+  Tags
+} from '@tsoa/runtime'
 import { Validator } from 'abrechnung-common/report/validator.js'
 import {
   BookingExportPackageRequest,
@@ -46,7 +59,7 @@ async function assertHealthCareCostCanEnterReview(report: Pick<IHealthCareCost, 
 @Security('httpBearer', ['user'])
 export class HealthCareCostController extends Controller {
   @Get()
-  public async getOwn(@Queries() query: GetterQuery<IHealthCareCost>, @Request() request: AuthenticatedExpressRequest) {
+  public async getOwn(@QueryParams() query: GetterQuery<IHealthCareCost>, @Request() request: AuthenticatedExpressRequest) {
     return await this.getter(HealthCareCost, {
       query,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -58,7 +71,7 @@ export class HealthCareCostController extends Controller {
   }
 
   @Delete()
-  public async deleteOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const notAfterReview = BACKEND_CACHE.settings.preventOwnersFromDeletingReportsAfterReviewCompleted
     return await this.deleter(HealthCareCost, {
       _id: _id,
@@ -72,7 +85,7 @@ export class HealthCareCostController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postExpenseToOwn(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: SetterBody<Expense<Types.ObjectId, mongo.Binary>>,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -95,7 +108,11 @@ export class HealthCareCostController extends Controller {
   }
 
   @Delete('expense')
-  public async deleteExpeneseFromOwn(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteExpeneseFromOwn(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(HealthCareCost, {
       _id,
       parentId,
@@ -181,7 +198,7 @@ export class HealthCareCostController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReportFromOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReportFromOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const healthCareCost = await HealthCareCost.findOne({
       _id,
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -193,10 +210,7 @@ export class HealthCareCostController extends Controller {
       throw new NotFoundError(`No health care cost with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(healthCareCost, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(healthCareCost.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${healthCareCost.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Get('examiner')
@@ -215,7 +229,7 @@ export class HealthCareCostController extends Controller {
 @Security('httpBearer', ['examine/healthCareCost'])
 export class HealthCareCostExamineController extends Controller {
   @Get()
-  public async getToExamine(@Queries() query: GetterQuery<IHealthCareCost>, @Request() request: AuthenticatedExpressRequest) {
+  public async getToExamine(@QueryParams() query: GetterQuery<IHealthCareCost>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IHealthCareCost> = { historic: false }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -231,7 +245,7 @@ export class HealthCareCostExamineController extends Controller {
   }
 
   @Delete()
-  public async deleteAny(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteAny(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await this.deleter(HealthCareCost, {
       _id: _id,
       async checkOldObject(oldObject: HealthCareCostDoc) {
@@ -244,7 +258,7 @@ export class HealthCareCostExamineController extends Controller {
   @Middlewares(fileHandler.any())
   @Consumes('multipart/form-data')
   public async postExpenseToAny(
-    @Query('parentId') parentId: string,
+    @QueryParam('parentId') parentId: string,
     @Body() requestBody: SetterBody<Expense<Types.ObjectId, mongo.Binary>>,
     @Request() request: AuthenticatedExpressRequest
   ) {
@@ -271,7 +285,11 @@ export class HealthCareCostExamineController extends Controller {
   }
 
   @Delete('expense')
-  public async deleteExpenseFromAny(@Query() _id: string, @Query() parentId: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteExpenseFromAny(
+    @QueryParam() _id: string,
+    @QueryParam() parentId: string,
+    @Request() request: AuthenticatedExpressRequest
+  ) {
     return await this.deleterForArrayElement(HealthCareCost, {
       _id,
       parentId,
@@ -428,7 +446,7 @@ export class HealthCareCostExamineController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IHealthCareCost<Types.ObjectId, mongo.Binary>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
@@ -439,14 +457,11 @@ export class HealthCareCostExamineController extends Controller {
       throw new NotFoundError(`No health care cost with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(healthCareCost, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(healthCareCost.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${healthCareCost.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Get('organisation')
-  public async getOrganisation(@Queries() query: GetterQuery<IOrganisation>) {
+  public async getOrganisation(@QueryParams() query: GetterQuery<IOrganisation>) {
     return await this.getter(Organisation, { query })
   }
 }
@@ -457,7 +472,7 @@ export class HealthCareCostExamineController extends Controller {
 @Security('httpBearer', ['book/healthCareCost'])
 export class HealthCareCostBookableController extends Controller {
   @Get()
-  public async getBookable(@Queries() query: GetterQuery<IHealthCareCost>, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookable(@QueryParams() query: GetterQuery<IHealthCareCost>, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IHealthCareCost> = { historic: false, state: { $gte: State.BOOKABLE } }
 
     if (request.user.projects.supervised.length > 0) {
@@ -475,7 +490,7 @@ export class HealthCareCostBookableController extends Controller {
 
   @Get('report')
   @Produces('application/pdf')
-  public async getBookableReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getBookableReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const filter: QueryFilter<IHealthCareCost<Types.ObjectId, mongo.Binary>> = { _id, historic: false, state: { $gte: State.BOOKABLE } }
 
     if (request.user.projects.supervised.length > 0) {
@@ -487,10 +502,7 @@ export class HealthCareCostBookableController extends Controller {
       throw new NotFoundError(`No health care cost with id: '${_id}' found or not allowed`)
     }
     const report = await createOperationServices().reportPrinter.print(healthCareCost, request.user.settings.language)
-    this.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(healthCareCost.name)}.pdf`)
-    this.setHeader('Content-Type', 'application/pdf')
-    this.setHeader('Content-Length', report.length)
-    return Readable.from([report])
+    return this.fileResponse(report, `${healthCareCost.name}.pdf`, 'application/pdf', 'attachment')
   }
 
   @Post('bookingExportPreview')

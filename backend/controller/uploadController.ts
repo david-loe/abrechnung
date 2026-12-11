@@ -1,4 +1,4 @@
-import { Body, Consumes, Controller, Get, Middlewares, Post, Produces, Query, Request, Route, SuccessResponse, Tags } from '@tsoa/runtime'
+import { Body, Consumes, Controller, Get, Middlewares, Post, Produces, QueryParam, Request, Route, Tags } from '@tsoa/runtime'
 import ejs from 'ejs'
 import { Request as ExRequest, Response as ExResponse, NextFunction } from 'express'
 import { Types } from 'mongoose'
@@ -44,13 +44,7 @@ export class UploadController extends Controller {
   @Get('new')
   @Middlewares(validateToken)
   @Produces('text/html')
-  @SuccessResponse(200)
-  public async getUploadPage(
-    @Request() req: ExRequest,
-    @Query() userId: string,
-    @Query() tokenId: string,
-    @Query() ownerId?: string
-  ): Promise<void> {
+  public async getUploadPage(@QueryParam() userId: string, @QueryParam() tokenId: string, @QueryParam() ownerId?: string) {
     const user = await User.findOne({ _id: userId }).lean()
     const token = await Token.findById(tokenId).lean()
     if (!user || !token?.expireAt) {
@@ -86,7 +80,8 @@ export class UploadController extends Controller {
       language: user?.settings.language,
       fileUtilsContent: await getFileUtilsContent()
     })
-    req.res?.header('Content-Type', 'text/html; charset=utf-8').send(renderedHTML)
+    this.setHeader('Content-Type', 'text/html; charset=utf-8')
+    return renderedHTML
   }
 
   @Post('new')
@@ -95,9 +90,9 @@ export class UploadController extends Controller {
   public async postFiles(
     @Request() req: ExRequest,
     @Body() requestBody: { files: File[] },
-    @Query() userId: string,
-    @Query() tokenId: string,
-    @Query() ownerId?: string
+    @QueryParam() userId: string,
+    @QueryParam() tokenId: string,
+    @QueryParam() ownerId?: string
   ) {
     const token = await Token.findOne({ _id: tokenId })
     if (token) {

@@ -1,4 +1,4 @@
-import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
 import { CurrencyCode, Currency as ICurrency, locales } from 'abrechnung-common/types.js'
 import { createCurrencyConverter } from '../factory.js'
 import Advance from '../models/advance.js'
@@ -16,12 +16,12 @@ import { Controller, GetterQuery, SetterBody } from './controller.js'
 @Security('httpBearer', ['user'])
 export class CurrencyController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<ICurrency>) {
+  public async get(@QueryParams() query: GetterQuery<ICurrency>) {
     return await this.getter(Currency, { query })
   }
 
   @Get('exchangeRate')
-  public async getExchangeRate(@Query() currency: CurrencyCode, @Query() date: Date) {
+  public async getExchangeRate(@QueryParam() currency: CurrencyCode, @QueryParam() date: Date) {
     const conversion = await createCurrencyConverter().convert(date, 1, currency)
     return { data: conversion?.rate ?? null }
   }
@@ -41,7 +41,7 @@ export class CurrencyAdminController extends Controller {
     return await this.insertMany(Currency, { requestBody })
   }
   @Delete()
-  public async delete(@Query() _id: CurrencyCode) {
+  public async delete(@QueryParam() _id: CurrencyCode) {
     return await this.deleter(Currency, {
       _id: _id,
       referenceChecks: [

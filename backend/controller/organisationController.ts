@@ -1,4 +1,4 @@
-import { Body, Consumes, Delete, Get, Middlewares, Post, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Consumes, Delete, Get, Middlewares, Post, QueryParam, QueryParams, Request, Route, Security, Tags } from '@tsoa/runtime'
 import { Organisation as IOrganisation, locales, OrganisationBankAccount } from 'abrechnung-common/types.js'
 import { mongo, Types } from 'mongoose'
 import { documentFileHandler, fileHandler } from '../helper.js'
@@ -20,7 +20,7 @@ import { AuthenticatedExpressRequest, File } from './types.js'
 @Security('httpBearer', ['user'])
 export class OrganisationController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<IOrganisation>) {
+  public async get(@QueryParams() query: GetterQuery<IOrganisation>) {
     return await this.getter(Organisation, {
       query,
       projection: { name: 1, 'accountingSettings.vatAccountingEnabled': 1, 'accountingSettings.vatRates.rate': 1 }
@@ -38,7 +38,7 @@ interface PostOrganisation extends Omit<IOrganisation<Types.ObjectId>, 'logo'> {
 @Security('httpBearer', ['admin'])
 export class OrganisationAdminController extends Controller {
   @Get()
-  public async getComplete(@Queries() query: GetterQuery<IOrganisation>) {
+  public async getComplete(@QueryParams() query: GetterQuery<IOrganisation>) {
     return await this.getter(Organisation, { query })
   }
 
@@ -101,7 +101,7 @@ export class OrganisationAdminController extends Controller {
   }
 
   @Delete()
-  public async delete(@Query() _id: string) {
+  public async delete(@QueryParam() _id: string) {
     return await this.deleter(Organisation, {
       _id: _id,
       referenceChecks: [

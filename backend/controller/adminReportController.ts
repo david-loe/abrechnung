@@ -1,5 +1,4 @@
-import { Readable } from 'node:stream'
-import { Get, Produces, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import { Get, Produces, QueryParam, Request, Route, Security, Tags } from '@tsoa/runtime'
 import { Advance, ExpenseReport, HealthCareCost, Locale, ReportModelName, State, Travel } from 'abrechnung-common/types.js'
 import mongoose, { mongo, Types } from 'mongoose'
 import { createOperationServices } from '../factory.js'
@@ -25,10 +24,7 @@ async function getCurrentReport(type: ReportModelName, _id: string, printableOnl
 async function getCurrentReportPdf(controller: Controller, type: ReportModelName, _id: string, language: Locale) {
   const report = await getCurrentReport(type, _id, true)
   const pdf = await createOperationServices().reportPrinter.print(report, language)
-  controller.setHeader('Content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(report.name)}.pdf`)
-  controller.setHeader('Content-Type', 'application/pdf')
-  controller.setHeader('Content-Length', pdf.length)
-  return Readable.from([pdf])
+  return controller.fileResponse(pdf, `${report.name}.pdf`, 'application/pdf', 'attachment')
 }
 
 @Tags('Admin', 'Travel')
@@ -37,13 +33,13 @@ async function getCurrentReportPdf(controller: Controller, type: ReportModelName
 @Security('httpBearer', ['admin'])
 export class AdminTravelController extends Controller {
   @Get()
-  public async get(@Query() _id: string) {
+  public async get(@QueryParam() _id: string) {
     return { data: await getCurrentReport('Travel', _id) }
   }
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await getCurrentReportPdf(this, 'Travel', _id, request.user.settings.language)
   }
 }
@@ -54,13 +50,13 @@ export class AdminTravelController extends Controller {
 @Security('httpBearer', ['admin'])
 export class AdminExpenseReportController extends Controller {
   @Get()
-  public async get(@Query() _id: string) {
+  public async get(@QueryParam() _id: string) {
     return { data: await getCurrentReport('ExpenseReport', _id) }
   }
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await getCurrentReportPdf(this, 'ExpenseReport', _id, request.user.settings.language)
   }
 }
@@ -71,13 +67,13 @@ export class AdminExpenseReportController extends Controller {
 @Security('httpBearer', ['admin'])
 export class AdminHealthCareCostController extends Controller {
   @Get()
-  public async get(@Query() _id: string) {
+  public async get(@QueryParam() _id: string) {
     return { data: await getCurrentReport('HealthCareCost', _id) }
   }
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await getCurrentReportPdf(this, 'HealthCareCost', _id, request.user.settings.language)
   }
 }
@@ -88,13 +84,13 @@ export class AdminHealthCareCostController extends Controller {
 @Security('httpBearer', ['admin'])
 export class AdminAdvanceController extends Controller {
   @Get()
-  public async get(@Query() _id: string) {
+  public async get(@QueryParam() _id: string) {
     return { data: await getCurrentReport('Advance', _id) }
   }
 
   @Get('report')
   @Produces('application/pdf')
-  public async getReport(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async getReport(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await getCurrentReportPdf(this, 'Advance', _id, request.user.settings.language)
   }
 }

@@ -4,9 +4,12 @@
   "controllerPathGlobs": ["controller/**/*Controller.ts"],
   "spec": {
     "outputDirectory": "dist",
-    "specVersion": 3,
     "securityDefinitions": {
       "httpBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "usageToken": {
         "type": "http",
         "scheme": "bearer"
       },

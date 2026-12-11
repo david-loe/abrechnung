@@ -1,4 +1,4 @@
-import { Body, Delete, Get, Post, Queries, Query, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Delete, Get, Post, QueryParam, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
 import { Category as ICategory, locales } from 'abrechnung-common/types.js'
 import { Types } from 'mongoose'
 import Category, { categorySchema } from '../models/category.js'
@@ -52,7 +52,7 @@ async function validateCategoryScopeChange(requestBody: SetterBody<ICategory<Typ
 @Security('httpBearer', ['user'])
 export class CategoryController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<ICategory>) {
+  public async get(@QueryParams() query: GetterQuery<ICategory>) {
     return await this.getter(Category, { query })
   }
 }
@@ -73,7 +73,7 @@ export class CategoryAdminController extends Controller {
     return await this.insertMany(Category, { requestBody })
   }
   @Delete()
-  public async delete(@Query() _id: string) {
+  public async delete(@QueryParam() _id: string) {
     return await this.deleter(Category, {
       _id: _id,
       referenceChecks: [

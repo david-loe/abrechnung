@@ -12,7 +12,17 @@ import {
 } from 'abrechnung-common/types.js'
 import { Request as ExRequest } from 'express'
 import { Types } from 'mongoose'
+import type { UserDoc } from '../models/user.js'
 import { SetterBody } from './controller.js'
+
+declare global {
+  namespace Express {
+    interface User extends UserDoc {}
+    interface AuthInfo {
+      redirect?: string
+    }
+  }
+}
 
 export interface AuthenticatedExpressRequest extends ExRequest {
   user: Express.User

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { Body, Consumes, Delete, Get, Middlewares, Post, Queries, Query, Request, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Consumes, Delete, Get, Middlewares, Post, QueryParam, QueryParams, Request, Route, Security, Tags } from '@tsoa/runtime'
 import {
   BankAccount,
   DocumentFile,
@@ -29,7 +29,7 @@ import Token from '../models/token.js'
 import Travel from '../models/travel.js'
 import User, { userSchema } from '../models/user.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
-import { Controller, GetterQuery, SetterBody } from './controller.js'
+import { Controller, GetterQuery, SetterBody, setResponse } from './controller.js'
 import { NotAllowedError, NotFoundError } from './error.js'
 import { AuthenticatedExpressRequest, File } from './types.js'
 
@@ -51,7 +51,7 @@ export class UserController extends Controller {
   }
 
   @Get('token')
-  public async getUploadToken(@Request() request: AuthenticatedExpressRequest, @Query() tokenId?: string) {
+  public async getUploadToken(@Request() request: AuthenticatedExpressRequest, @QueryParam() tokenId?: string) {
     const scope = delegationContext.getStore()
     if (scope) {
       const token =
@@ -66,7 +66,7 @@ export class UserController extends Controller {
   }
 
   @Delete('token')
-  public async deleteUploadToken(@Request() request: AuthenticatedExpressRequest, @Query() tokenId?: string) {
+  public async deleteUploadToken(@Request() request: AuthenticatedExpressRequest, @QueryParam() tokenId?: string) {
     const scope = delegationContext.getStore()
     if (scope) {
       if (tokenId && Types.ObjectId.isValid(tokenId)) await Token.deleteOne({ _id: tokenId, delegation: scope.delegationId })
@@ -81,12 +81,12 @@ export class UserController extends Controller {
     const scope = delegationContext.getStore()
     if (scope) {
       const token = await Token.create({ _id: new Types.ObjectId(randomBytes(12)), delegation: scope.delegationId })
-      return { message: 'alerts.successSaving', result: token.toObject() }
+      return setResponse(token.toObject())
     }
     const token = (await new Token().save()).toObject()
     request.user.token = token as unknown as IToken<Types.ObjectId, mongo.Binary>
     await request.user.save()
-    return { message: 'alerts.successSaving', result: token }
+    return setResponse(token)
   }
 
   @Post('settings')
@@ -94,7 +94,7 @@ export class UserController extends Controller {
     Object.assign(request.user.settings, requestBody)
     request.user.markModified('settings')
     const result = (await request.user.save()).toObject()
-    return { message: 'alerts.successSaving', result: result.settings }
+    return setResponse(result.settings)
   }
 
   @Post('vehicleRegistration')
@@ -107,14 +107,14 @@ export class UserController extends Controller {
     await documentFileHandler(['vehicleRegistration'])(request)
     request.user.vehicleRegistration = (requestBody.vehicleRegistration ?? []) as unknown as DocumentFile<Types.ObjectId, mongo.Binary>[]
     request.user.markModified('vehicleRegistration')
-    const result = await request.user.save()
-    return { message: 'alerts.successSaving', result: result }
+    const result: IUser<Types.ObjectId, mongo.Binary> = await request.user.save()
+    return setResponse(result)
   }
 
   @Post('subscription')
   public async postPushNotificationSubscription(@Body() requestBody: PushSubscription, @Request() request: AuthenticatedExpressRequest) {
     request.session.subscription = requestBody
-    return { message: 'alerts.successSaving', result: requestBody }
+    return setResponse(requestBody)
   }
 
   @Post('httpBearer')
@@ -122,7 +122,7 @@ export class UserController extends Controller {
     const token = generateBearerToken(request.user._id)
     request.user.fk.httpBearer = await hashToken(token)
     await request.user.save()
-    return { message: 'alerts.successSaving', result: token }
+    return setResponse(token)
   }
 }
 
@@ -152,7 +152,7 @@ export class UserController extends Controller {
 @Security('httpBearer', ['user', 'create/usersAndProjects'])
 export class UsersController extends Controller {
   @Get()
-  public async getNamesAndProjects(@Queries() query: GetterQuery<IUser>) {
+  public async getNamesAndProjects(@QueryParams() query: GetterQuery<IUser>) {
     return await this.getter(User, {
       query,
       projection: { name: 1, projects: 1, email: 1 },
@@ -182,7 +182,7 @@ interface SetterBodyUser extends Omit<SetterBody<IUser<Types.ObjectId, mongo.Bin
 @Security('httpBearer', ['admin'])
 export class UserAdminController extends Controller {
   @Get()
-  public async get(@Queries() query: GetterQuery<IUser>) {
+  public async get(@QueryParams() query: GetterQuery<IUser>) {
     return await this.getter(User, {
       query,
       projection: { vehicleRegistration: 0 },
@@ -209,7 +209,7 @@ export class UserAdminController extends Controller {
     const token = generateBearerToken(user._id)
     user.fk.httpBearer = await hashToken(token)
     await user.save()
-    return { message: 'alerts.successSaving', result: token }
+    return setResponse(token)
   }
 
   @Post('bulk')
@@ -229,7 +229,7 @@ export class UserAdminController extends Controller {
   }
 
   @Delete()
-  public async delete(@Query() _id: string) {
+  public async delete(@QueryParam() _id: string) {
     const result = await this.deleter(User, {
       _id,
       referenceChecks: [
@@ -260,7 +260,7 @@ export class UserAdminController extends Controller {
   }
 
   @Post('merge')
-  public async merge(@Body() requestBody: { userId: IdDocument; userIdToOverwrite: IdDocument }, @Query() delOverwritten?: boolean) {
+  public async merge(@Body() requestBody: { userId: IdDocument; userIdToOverwrite: IdDocument }, @QueryParam() delOverwritten?: boolean) {
     if (idDocumentToId(requestBody.userId) === idDocumentToId(requestBody.userIdToOverwrite)) {
       throw new NotAllowedError('Users are the same.')
     }
@@ -285,7 +285,7 @@ export class UserAdminController extends Controller {
 
     const replacedReferences = await user.replaceReferences(userIdToOverwrite)
 
-    return { result: { mergedUser: mergedUser || unmergedUser, replacedReferences, deleteResult }, message: 'alerts.successSaving' }
+    return setResponse({ mergedUser: mergedUser || unmergedUser, replacedReferences, deleteResult })
   }
   @Get('form')
   public async getForm() {

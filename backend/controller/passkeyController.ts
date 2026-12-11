@@ -27,6 +27,7 @@ import {
   requirePasskeysEnabled,
   savePasskeyChallenge
 } from '../passkeys.js'
+import { setResponse } from './controller.js'
 import { AuthorizationError, ConflictError, NotFoundError } from './error.js'
 import type { AuthenticatedExpressRequest } from './types.js'
 
@@ -168,7 +169,7 @@ export class PasskeyController extends Controller {
       if (error instanceof mongo.MongoServerError && error.code === 11000) throw new ConflictError('Passkey already registered')
       throw error
     })
-    return { message: 'alerts.successSaving', result: summary(passkey) }
+    return setResponse(summary(passkey))
   }
 
   @Post('{id}')
@@ -177,7 +178,7 @@ export class PasskeyController extends Controller {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundError()
     const passkey = await Passkey.findOneAndUpdate({ _id: id, user: req.user._id }, { $set: { name } }, { returnDocument: 'after' })
     if (!passkey) throw new NotFoundError()
-    return { message: 'alerts.successSaving', result: summary(passkey) }
+    return setResponse(summary(passkey))
   }
 
   @Delete('{id}')
@@ -185,6 +186,7 @@ export class PasskeyController extends Controller {
     if (!Types.ObjectId.isValid(id)) throw new NotFoundError()
     const deleted = await Passkey.deleteOne({ _id: id, user: req.user._id })
     if (!deleted.deletedCount) throw new NotFoundError()
-    return { message: 'alerts.successDeleting' }
+    const response: { message: string } = { message: 'alerts.successDeleting' }
+    return response
   }
 }

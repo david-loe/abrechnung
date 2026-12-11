@@ -6,7 +6,7 @@ import {
   Get,
   Middlewares,
   Post,
-  Query,
+  QueryParam,
   Request,
   Response,
   Route,
@@ -145,7 +145,7 @@ export class AuthController extends Controller {
   @Middlewares(microsoftHandler)
   @SuccessResponse(302, 'Redirecting to Microsoft')
   @Response(501, disabledMessage)
-  public microsoft(@Query('redirect') _redirect?: string) {}
+  public microsoft(@QueryParam('redirect') _redirect?: string) {}
 
   /**
    * Provides the authentication cookie.
@@ -175,7 +175,7 @@ export class AuthController extends Controller {
   @Middlewares(magicloginCallbackHandler)
   @SuccessResponse(302, 'Redirecting to Frontend')
   @Response(501, disabledMessage)
-  public magicloginCallback(@Query('token') _token: string, @Request() req: ExRequest) {
+  public magicloginCallback(@QueryParam('token') _token: string, @Request() req: ExRequest) {
     this.redirectToFrontend(req.authInfo?.redirect)
   }
 
@@ -186,7 +186,7 @@ export class AuthController extends Controller {
   @Middlewares(oidcHandler)
   @SuccessResponse(302, 'Redirecting to OIDC Provider')
   @Response(501, disabledMessage)
-  public oidc(@Query('redirect') _redirect?: string) {}
+  public oidc(@QueryParam('redirect') _redirect?: string) {}
 
   /**
    * @summary OIDC login callback endpoint

@@ -1,10 +1,11 @@
-import { Readable } from 'node:stream'
-import { Delete, Get, Produces, Query, Request, Route, Security, SuccessResponse, Tags } from '@tsoa/runtime'
-import { documentFileTypes } from 'abrechnung-common/types.js'
+import { Delete, Get, QueryParam, Request, Route, Security, SuccessResponse, Tags } from '@tsoa/runtime'
+import type { DocumentFileType } from 'abrechnung-common/types.js'
 import DocumentFile from '../models/documentFile.js'
 import { Controller, checkOwner } from './controller.js'
 import { NotAllowedError, NotFoundError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
+
+const downloadMediaTypes: DocumentFileType[] = ['application/pdf', 'image/jpeg', 'image/png']
 
 @Tags('Document File')
 @Route('documentFile')
@@ -12,23 +13,17 @@ import { AuthenticatedExpressRequest } from './types.js'
 @Security('httpBearer', ['user'])
 export class DocumentFileController extends Controller {
   @Get()
-  @Produces(documentFileTypes[0])
-  @Produces(documentFileTypes[1])
-  @Produces(documentFileTypes[2])
-  @SuccessResponse(200)
-  public async getOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  @SuccessResponse(200, 'Document file', downloadMediaTypes)
+  public async getOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     const file = await DocumentFile.findOne({ _id: _id }).lean()
     if (!(file && request.user._id.equals(file.owner._id))) {
       throw new NotAllowedError()
     }
-    this.setHeader('Content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`)
-    this.setHeader('Content-Type', file.type)
-    this.setHeader('Content-Length', file.data.length().toString())
-    return Readable.from([file.data.value()])
+    return this.fileResponse(file.data.value(), file.name, file.type, 'inline')
   }
 
   @Delete()
-  public async deleteOwn(@Query() _id: string, @Request() request: AuthenticatedExpressRequest) {
+  public async deleteOwn(@QueryParam() _id: string, @Request() request: AuthenticatedExpressRequest) {
     return await this.deleter(DocumentFile, { _id: _id, checkOldObject: checkOwner(request.user) })
   }
 }
@@ -42,23 +37,17 @@ export class DocumentFileController extends Controller {
 @Security('httpBearer', ['user', 'examine/healthCareCost'])
 export class DocumentFileAdminController extends Controller {
   @Get()
-  @Produces(documentFileTypes[0])
-  @Produces(documentFileTypes[1])
-  @Produces(documentFileTypes[2])
-  @SuccessResponse(200)
-  public async getAny(@Query() _id: string) {
+  @SuccessResponse(200, 'Document file', downloadMediaTypes)
+  public async getAny(@QueryParam() _id: string) {
     const file = await DocumentFile.findOne({ _id: _id }).lean()
     if (!file) {
       throw new NotFoundError('No file found')
     }
-    this.setHeader('Content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`)
-    this.setHeader('Content-Type', file.type)
-    this.setHeader('Content-Length', file.data.length().toString())
-    return Readable.from([file.data.value()])
+    return this.fileResponse(file.data.value(), file.name, file.type, 'inline')
   }
 
   @Delete()
-  public async deleteAny(@Query() _id: string) {
+  public async deleteAny(@QueryParam() _id: string) {
     return await this.deleter(DocumentFile, { _id: _id })
   }
 }
@@ -69,18 +58,12 @@ export class DocumentFileAdminController extends Controller {
 @Security('httpBearer', ['admin'])
 export class AdminDocumentFileController extends Controller {
   @Get()
-  @Produces(documentFileTypes[0])
-  @Produces(documentFileTypes[1])
-  @Produces(documentFileTypes[2])
-  @SuccessResponse(200)
-  public async getAny(@Query() _id: string) {
+  @SuccessResponse(200, 'Document file', downloadMediaTypes)
+  public async getAny(@QueryParam() _id: string) {
     const file = await DocumentFile.findOne({ _id }).lean()
     if (!file) {
       throw new NotFoundError('No file found')
     }
-    this.setHeader('Content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`)
-    this.setHeader('Content-Type', file.type)
-    this.setHeader('Content-Length', file.data.length().toString())
-    return Readable.from([file.data.value()])
+    return this.fileResponse(file.data.value(), file.name, file.type, 'inline')
   }
 }
