@@ -7,6 +7,7 @@ import { initializeSession, purgeSession } from '@/session.js'
 import { serve } from './http.js'
 
 const counts: ActionCounts = {
+  projectReview: 2,
   'approve/advance': 1,
   'approve/travel': 2,
   'examine/travel': 3,
@@ -44,7 +45,7 @@ describe('action counts through session and HTTP boundaries', () => {
   it('given server counts, the displayed total includes every actionable report', async () => {
     await refreshActionCounts()
     expect(actionCountState.counts.value).toEqual(counts)
-    expect(actionCountState.total.value).toBe(45)
+    expect(actionCountState.total.value).toBe(47)
   })
   it('given concurrent refreshes, both callers receive the same pending result', async () => {
     const response = Promise.withResolvers<{ data: unknown }>()

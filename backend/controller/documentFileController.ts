@@ -5,7 +5,7 @@ import { Controller, checkOwner } from './controller.js'
 import { NotAllowedError, NotFoundError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
 
-const downloadMediaTypes: DocumentFileType[] = ['application/pdf', 'image/jpeg', 'image/png']
+export const downloadMediaTypes: DocumentFileType[] = ['application/pdf', 'image/jpeg', 'image/png']
 
 @Tags('Document File')
 @Route('documentFile')

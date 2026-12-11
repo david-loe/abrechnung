@@ -69,16 +69,14 @@
           </div>
         </form>
       </li>
-      <template v-if="flatAccessList.length <= 2">
-        <template v-for="access of flatAccessList" :key="access">
-          <li class="nav-item d-flex align-items-center">
-            <router-link :to="'/' + access" class="nav-link link-body-emphasis d-flex align-items-center">
-              <i v-for="icon of APP_DATA.displaySettings.accessIcons[access]" :key="icon" :class="'bi bi-' + icon"></i>
-              <span class="ms-1">{{ t('accesses.' + access) }}</span>
-              <ActionCountBadge :count="getActionCount(access)" />
-            </router-link>
-          </li>
-        </template>
+      <template v-if="navigationItems.length <= 2">
+        <li v-for="item in navigationItems" :key="item.path" class="nav-item d-flex align-items-center">
+          <router-link :to="item.path" class="nav-link link-body-emphasis d-flex align-items-center">
+            <i v-for="icon in item.icons" :key="icon" :class="'bi bi-' + icon"></i>
+            <span class="ms-1">{{ item.label }}</span>
+            <ActionCountBadge :count="item.count" />
+          </router-link>
+        </li>
       </template>
       <template v-else>
         <li class="nav-item dropdown me-2">
@@ -93,15 +91,15 @@
             <ActionCountBadge :count="actionCountState.total.value" class="menu-action-count position-absolute top-0 end-0" />
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
-            <template v-for="(accesses, i) of orderdAccessList" :key="i">
-              <li v-for="access of accesses" :key="access">
-                <router-link :to="'/' + access" class="d-flex align-items-center dropdown-item">
-                  <i v-for="icon of APP_DATA.displaySettings.accessIcons[access]" :key="icon" :class="'fs-5 bi bi-' + icon"></i>
-                  <span class="ms-1">{{ t('accesses.' + access) }}</span>
-                  <ActionCountBadge :count="getActionCount(access)" class="ms-auto" />
+            <template v-for="(group, i) in navigationGroups" :key="i">
+              <li v-for="item in group" :key="item.path">
+                <router-link :to="item.path" class="d-flex align-items-center dropdown-item">
+                  <i v-for="icon in item.icons" :key="icon" :class="'fs-5 bi bi-' + icon"></i>
+                  <span class="ms-1">{{ item.label }}</span>
+                  <ActionCountBadge :count="item.count" class="ms-auto" />
                 </router-link>
               </li>
-              <li v-if="i !== orderdAccessList.length - 1">
+              <li v-if="i !== navigationGroups.length - 1">
                 <hr class="dropdown-divider">
               </li>
             </template>
@@ -198,7 +196,6 @@
 
 <script lang="ts" setup>
 import {
-  Access,
   ActionAccess,
   AnyState,
   accesses,
@@ -277,27 +274,40 @@ async function updateLanguage(locale: Locale) {
   }
 }
 
-// Group user accesses by prefix (e.g., "approve/travel" and "approve/advance" → "approve" group)
-// Excludes colon-based accesses (e.g., "appliedFor:advance") as they are derived permissions
-const orderdAccessList = computed(() => {
-  const groups: Record<string, Access[]> = {}
-  if (APP_DATA.value) {
-    for (const access of accesses) {
-      if (APP_DATA.value.user.access[access] && access.indexOf(':') === -1) {
-        const prefix = access.split('/')[0]
-        if (!groups[prefix]) groups[prefix] = []
-        groups[prefix].push(access)
-      }
-    }
-  }
-  return Object.values(groups)
-})
-const flatAccessList = computed(() => orderdAccessList.value.flat())
-
-function getActionCount(access: Access) {
-  if (!actionCounts.value || !actionAccesses.includes(access as ActionAccess)) return 0
-  return actionCounts.value[access as ActionAccess]
+interface NavigationItem {
+  path: string
+  label: string
+  icons: string[]
+  count: number
 }
+
+const navigationGroups = computed(() => {
+  const data = APP_DATA.value
+  if (!data) return []
+
+  const groups: Record<string, NavigationItem[]> = {}
+  const counts = actionCounts.value
+  for (const access of accesses) {
+    if (!data.user.access[access] || access.includes(':')) continue
+    const prefix = access.split('/')[0]
+    groups[prefix] ??= []
+    groups[prefix].push({
+      path: '/' + access,
+      label: t('accesses.' + access),
+      icons: data.displaySettings.accessIcons[access],
+      count: counts && actionAccesses.includes(access as ActionAccess) ? counts[access as ActionAccess] : 0
+    })
+  }
+  const { user: home, ...otherGroups } = groups
+  const ordered = home ? [home] : []
+  if (!activeDelegation && counts?.projectReview) {
+    ordered.push([
+      { path: '/projectReview', label: t('labels.projectReviewInbox'), icons: ['clipboard-check'], count: counts.projectReview }
+    ])
+  }
+  return [...ordered, ...Object.values(otherGroups)]
+})
+const navigationItems = computed(() => navigationGroups.value.flat())
 
 function showInstallBanner() {
   if (installationBannerRef.value) {

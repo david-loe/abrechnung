@@ -13,6 +13,7 @@ import Advance from './models/advance.js'
 import ExpenseReport from './models/expenseReport.js'
 import HealthCareCost from './models/healthCareCost.js'
 import Travel from './models/travel.js'
+import { projectReviewCount } from './projectReview.js'
 
 interface CountDefinition {
   access: ActionAccess
@@ -60,7 +61,8 @@ async function countStates<ModelType>(model: Model<ModelType>, definitions: read
 
 export async function getActionCounts(user: User<Types.ObjectId>) {
   const counts = Object.fromEntries(actionAccesses.map((access) => [access, 0])) as ActionCounts
-  const results = await Promise.all([
+  const [projectReview, ...results] = await Promise.all([
+    projectReviewCount(user._id),
     countStates(Advance, countDefinitions.advance, user),
     countStates(Travel, countDefinitions.travel, user),
     countStates(ExpenseReport, countDefinitions.expenseReport, user),
@@ -68,5 +70,6 @@ export async function getActionCounts(user: User<Types.ObjectId>) {
   ])
 
   for (const [access, count] of results.flat()) counts[access] = count
+  counts.projectReview = projectReview
   return counts
 }

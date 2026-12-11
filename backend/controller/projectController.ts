@@ -9,10 +9,28 @@ import Project, { projectSchema, projectUsersSchema } from '../models/project.js
 import Travel from '../models/travel.js'
 import User from '../models/user.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
+import { resolveProjectReviewer, withProjectHierarchy } from '../projectHierarchy.js'
+import { reconcileProjectReviews } from '../projectReview.js'
 import { isUserAllowedToAccess } from './authentication.js'
 import { Controller, GetterQuery, SetterBody } from './controller.js'
 import { AuthorizationError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
+
+type ProjectBody = Omit<SetterBody<IProject<Types.ObjectId>>, 'parentProject' | 'projectReviewer'> & {
+  parentProject?: Types.ObjectId | null
+  projectReviewer?: Types.ObjectId | null
+}
+
+type ProjectAssignments = Pick<SetterBody<ProjectWithUsers<Types.ObjectId>>, 'assignees' | 'supervisors'>
+
+export async function assignProjectUsers(projectId: Types.ObjectId, { assignees, supervisors }: ProjectAssignments) {
+  for (const userId of assignees ?? []) {
+    await (await User.findById(userId))?.addProjects({ assigned: [projectId] })
+  }
+  for (const userId of supervisors ?? []) {
+    await (await User.findById(userId))?.addProjects({ supervised: [projectId] })
+  }
+}
 
 @Tags('Project')
 @Route('project')
@@ -64,42 +82,43 @@ export class ProjectAdminController extends Controller {
     return await this.getter(Project, { query, sort: { identifier: 1 } })
   }
   @Post()
-  public async post(@Body() requestBody: SetterBody<ProjectWithUsers<Types.ObjectId>>) {
-    async function cb(project: IProject<Types.ObjectId>) {
-      if (requestBody.assignees) {
-        for (const userId of requestBody.assignees) {
-          await (await User.findOne({ _id: userId }))?.addProjects({ assigned: [project._id] })
-        }
-      }
-      if (requestBody.supervisors) {
-        for (const userId of requestBody.supervisors) {
-          await (await User.findOne({ _id: userId }))?.addProjects({ supervised: [project._id] })
-        }
-      }
-    }
-    return await this.setter(Project, { requestBody: requestBody, allowNew: true, cb })
+  public async post(@Body() requestBody: ProjectBody & ProjectAssignments) {
+    return withProjectHierarchy('exclusive', async () => {
+      const routingProject = 'parentProject' in requestBody || 'projectReviewer' in requestBody ? requestBody._id : undefined
+      const saved = await this.setter(Project, { requestBody, allowNew: true })
+      if (routingProject) await reconcileProjectReviews(saved.result._id)
+      await assignProjectUsers(saved.result._id, requestBody)
+      return saved
+    })
   }
   @Post('bulk')
-  public async postMany(@Body() requestBody: SetterBody<IProject<Types.ObjectId>>[]) {
-    return await this.insertMany(Project, { requestBody })
+  public async postMany(@Body() requestBody: ProjectBody[]) {
+    return withProjectHierarchy('exclusive', () => this.insertMany(Project, { requestBody }))
   }
   @Delete()
   public async delete(@QueryParam() _id: string) {
-    return await this.deleter(Project, {
-      _id: _id,
-      referenceChecks: [
-        { model: User, paths: ['projects.assigned', 'projects.supervised'] },
-        { model: Advance, paths: ['project'], conditions: { historic: false } },
-        { model: ExpenseReport, paths: ['project', 'addUp.project', 'expenses.cost.positions.project'], conditions: { historic: false } },
-        {
-          model: Travel,
-          paths: ['project', 'addUp.project', 'expenses.cost.positions.project', 'stages.cost.positions.project'],
-          conditions: { historic: false }
-        },
-        { model: HealthCareCost, paths: ['project', 'addUp.project', 'expenses.cost.positions.project'], conditions: { historic: false } }
-      ],
-      minDocumentCount: 1
-    })
+    return withProjectHierarchy('exclusive', () =>
+      this.deleter(Project, {
+        _id: _id,
+        referenceChecks: [
+          { model: Project, paths: ['parentProject'] },
+          { model: User, paths: ['projects.assigned', 'projects.supervised'] },
+          { model: Advance, paths: ['project'], conditions: { historic: false } },
+          { model: ExpenseReport, paths: ['project', 'addUp.project', 'expenses.cost.positions.project'], conditions: { historic: false } },
+          {
+            model: Travel,
+            paths: ['project', 'addUp.project', 'expenses.cost.positions.project', 'stages.cost.positions.project'],
+            conditions: { historic: false }
+          },
+          { model: HealthCareCost, paths: ['project', 'addUp.project', 'expenses.cost.positions.project'], conditions: { historic: false } }
+        ],
+        minDocumentCount: 1
+      })
+    )
+  }
+  @Get('reviewSource')
+  public async getReviewSource(@QueryParam() _id: string) {
+    return { data: await resolveProjectReviewer(_id) }
   }
   @Get('form')
   public async getForm() {

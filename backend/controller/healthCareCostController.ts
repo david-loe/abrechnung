@@ -35,6 +35,7 @@ import { emitIntegrationEvent } from '../integrations/dispatcher.js'
 import HealthCareCost, { HealthCareCostDoc } from '../models/healthCareCost.js'
 import Organisation from '../models/organisation.js'
 import User from '../models/user.js'
+import { submitForReview } from '../projectReview.js'
 import { createBookingExportPackage, getBookingExportPreview } from './bookingExport.js'
 import { assertAdvanceOwnership, Controller, checkOwner, GetterQuery, SetterBody } from './controller.js'
 import { AuthorizationError, NotAllowedError, NotFoundError, ValidationClientError } from './error.js'
@@ -179,21 +180,13 @@ export class HealthCareCostController extends Controller {
     @Body() requestBody: { _id: string; comment?: string },
     @Request() request: AuthenticatedExpressRequest
   ) {
-    const extendedBody = Object.assign(requestBody, { state: HealthCareCostState.IN_REVIEW, editor: request.user._id })
-
-    return await this.setter(HealthCareCost, {
-      requestBody: extendedBody,
-      cb: async (h: IHealthCareCost<Types.ObjectId>) => emitIntegrationEvent({ type: 'report.review_requested', report: h }),
-      allowNew: false,
-      async checkOldObject(oldObject: HealthCareCostDoc) {
-        if (!oldObject.historic && oldObject.owner._id.equals(request.user._id) && oldObject.state === HealthCareCostState.IN_WORK) {
-          await assertHealthCareCostCanEnterReview(oldObject, request.user.settings.language)
-          await oldObject.saveToHistory()
-          return true
-        }
-        return false
-      }
-    })
+    return submitForReview<IHealthCareCost<Types.ObjectId, mongo.Binary>>(
+      requestBody,
+      request,
+      'owner',
+      HealthCareCost,
+      assertHealthCareCostCanEnterReview
+    )
   }
 
   @Get('report')
@@ -423,25 +416,13 @@ export class HealthCareCostExamineController extends Controller {
     @Body() requestBody: { _id: string; comment?: string },
     @Request() request: AuthenticatedExpressRequest
   ) {
-    const extendedBody = Object.assign(requestBody, { state: HealthCareCostState.IN_REVIEW, editor: request.user._id })
-
-    return await this.setter(HealthCareCost, {
-      requestBody: extendedBody,
-      cb: async (h: IHealthCareCost<Types.ObjectId>) => emitIntegrationEvent({ type: 'report.review_requested', report: h }),
-      allowNew: false,
-      async checkOldObject(oldObject: HealthCareCostDoc) {
-        if (
-          !oldObject.historic &&
-          oldObject.state === HealthCareCostState.IN_WORK &&
-          checkIfUserIsProjectSupervisor(request.user, oldObject.project._id)
-        ) {
-          await assertHealthCareCostCanEnterReview(oldObject, request.user.settings.language)
-          await oldObject.saveToHistory()
-          return true
-        }
-        return false
-      }
-    })
+    return submitForReview<IHealthCareCost<Types.ObjectId, mongo.Binary>>(
+      requestBody,
+      request,
+      'examiner',
+      HealthCareCost,
+      assertHealthCareCostCanEnterReview
+    )
   }
 
   @Get('report')

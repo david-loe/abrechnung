@@ -1,4 +1,4 @@
-import type { Access } from 'abrechnung-common/types.js'
+import { type Access, reportTypesWithoutAdvance } from 'abrechnung-common/types.js'
 import axios from 'axios'
 import { createRouter, createWebHistory, RouteLocationNormalized, START_LOCATION } from 'vue-router'
 import { app } from '@/app.js'
@@ -7,6 +7,12 @@ import { registerVueformLanguageChange } from '@/dataLoader.js'
 import { logger } from '@/logger.js'
 import { getValidOfflineContext, purgeSession, refreshAuthContext, sessionState } from '@/session.js'
 import { activeDelegation, changeDelegation } from './delegationContext.js'
+
+const reportPages = {
+  travel: () => import('@/components/travel/TravelPage.vue'),
+  expenseReport: () => import('@/components/expenseReport/ExpenseReportPage.vue'),
+  healthCareCost: () => import('@/components/healthCareCost/HealthCareCostPage.vue')
+}
 
 const routes = [
   {
@@ -17,24 +23,24 @@ const routes = [
       (await auth()) ? { path: typeof to.query.redirect === 'string' ? to.query.redirect : '/user' } : true
   },
   { path: '/offline-unavailable', component: () => import('@/components/OfflineUnavailablePage.vue'), meta: { requiresAuth: false } },
-  {
-    path: '/admin/report/travel/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/travel/TravelPage.vue'),
+  { path: '/projectReview', component: () => import('@/components/ProjectReviewPage.vue'), meta: { requiresAuth: true } },
+  ...reportTypesWithoutAdvance.map((type) => ({
+    path: `/projectReview/${type}/:_id([0-9a-fA-F]{24})`,
+    component: reportPages[type],
+    meta: { requiresAuth: true, remountOnPathChange: true },
+    props: (route: RouteLocationNormalized) => ({
+      _id: route.params._id,
+      parentPages: [{ link: '/projectReview', title: 'labels.projectReviewInbox' }],
+      endpointPrefix: 'projectReview/',
+      viewOnly: true
+    })
+  })),
+  ...reportTypesWithoutAdvance.map((type) => ({
+    path: `/admin/report/${type}/:_id([0-9a-fA-F]{24})`,
+    component: reportPages[type],
     meta: { requiresAuth: true, requiredAccess: 'admin', remountOnPathChange: true },
     props: (route: RouteLocationNormalized) => ({ _id: route.params._id, parentPages: [], endpointPrefix: 'admin/', viewOnly: true })
-  },
-  {
-    path: '/admin/report/expenseReport/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/expenseReport/ExpenseReportPage.vue'),
-    meta: { requiresAuth: true, requiredAccess: 'admin', remountOnPathChange: true },
-    props: (route: RouteLocationNormalized) => ({ _id: route.params._id, parentPages: [], endpointPrefix: 'admin/', viewOnly: true })
-  },
-  {
-    path: '/admin/report/healthCareCost/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/healthCareCost/HealthCareCostPage.vue'),
-    meta: { requiresAuth: true, requiredAccess: 'admin', remountOnPathChange: true },
-    props: (route: RouteLocationNormalized) => ({ _id: route.params._id, parentPages: [], endpointPrefix: 'admin/', viewOnly: true })
-  },
+  })),
   {
     path: '/admin/report/advance/:_id([0-9a-fA-F]{24})',
     component: () => import('@/components/advance/AdminPage.vue'),
@@ -82,7 +88,7 @@ const routes = [
   { path: '/examine/travel', component: () => import('@/components/travel/ExaminePage.vue'), meta: { requiresAuth: true } },
   {
     path: '/examine/travel/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/travel/TravelPage.vue'),
+    component: reportPages.travel,
     meta: { requiresAuth: true },
     props: (route: RouteLocationNormalized) => ({
       _id: route.params._id,
@@ -92,7 +98,7 @@ const routes = [
   },
   {
     path: '/travel/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/travel/TravelPage.vue'),
+    component: reportPages.travel,
     meta: { requiresAuth: true, offlineCapable: true },
     props: (route: RouteLocationNormalized) => ({ _id: route.params._id, parentPages: [{ link: '/', title: 'headlines.home' }] })
   },
@@ -105,7 +111,7 @@ const routes = [
   { path: '/examine/expenseReport', component: () => import('@/components/expenseReport/ExaminePage.vue'), meta: { requiresAuth: true } },
   {
     path: '/examine/expenseReport/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/expenseReport/ExpenseReportPage.vue'),
+    component: reportPages.expenseReport,
     meta: { requiresAuth: true },
     props: (route: RouteLocationNormalized) => ({
       _id: route.params._id,
@@ -115,7 +121,7 @@ const routes = [
   },
   {
     path: '/expenseReport/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/expenseReport/ExpenseReportPage.vue'),
+    component: reportPages.expenseReport,
     meta: { requiresAuth: true, offlineCapable: true },
     props: (route: RouteLocationNormalized) => ({ _id: route.params._id, parentPages: [{ link: '/', title: 'headlines.home' }] })
   },
@@ -128,7 +134,7 @@ const routes = [
   { path: '/examine/healthCareCost', component: () => import('@/components/healthCareCost/ExaminePage.vue'), meta: { requiresAuth: true } },
   {
     path: '/examine/healthCareCost/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/healthCareCost/HealthCareCostPage.vue'),
+    component: reportPages.healthCareCost,
     meta: { requiresAuth: true },
     props: (route: RouteLocationNormalized) => ({
       _id: route.params._id,
@@ -138,7 +144,7 @@ const routes = [
   },
   {
     path: '/healthCareCost/:_id([0-9a-fA-F]{24})',
-    component: () => import('@/components/healthCareCost/HealthCareCostPage.vue'),
+    component: reportPages.healthCareCost,
     meta: { requiresAuth: true, offlineCapable: true },
     props: (route: RouteLocationNormalized) => ({ _id: route.params._id, parentPages: [{ link: '/', title: 'headlines.home' }] })
   },
@@ -208,7 +214,7 @@ router.beforeEach(async (to, from) => {
     changeDelegation(null, to.fullPath)
     return false
   }
-  if (activeDelegation && /^\/(admin|approve|examine|book|create)(\/|$)/.test(to.path)) return '/user'
+  if (activeDelegation && /^\/(admin|approve|examine|book|create|projectReview)(\/|$)/.test(to.path)) return '/user'
   if (offline && to.meta.requiresAuth && !to.meta.offlineCapable) return { path: '/offline-unavailable', query: { redirect: to.fullPath } }
   if (to.meta.requiresAuth && !(await auth())) {
     if (activeDelegation && !sessionState.isOnline.value) return false

@@ -77,6 +77,7 @@ export function sessionStore() {
 }
 
 export async function initializeDisplaySettings(collection = mongoose.connection.collection('displaysettings')) {
+  await collection.updateMany({ 'stateColors.15': { $exists: false } }, { $set: { 'stateColors.15': displaySettings.stateColors[15] } })
   // Existing installations opt in; only newly created settings enable passkeys by default.
   await collection.updateMany({ 'auth.passkey': { $exists: false } }, { $set: { 'auth.passkey': false } })
   if ((await collection.countDocuments()) === 0) {

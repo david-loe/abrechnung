@@ -1,5 +1,5 @@
 <template>
-  <div style="display: none" ref="contentHolder">
+  <div style="display: none;" ref="contentHolder">
     <slot name="content" />
   </div>
 
@@ -12,7 +12,11 @@
 import { Tooltip } from 'bootstrap'
 import { nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
-const props = defineProps({ text: { type: String, default: '' }, html: { type: Boolean, default: false } })
+const props = defineProps({
+  text: { type: String, default: '' },
+  html: { type: Boolean, default: false },
+  animation: { type: Boolean, default: true }
+})
 const tooltipInstance = ref(null as Tooltip | null)
 
 const contentHolderRef = useTemplateRef('contentHolder')
@@ -29,6 +33,7 @@ onMounted(async () => {
   const hasHTMLContent = Boolean(htmlContent)
   if ((hasHTMLContent || props.text) && tooltipTriggerRef.value) {
     tooltipInstance.value = new Tooltip(tooltipTriggerRef.value, {
+      animation: props.animation,
       trigger: 'click hover focus',
       html: hasHTMLContent || props.html,
       sanitize: !hasHTMLContent,
@@ -46,5 +51,3 @@ onUnmounted(() => {
   tooltipInstance.value?.dispose()
 })
 </script>
-
-<style></style>

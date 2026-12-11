@@ -12,11 +12,43 @@ export const projectSchema = () =>
     identifier: { type: String, trim: true, required: true, unique: true, index: true },
     organisation: { type: Schema.Types.ObjectId, ref: 'Organisation', required: true, index: true },
     name: { type: String, trim: true },
+    parentProject: { type: Schema.Types.ObjectId, ref: 'Project', index: true },
+    projectReviewer: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     budget: Object.assign({ description: 'in EUR' }, costObject({ exchangeRate: false, receipts: false, required: false, min: 0 })),
     balance: Object.assign({ description: 'in EUR' }, costObject({ exchangeRate: false, receipts: false, required: true, min: 0 }))
   })
 
 const schema = projectSchema()
+
+schema.pre('validate', async function () {
+  if (this.isModified('projectReviewer') && this.projectReviewer && !(await model('User').exists({ _id: this.projectReviewer }))) {
+    this.invalidate('projectReviewer', 'invalidProjectReviewer')
+  }
+  if (!this.isModified('parentProject') && !this.isModified('organisation')) return
+  const projects = model<Project<Types.ObjectId>>('Project')
+  const seen = new Set([this._id.toString()])
+  let parent = this.parentProject
+  while (parent) {
+    if (seen.has(parent.toString())) {
+      this.invalidate('parentProject', 'projectHierarchyCycle')
+      return
+    }
+    seen.add(parent.toString())
+    const ancestor = await projects.findOne({ _id: parent, organisation: this.organisation }).select('parentProject').lean()
+    if (!ancestor) {
+      this.invalidate('parentProject', 'invalidParentProject')
+      return
+    }
+    parent = ancestor.parentProject
+  }
+  if (
+    !this.isNew &&
+    this.isModified('organisation') &&
+    (await projects.exists({ parentProject: this._id, organisation: { $ne: this.organisation } }))
+  ) {
+    this.invalidate('organisation', 'invalidParentProject')
+  }
+})
 
 // biome-ignore lint/complexity/noBannedTypes: mongoose uses {} as type
 type ProjectModel = Model<Project<Types.ObjectId>, {}, Methods>

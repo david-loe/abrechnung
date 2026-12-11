@@ -52,6 +52,8 @@ function getReceiptMap<idType extends _id>(costList: { cost: Cost<idType> }[], s
   return { map, number }
 }
 
+const datesTableWidth = 175
+
 interface ReportPrinterTravelSettings {
   distanceRefunds: TravelSettings['distanceRefunds']
   vehicleRegistrationWhenUsingOwnCar: TravelSettings['vehicleRegistrationWhenUsingOwnCar']
@@ -205,13 +207,13 @@ class ReportPrint<idType extends _id> {
 
     if (opts.reviewDates) {
       yDates = await this.drawDates({
-        xStart: this.drawer.currentPage.getSize().width - this.drawer.settings.pagePadding - 175, // 175: width of dates table
+        xStart: this.drawer.currentPage.getSize().width - this.drawer.settings.pagePadding - datesTableWidth,
         yStart: yDates,
         fontSize: this.drawer.settings.fontSizes.S
       })
     }
 
-    y = y < yDates ? y : yDates
+    y = Math.min(y, yDates)
 
     y = await this.drawStages(
       receiptMap,
@@ -387,11 +389,13 @@ class ReportPrint<idType extends _id> {
   }
 
   async drawDates(options: Options) {
+    const projectReview = !reportIsAdvance(this.report) ? this.report.log[State.IN_PROJECT_REVIEW] : undefined
+    const labelWidth = projectReview ? 95 : 80
     const columns: Column[] = []
-    columns.push({ key: 'reference', width: 80, alignment: TextAlignment.Left, title: 'reference' })
+    columns.push({ key: 'reference', width: labelWidth, alignment: TextAlignment.Left, title: 'reference' })
     columns.push({
       key: 'value',
-      width: 95,
+      width: datesTableWidth - labelWidth,
       alignment: TextAlignment.Left,
       title: 'value',
       fn: (d: Date | string) => {
@@ -425,6 +429,10 @@ class ReportPrint<idType extends _id> {
         })
       }
       summary.push({ reference: this.t('labels.submittedOn'), value: this.report.log[State.IN_REVIEW]?.on })
+      if (projectReview) {
+        summary.push({ reference: this.t('labels.projectReviewedOn'), value: projectReview.on })
+        summary.push({ reference: this.t('labels.projectReviewedBy'), value: this.drawer.formatter.name(projectReview.by.name) })
+      }
       summary.push({ reference: this.t('labels.examinedOn'), value: this.report.log[State.BOOKABLE]?.on })
       summary.push({
         reference: this.t('labels.examinedBy'),

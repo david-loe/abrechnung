@@ -22,6 +22,7 @@ import ENV from '../../env.js'
 import { genAuthenticatedLink } from '../../helper.js'
 import i18n from '../../i18n.js'
 import User from '../../models/user.js'
+import { resolveProjectReviewer } from '../../projectHierarchy.js'
 import { type IntegrationEventHandlerMap } from '../events.js'
 import { Integration } from '../integration.js'
 import { enqueueMail } from './email.js'
@@ -31,6 +32,7 @@ import { getOwnerReportRoute } from './statusLinks.js'
 class StatusNotificationIntegration extends Integration {
   override readonly events: Partial<IntegrationEventHandlerMap> = {
     'report.submitted': async ({ report }) => await sendStatusNotification(report),
+    'report.project_reassigned': async ({ report }) => await sendStatusNotification(report),
     'report.review_requested': async ({ report }) => await sendStatusNotification(report),
     'report.rejected': async ({ report }) => await sendStatusNotification(report),
     'report.approval_withdrawn': async ({ report }) => await sendStatusNotification(report, 'APPROVAL_WITHDRAWN', true),
@@ -85,6 +87,11 @@ export async function sendStatusNotification(
     userFilter[`access.approve/${reportType}`] = true
     Object.assign(userFilter, supervisedProjectsFilter)
     button.link = `${ENV.VITE_FRONTEND_URL}/approve/${reportType}/${report._id}`
+  } else if (report.state === State.IN_PROJECT_REVIEW) {
+    const source = await resolveProjectReviewer(report.project._id)
+    if (!source) return
+    userFilter._id = source.reviewer
+    button.link = `${ENV.VITE_FRONTEND_URL}/projectReview/${reportType}/${report._id}`
   } else if (report.state === State.IN_REVIEW) {
     userFilter[`access.examine/${reportType}`] = true
     Object.assign(userFilter, supervisedProjectsFilter)
@@ -124,11 +131,10 @@ export async function sendStatusNotification(
     }
   }
 
-  const subject = i18n.t(`mail.${reportType}.${stateLabel}.subject`, interpolation)
-  const paragraph = i18n.t(`mail.${reportType}.${stateLabel}.paragraph`, interpolation)
-  let lastParagraph: string | string[] | undefined = interpolation.comment
-    ? i18n.t(`mail.${reportType}.${stateLabel}.lastParagraph`, interpolation)
-    : undefined
+  const mailKey = report.state === State.IN_PROJECT_REVIEW ? 'mail.projectReview' : `mail.${reportType}.${stateLabel}`
+  const subject = i18n.t(`${mailKey}.subject`, interpolation)
+  const paragraph = i18n.t(`${mailKey}.paragraph`, interpolation)
+  let lastParagraph: string | string[] | undefined = interpolation.comment ? i18n.t(`${mailKey}.lastParagraph`, interpolation) : undefined
 
   if (reportIsAdvance(report) && stateLabel === AdvanceState[AdvanceState.APPROVED]) {
     const confirmRoute = `/advance/${report._id}/confirm`

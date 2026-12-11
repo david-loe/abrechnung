@@ -1,14 +1,18 @@
 import { randomBytes } from 'node:crypto'
 import { Body, Consumes, Delete, Get, Middlewares, Post, QueryParam, QueryParams, Request, Route, Security, Tags } from '@tsoa/runtime'
 import {
+  advanceStates,
   BankAccount,
   DocumentFile,
+  expenseReportStates,
+  healthCareCostStates,
   IdDocument,
   Token as IToken,
   User as IUser,
   idDocumentToId,
   locales,
-  tokenAdminUser
+  tokenAdminUser,
+  travelStates
 } from 'abrechnung-common/types.js'
 import { DeleteResult } from 'mongodb'
 import { mongo, Types } from 'mongoose'
@@ -25,10 +29,13 @@ import Delegation from '../models/delegation.js'
 import ExpenseReport from '../models/expenseReport.js'
 import HealthCareCost from '../models/healthCareCost.js'
 import Passkey from '../models/passkey.js'
+import Project from '../models/project.js'
 import Token from '../models/token.js'
 import Travel from '../models/travel.js'
 import User, { userSchema } from '../models/user.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
+import { withProjectHierarchy } from '../projectHierarchy.js'
+import { reconcileProjectReviews } from '../projectReview.js'
 import { Controller, GetterQuery, SetterBody, setResponse } from './controller.js'
 import { NotAllowedError, NotFoundError } from './error.js'
 import { AuthenticatedExpressRequest, File } from './types.js'
@@ -230,31 +237,22 @@ export class UserAdminController extends Controller {
 
   @Delete()
   public async delete(@QueryParam() _id: string) {
-    const result = await this.deleter(User, {
-      _id,
-      referenceChecks: [
-        {
-          model: Travel,
-          paths: ['owner', 'editor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
-          conditions: { historic: false }
-        },
-        {
-          model: ExpenseReport,
-          paths: ['owner', 'editor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
-          conditions: { historic: false }
-        },
-        {
-          model: HealthCareCost,
-          paths: ['owner', 'editor', 'comments.author', 'log.10.by', 'log.20.by', 'log.30.by', 'log.40.by'],
-          conditions: { historic: false }
-        },
-        {
-          model: Advance,
-          paths: ['owner', 'editor', 'comments.author', 'log.-10.by', 'log.0.by', 'log.30.by', 'log.40.by'],
-          conditions: { historic: false }
-        }
-      ]
+    const reportReferences = (states: readonly number[]) => ({
+      paths: ['owner', 'editor', 'comments.author', ...states.map((state) => `log.${state}.by`)],
+      conditions: { historic: false }
     })
+    const result = await withProjectHierarchy('exclusive', () =>
+      this.deleter(User, {
+        _id,
+        referenceChecks: [
+          { model: Project, paths: ['projectReviewer'] },
+          { model: Travel, ...reportReferences(travelStates) },
+          { model: ExpenseReport, ...reportReferences(expenseReportStates) },
+          { model: HealthCareCost, ...reportReferences(healthCareCostStates) },
+          { model: Advance, ...reportReferences(advanceStates) }
+        ]
+      })
+    )
     if (result.deletedCount) await removeUserCredentialsAndDelegations(_id)
     return result
   }
@@ -264,28 +262,23 @@ export class UserAdminController extends Controller {
     if (idDocumentToId(requestBody.userId) === idDocumentToId(requestBody.userIdToOverwrite)) {
       throw new NotAllowedError('Users are the same.')
     }
-    const user = await User.findOne({ _id: idDocumentToId(requestBody.userId) })
-    if (!user) {
-      throw new NotFoundError(`No user for _id: ${idDocumentToId(requestBody.userId)} found.`)
-    }
-    const userIdToOverwrite = new Types.ObjectId(idDocumentToId(requestBody.userIdToOverwrite))
-    const userToOverwrite = await User.findOne({ _id: userIdToOverwrite }).lean()
+    return withProjectHierarchy('exclusive', async () => {
+      const user = await User.findById(idDocumentToId(requestBody.userId))
+      if (!user) throw new NotFoundError(`No user for _id: ${idDocumentToId(requestBody.userId)} found.`)
+      const userIdToOverwrite = new Types.ObjectId(idDocumentToId(requestBody.userIdToOverwrite))
+      const userToOverwrite = await User.findById(userIdToOverwrite).lean()
+      let deleteResult: DeleteResult | null = null
+      if (delOverwritten) {
+        deleteResult = await User.deleteOne({ _id: userIdToOverwrite })
+        if (deleteResult.deletedCount) await removeUserCredentialsAndDelegations(userIdToOverwrite)
+      }
 
-    let deleteResult: DeleteResult | null = null
-    if (delOverwritten) {
-      deleteResult = await User.deleteOne({ _id: userIdToOverwrite })
-      if (deleteResult.deletedCount) await removeUserCredentialsAndDelegations(userIdToOverwrite)
-    }
-
-    const unmergedUser = user.toObject()
-    let mergedUser: IUser | undefined
-    if (userToOverwrite) {
-      mergedUser = await user.merge(userToOverwrite, Boolean(delOverwritten))
-    }
-
-    const replacedReferences = await user.replaceReferences(userIdToOverwrite)
-
-    return setResponse({ mergedUser: mergedUser || unmergedUser, replacedReferences, deleteResult })
+      const mergedUser = userToOverwrite ? await user.merge(userToOverwrite, Boolean(delOverwritten)) : user.toObject()
+      const projects = await Project.distinct('_id', { projectReviewer: userIdToOverwrite })
+      const replacedReferences = await user.replaceReferences(userIdToOverwrite)
+      for (const project of projects) await reconcileProjectReviews(project)
+      return setResponse({ mergedUser, replacedReferences, deleteResult })
+    })
   }
   @Get('form')
   public async getForm() {

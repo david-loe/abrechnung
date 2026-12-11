@@ -66,6 +66,7 @@ test.serial('GET /user/actionCounts returns only actionable, permitted and proje
 
   t.is(response.status, 200)
   t.deepEqual(response.body.data as ActionCounts, {
+    projectReview: 0,
     'approve/advance': 0,
     'approve/travel': 2,
     'examine/travel': 3,

@@ -170,7 +170,11 @@
         </div>
       </div>
 
-      <StatePipeline class="mb-3" :state="expenseReport.state" :StateEnum="ExpenseReportState" />
+      <StatePipeline
+        class="mb-3"
+        :state="expenseReport.state"
+        :StateEnum="ExpenseReportState"
+        :project-reviewed="Boolean(expenseReport.log?.[State.IN_PROJECT_REVIEW])" />
 
       <div class="row gy-3 justify-content-center">
         <div class="col-lg-8 col-12">
@@ -293,7 +297,11 @@
                     </p>
                   </small>
                 </div>
-                <div v-if="expenseReport.state <= State.BOOKABLE" class="mb-3">
+                <ProjectReviewActions
+                  v-if="endpointPrefix === 'projectReview/' && expenseReport.state === State.IN_PROJECT_REVIEW"
+                  :report-id="expenseReport._id"
+                  report-type="expenseReport" />
+                <div v-else-if="expenseReport.state <= State.BOOKABLE" class="mb-3">
                   <label for="comment" class="form-label">{{ t('labels.comment') }}</label>
                   <CTextArea
                     id="comment"
@@ -375,7 +383,7 @@
 
 <script lang="ts" setup>
 import { type ValidationResult, Validator } from 'abrechnung-common/report/validator.js'
-import { Expense, ExpenseReport, ExpenseReportSimple, ExpenseReportState, State, UserSimple } from 'abrechnung-common/types.js'
+import { Expense, ExpenseReport, ExpenseReportSimple, ExpenseReportState, State } from 'abrechnung-common/types.js'
 import { getById, refNumberToString } from 'abrechnung-common/utils/scripts.js'
 import { sortByPath } from 'abrechnung-common/utils/sort.js'
 import { computed, PropType, ref, useTemplateRef } from 'vue'
@@ -400,7 +408,8 @@ import type { ValidationIssueActionPayload } from '@/components/elements/validat
 import ExpenseForm from '@/components/expenseReport/forms/ExpenseForm.vue'
 import ExpenseReportForm from '@/components/expenseReport/forms/ExpenseReportForm.vue'
 import { saveExpense, saveExpenseReportDetails } from '@/components/expenseReport/scripts.js'
-import { getHasUnusedAdvances } from '@/components/scripts.js'
+import ProjectReviewActions from '@/components/ProjectReviewActions.vue'
+import { getExaminerMails, getHasUnusedAdvances } from '@/components/scripts.js'
 import { prepareExpenseRows } from '@/csvImport.js'
 import APP_LOADER from '@/dataLoader.js'
 import { formatter } from '@/formatter.js'
@@ -649,15 +658,6 @@ async function setExpenseReport(er: ExpenseReport<string>) {
   }
 }
 
-async function getExaminerMails(): Promise<string[]> {
-  const response = await API.getter<UserSimple[]>('expenseReport/examiner')
-  const result = response.ok
-  if (result) {
-    return result.data.map((x) => x.email)
-  }
-  return []
-}
-
 let sortedExpenseIds: string[] = []
 
 function updateExpenseSorting(sort: UpdateSortArgument) {
@@ -695,7 +695,7 @@ try {
 } catch {
   router.push({ path: props.parentPages[props.parentPages.length - 1].link })
 }
-const examinerMails = await getExaminerMails()
+const examinerMails = await getExaminerMails('expenseReport', props.endpointPrefix)
 </script>
 
 <style scoped>

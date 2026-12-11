@@ -16,11 +16,13 @@ import ENV from './env.js'
 import i18n from './i18n.js'
 import { closeIntegrationQueue } from './integrations/queue.js'
 import { logger } from './logger.js'
+import { recoverProjectReviews } from './projectReview.js'
 import { initializeBackendRuntime, shutdownBackendRuntime } from './runtime.js'
 
 export default async function () {
   await prepareDatabase()
   await initializeBackendRuntime()
+  await recoverProjectReviews()
   return await createApp()
 }
 

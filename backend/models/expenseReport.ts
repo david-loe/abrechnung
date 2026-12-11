@@ -16,6 +16,7 @@ import {
   addHistoryEntry,
   addReferenceOnNewDocs,
   addToProjectBalance,
+  clearFinanceNotificationOnStateChange,
   getCostPositionValidationIssues,
   invalidateMissingCostExchangeRates,
   offsetAdvance,
@@ -206,6 +207,7 @@ schema.pre('save', async function () {
 
   this.addUp = addUp(this) as AddUp<Types.ObjectId, ExpenseReport<Types.ObjectId, mongo.Binary>>[]
   await populateAll(this, populates)
+  clearFinanceNotificationOnStateChange(this)
   setLog(this)
   await addReferenceOnNewDocs(this, 'ExpenseReport')
   if (!this.historic && this.state < ExpenseReportState.REVIEW_COMPLETED) {

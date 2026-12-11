@@ -323,12 +323,20 @@ test.serial('deleting users and merging with deletion revoke their credentials w
     credentials.add(credentialId)
     await Passkey.create({ ...saved.toObject(), _id: new Types.ObjectId(), user: target, credentialId })
     if (action === 'delete') await admin.delete('/admin/user').query({ _id: target }).expect(200)
-    else
+    else {
+      await admin
+        .post('/admin/user/merge')
+        .query({ delOverwritten: true })
+        .send({ userId: { _id: new Types.ObjectId() }, userIdToOverwrite: { _id: target } })
+        .expect(404)
+      t.truthy(await User.exists({ _id: target }))
+      t.truthy(await Passkey.exists({ user: target }))
       await admin
         .post('/admin/user/merge')
         .query({ delOverwritten: true })
         .send({ userId: { _id: user._id }, userIdToOverwrite: { _id: target } })
         .expect(200)
+    }
     t.is(await User.findById(target), null)
     t.is(await Passkey.countDocuments({ credentialId }), 0)
     t.truthy(await Passkey.findById(template.summary._id))

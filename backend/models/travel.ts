@@ -20,6 +20,7 @@ import {
   addHistoryEntry,
   addReferenceOnNewDocs,
   addToProjectBalance,
+  clearFinanceNotificationOnStateChange,
   costObject,
   getCostPositionValidationIssues,
   invalidateMissingCostExchangeRates,
@@ -253,7 +254,7 @@ schema.pre('validate', async function () {
       this.invalidate(`stages.${index}.cost.date`, 'required')
     }
   }
-  const shouldInvalidateConflicts = this.state >= TravelState.IN_REVIEW
+  const shouldInvalidateConflicts = this.state >= TravelState.IN_PROJECT_REVIEW
 
   if (shouldInvalidateConflicts) {
     for (const conflict of conflicts) {
@@ -281,6 +282,7 @@ schema.pre('validate', async function () {
 })
 
 schema.pre('save', async function () {
+  clearFinanceNotificationOnStateChange(this)
   setLog(this)
   await addReferenceOnNewDocs(this, 'Travel')
   if (!this.historic && this.state < TravelState.REVIEW_COMPLETED) {

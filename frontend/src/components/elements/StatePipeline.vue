@@ -27,19 +27,22 @@
 
 <script lang="ts" setup>
 import { AnyState, AnyStateEnum, State } from 'abrechnung-common/types.js'
-import { PropType } from 'vue'
+import { computed, PropType } from 'vue'
 import StateBadge from '@/components/elements/StateBadge.vue'
 import APP_LOADER from '@/dataLoader.js'
 
 const props = defineProps({
   state: { type: Number as PropType<AnyState>, required: true },
+  projectReviewed: Boolean,
   StateEnum: { type: Object as PropType<AnyStateEnum>, required: true }
 })
 
-const states: AnyState[] = Object.values(props.StateEnum).filter((v) => typeof v === 'number')
+const states = computed(() =>
+  Object.values(props.StateEnum).filter(
+    (v): v is AnyState => typeof v === 'number' && (v !== State.IN_PROJECT_REVIEW || props.projectReviewed || props.state === v)
+  )
+)
 
 await APP_LOADER.loadData()
 const APP_DATA = APP_LOADER.data
 </script>
-
-<style></style>

@@ -6,8 +6,8 @@
         modalObjectType === 'stageImport'
           ? t('labels.importStages')
           : modalMode === 'add'
-          ? t('labels.newX', { X: t('labels.' + modalObjectType) })
-          : t('labels.editX', { X: t('labels.' + modalObjectType) })
+            ? t('labels.newX', { X: t('labels.' + modalObjectType) })
+            : t('labels.editX', { X: t('labels.' + modalObjectType) })
       "
       @afterClose="modalMode === 'edit' ? resetModal() : null">
       <div v-if="travel._id">
@@ -16,7 +16,7 @@
           v-if="modalObjectType === 'stage'"
           :mode="modalMode"
           :default-project="travel.project"
-          :stage="(modalObject as Partial<Stage<string>> | Gap | undefined)"
+          :stage="modalObject as Partial<Stage<string>> | Gap | undefined"
           :travelStartDate="travel.startDate"
           :travelEndDate="travel.endDate"
           :disabled="isReadOnly"
@@ -27,36 +27,72 @@
           :travelSettings="APP_DATA.travelSettings"
           :endpointPrefix="endpointPrefix"
           :ownerId="endpointPrefix === 'examine/' || viewOnly ? travel.owner._id : undefined"
-          :show-next-button="modalMode === 'edit' && Boolean(tableRef?.getNext((modalObject as Stage), modalObjectType))"
-          :show-prev-button="modalMode === 'edit' && Boolean(tableRef?.getPrev((modalObject as Stage), modalObjectType))"
+          :show-next-button="modalMode === 'edit' && Boolean(tableRef?.getNext(modalObject as Stage, modalObjectType))"
+          :show-prev-button="modalMode === 'edit' && Boolean(tableRef?.getPrev(modalObject as Stage, modalObjectType))"
           @add="postStage"
           @edit="postStage"
           @deleted="deleteStage"
           @cancel="resetAndHide"
           @update:vehicleRegistration="postVehicleRegistration"
-          @next="() => {const next = tableRef?.getNext((modalObject as Stage), 'stage'); if(next){showModal('edit', next.type, next.data)}else{hideModal()}}"
-          @prev="() => {const prev = tableRef?.getPrev((modalObject as Stage), 'stage'); if(prev){showModal('edit', prev.type, prev.data)}else{hideModal()}}" />
+          @next="
+            () => {
+              const next = tableRef?.getNext(modalObject as Stage, 'stage')
+              if (next) {
+                showModal('edit', next.type, next.data)
+              } else {
+                hideModal()
+              }
+            }
+          "
+          @prev="
+            () => {
+              const prev = tableRef?.getPrev(modalObject as Stage, 'stage')
+              if (prev) {
+                showModal('edit', prev.type, prev.data)
+              } else {
+                hideModal()
+              }
+            }
+          " />
         <ExpenseForm
           v-else-if="modalObjectType === 'expense'"
-          :expense="(modalObject as Partial<TravelExpense<string>> | undefined)"
+          :expense="modalObject as Partial<TravelExpense<string>> | undefined"
           :disabled="isReadOnly"
           :loading="modalFormIsLoading"
           :mode="modalMode"
           :default-project="travel.project"
           :endpointPrefix="endpointPrefix"
           :ownerId="endpointPrefix === 'examine/' || viewOnly ? travel.owner._id : undefined"
-          :show-next-button="modalMode === 'edit' && Boolean(tableRef?.getNext((modalObject as TravelExpense), modalObjectType))"
-          :show-prev-button="modalMode === 'edit' && Boolean(tableRef?.getPrev((modalObject as TravelExpense), modalObjectType))"
+          :show-next-button="modalMode === 'edit' && Boolean(tableRef?.getNext(modalObject as TravelExpense, modalObjectType))"
+          :show-prev-button="modalMode === 'edit' && Boolean(tableRef?.getPrev(modalObject as TravelExpense, modalObjectType))"
           @add="postExpense"
           @edit="postExpense"
           @deleted="deleteExpense"
           @cancel="resetAndHide"
-          @next="() => {const next = tableRef?.getNext((modalObject as TravelExpense), 'expense'); if(next){showModal('edit', next.type, next.data)}else{hideModal()}}"
-          @prev="() => {const prev = tableRef?.getPrev((modalObject as TravelExpense), 'expense'); if(prev){showModal('edit', prev.type, prev.data)}else{hideModal()}}" />
+          @next="
+            () => {
+              const next = tableRef?.getNext(modalObject as TravelExpense, 'expense')
+              if (next) {
+                showModal('edit', next.type, next.data)
+              } else {
+                hideModal()
+              }
+            }
+          "
+          @prev="
+            () => {
+              const prev = tableRef?.getPrev(modalObject as TravelExpense, 'expense')
+              if (prev) {
+                showModal('edit', prev.type, prev.data)
+              } else {
+                hideModal()
+              }
+            }
+          " />
         <TravelApplyForm
           v-else-if="modalObjectType === 'travel'"
           :mode="modalMode"
-          :travel="(modalObject as TravelSimple<string>)"
+          :travel="modalObject as TravelSimple<string>"
           :minStartDate="endpointPrefix === 'examine/' ? travel.startDate : APP_DATA?.user.access['approved:travel'] ? '' : undefined"
           :createNotApply="APP_DATA?.user.access['approved:travel']"
           :loading="modalFormIsLoading"
@@ -64,7 +100,7 @@
           :update-user-org="endpointPrefix !== 'examine/' && !viewOnly"
           :endpoint-prefix="endpointPrefix"
           @cancel="resetAndHide"
-          @edit="(t) =>editTravelDetails(t as TravelSimple<string>)" />
+          @edit="(t) => editTravelDetails(t as TravelSimple<string>)" />
         <LumpSumEditor
           v-else-if="modalObjectType === 'lumpSums'"
           :travel="travel"
@@ -97,7 +133,7 @@
           </nav>
         </div>
         <div class="col-auto">
-          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(travel.reference,'Travel')" />
+          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(travel.reference, 'Travel')" />
         </div>
       </div>
 
@@ -174,7 +210,9 @@
                       'dropdown-item clickable' +
                       (viewOnly || (isReadOnly && endpointPrefix === 'examine/' && travel.state < State.BOOKABLE) ? ' disabled' : '')
                     "
-                    @click="viewOnly || (isReadOnly && endpointPrefix === 'examine/' && travel.state < State.BOOKABLE) ? null : deleteTravel()">
+                    @click="
+                      viewOnly || (isReadOnly && endpointPrefix === 'examine/' && travel.state < State.BOOKABLE) ? null : deleteTravel()
+                    ">
                     <span class="me-1"><i class="bi bi-trash"></i></span>
                     <span>{{ t('labels.delete') }}</span>
                   </button>
@@ -186,13 +224,17 @@
         <div class="text-secondary">
           {{
             (endpointPrefix === 'examine/' || viewOnly ? formatter.name(travel.owner.name) + ' - ' : '') +
-              travel.project.identifier +
-              (travel.project.name ? ' ' + travel.project.name : '')
+            travel.project.identifier +
+            (travel.project.name ? ' ' + travel.project.name : '')
           }}
         </div>
       </div>
 
-      <StatePipeline class="mb-3" :state="travel.state" :StateEnum="TravelState" />
+      <StatePipeline
+        class="mb-3"
+        :state="travel.state"
+        :StateEnum="TravelState"
+        :project-reviewed="Boolean(travel.log?.[State.IN_PROJECT_REVIEW])" />
 
       <div class="row row justify-content-between">
         <div class="col-lg-auto col-12">
@@ -201,7 +243,9 @@
               <button
                 type="button"
                 class="btn btn-secondary"
-                @click="isReadOnly ? null : showModal('add', 'stage', travel.stages.length === 0 ? { departure: travel.startDate } : undefined)"
+                @click="
+                  isReadOnly ? null : showModal('add', 'stage', travel.stages.length === 0 ? { departure: travel.startDate } : undefined)
+                "
                 :disabled="isReadOnly">
                 <i class="bi bi-plus-lg"></i>
                 <span class="ms-1 d-none d-md-inline">{{ t('labels.addX', { X: t('labels.stage') }) }}</span>
@@ -284,7 +328,11 @@
                     </p>
                   </small>
                 </div>
-                <div v-if="travel.state < State.BOOKABLE" class="mb-3">
+                <ProjectReviewActions
+                  v-if="endpointPrefix === 'projectReview/' && travel.state === State.IN_PROJECT_REVIEW"
+                  :report-id="travel._id"
+                  report-type="travel" />
+                <div v-else-if="travel.state < State.BOOKABLE" class="mb-3">
                   <label for="comment" class="form-label">{{ t('labels.comment') }}</label>
                   <CTextArea
                     id="comment"
@@ -327,7 +375,9 @@
                       <button
                         type="button"
                         class="btn btn-secondary"
-                        @click="viewOnly || (travel.editor._id !== travel.owner._id && endpointPrefix !== 'examine/') ? null : backToApproved()"
+                        @click="
+                          viewOnly || (travel.editor._id !== travel.owner._id && endpointPrefix !== 'examine/') ? null : backToApproved()
+                        "
                         :disabled="viewOnly || (travel.editor._id !== travel.owner._id && endpointPrefix !== 'examine/')">
                         <i class="bi bi-arrow-counterclockwise"></i>
                         <span class="ms-1">{{ t(endpointPrefix === 'examine/' ? 'labels.backToApplicant' : 'labels.editAgain') }}</span>
@@ -380,8 +430,7 @@ import {
   TravelSimple,
   TravelStageImportRequest,
   TravelState,
-  User,
-  UserSimple
+  User
 } from 'abrechnung-common/types.js'
 import { placeToSimpleString, refNumberToString } from 'abrechnung-common/utils/scripts.js'
 import type { PropType } from 'vue'
@@ -400,7 +449,8 @@ import CTextArea from '@/components/elements/TextArea.vue'
 import TooltipElement from '@/components/elements/TooltipElement.vue'
 import ValidationIssuesAlert from '@/components/elements/ValidationIssuesAlert.vue'
 import type { ValidationIssueActionPayload } from '@/components/elements/validationIssueTypes'
-import { getHasUnusedAdvances } from '@/components/scripts.js'
+import ProjectReviewActions from '@/components/ProjectReviewActions.vue'
+import { getExaminerMails, getHasUnusedAdvances } from '@/components/scripts.js'
 import LumpSumEditor from '@/components/travel/elements/LumpSumEditor.vue'
 import TravelTable from '@/components/travel/elements/TravelTable.vue'
 import ExpenseForm from '@/components/travel/forms/ExpenseForm.vue'
@@ -787,20 +837,10 @@ function goToSettings(travel: Travel<string>) {
   showModal('edit', 'travel', travel)
 }
 
-async function getExaminerMails(): Promise<string[]> {
-  const result = (await API.getter<UserSimple[]>('travel/examiner')).ok
-  if (result) {
-    return result.data.map((x) => x.email)
-  }
-  return []
-}
-
 try {
   await getTravel()
 } catch {
   router.push({ path: props.parentPages[props.parentPages.length - 1].link })
 }
-const examinerMails = await getExaminerMails()
+const examinerMails = await getExaminerMails('travel', props.endpointPrefix)
 </script>
-
-<style></style>

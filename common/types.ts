@@ -369,6 +369,8 @@ export interface ProjectSimpleWithName<idType extends _id = _id> extends Project
 }
 
 export interface Project<idType extends _id = _id> extends ProjectSimpleWithName<idType> {
+  parentProject?: idType | null
+  projectReviewer?: idType | null
   balance: BaseCurrencyMoneyNotNull
   budget?: BaseCurrencyMoney
 }
@@ -593,6 +595,13 @@ export interface ReportSimple<idType extends _id = _id, S extends AnyState = Any
   _id: idType
 }
 
+export interface ProjectReviewSummary<idType extends _id = _id>
+  extends Pick<ReportSimple<idType>, '_id' | 'name' | 'reference' | 'project' | 'owner'> {
+  amount: number
+  currency: string
+  submittedOn?: Date | string
+}
+
 export interface Report<idType extends _id = _id, S extends AnyState = AnyState> extends ReportSimple<idType, S> {
   bookings: Booking<idType>[]
   history: idType[]
@@ -704,12 +713,21 @@ export interface ReportUsage<idType extends _id = _id> {
   updatedAt: Date | string
 }
 
-export const State = { REJECTED: -10, APPLIED_FOR: 0, EDITABLE_BY_OWNER: 10, IN_REVIEW: 20, BOOKABLE: 30, BOOKED: 40 } as const
+export const State = {
+  REJECTED: -10,
+  APPLIED_FOR: 0,
+  EDITABLE_BY_OWNER: 10,
+  IN_PROJECT_REVIEW: 15,
+  IN_REVIEW: 20,
+  BOOKABLE: 30,
+  BOOKED: 40
+} as const
 
 export enum TravelState {
   REJECTED = -10, //State.REJECTED
   APPLIED_FOR = 0, //State.APPLIED_FOR
   APPROVED = 10, //State.EDITABLE_BY_OWNER
+  IN_PROJECT_REVIEW = 15,
   IN_REVIEW = 20, //State.IN_REVIEW
   REVIEW_COMPLETED = 30, //State.BOOKABLE
   BOOKED = 40 //State.BOOKED
@@ -728,6 +746,7 @@ export const advanceStates = Object.values(AdvanceState).filter((v) => typeof v 
 
 export enum ExpenseReportState {
   IN_WORK = 10, //State.EDITABLE_BY_OWNER
+  IN_PROJECT_REVIEW = 15,
   IN_REVIEW = 20, //State.IN_REVIEW
   REVIEW_COMPLETED = 30, //State.BOOKABLE
   BOOKED = 40 //State.BOOKED
@@ -737,6 +756,7 @@ export const expenseReportStates = Object.values(ExpenseReportState).filter((v) 
 
 export enum HealthCareCostState {
   IN_WORK = 10, //State.EDITABLE_BY_OWNER
+  IN_PROJECT_REVIEW = 15,
   IN_REVIEW = 20, //State.IN_REVIEW
   REVIEW_COMPLETED = 30, //State.BOOKABLE
   BOOKED = 40 //State.BOOKED
@@ -823,7 +843,9 @@ export type ReportModelNameWithoutAdvance = (typeof reportModelNamesWithoutAdvan
 export const reportModelNames = [...reportModelNamesWithoutAdvance, 'Advance'] as const
 export type ReportModelName = (typeof reportModelNames)[number]
 
-export const reportTypes = ['travel', 'expenseReport', 'healthCareCost', 'advance'] as const
+export const reportTypesWithoutAdvance = ['travel', 'expenseReport', 'healthCareCost'] as const
+export type ReportTypeWithoutAdvance = (typeof reportTypesWithoutAdvance)[number]
+export const reportTypes = [...reportTypesWithoutAdvance, 'advance'] as const
 export type ReportType = (typeof reportTypes)[number]
 
 export const nameDisplayFormats = ['givenNameFirst', 'familyNameFirst'] as const
@@ -848,17 +870,15 @@ export function getReportTypeFromModelName(modelName: ReportModelName): ReportTy
   }
 }
 
-export function getReportModelNameFromType(reportType: ReportType): ReportModelName {
-  switch (reportType) {
-    case 'travel':
-      return 'Travel'
-    case 'expenseReport':
-      return 'ExpenseReport'
-    case 'healthCareCost':
-      return 'HealthCareCost'
-    case 'advance':
-      return 'Advance'
-  }
+const reportModelsByType = {
+  travel: 'Travel',
+  expenseReport: 'ExpenseReport',
+  healthCareCost: 'HealthCareCost',
+  advance: 'Advance'
+} as const satisfies Record<ReportType, ReportModelName>
+
+export function getReportModelNameFromType<T extends ReportType>(reportType: T) {
+  return reportModelsByType[reportType]
 }
 
 export function getStateEnumFromModelName(modelName: ReportModelName): AnyStateEnum {
@@ -928,7 +948,7 @@ export const actionAccesses = [
   'book/healthCareCost'
 ] as const satisfies readonly Access[]
 export type ActionAccess = (typeof actionAccesses)[number]
-export type ActionCounts = Record<ActionAccess, number>
+export type ActionCounts = Record<ActionAccess | 'projectReview', number>
 
 export const meals = ['breakfast', 'lunch', 'dinner'] as const
 export type Meal = (typeof meals)[number]

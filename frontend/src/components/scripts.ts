@@ -1,4 +1,5 @@
-import { AdvanceBase, Currency, idDocumentToId, Report } from 'abrechnung-common/types.js'
+import { AdvanceBase, Currency, idDocumentToId, Report, ReportTypeWithoutAdvance, UserSimple } from 'abrechnung-common/types.js'
+import API from '@/api.js'
 import { getAdvances } from '@/components/advance/scripts.js'
 
 interface ReportWithAdvance extends Report<string> {
@@ -14,4 +15,10 @@ export async function getHasUnusedAdvances(expenseReport: ReportWithAdvance, end
       (!expenseReport.currency || idDocumentToId(advance.budget.currency) === idDocumentToId(expenseReport.currency))
   )
   return advancesForProject.some((pa) => !expenseReport.advances.some((ea) => idDocumentToId(ea) === idDocumentToId(pa)))
+}
+
+export async function getExaminerMails(type: ReportTypeWithoutAdvance, endpointPrefix: string) {
+  if (endpointPrefix === 'projectReview/') return []
+  const result = await API.getter<UserSimple[]>(`${type}/examiner`)
+  return result.ok?.data.map((user) => user.email) ?? []
 }
