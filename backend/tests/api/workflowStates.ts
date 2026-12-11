@@ -2,6 +2,9 @@ import { type Project, reportTypesWithoutAdvance as reportTypes, User } from 'ab
 import test, { type ExecutionContext } from 'ava'
 import mongoose, { Types } from 'mongoose'
 import { objectToFormFields } from '../../helper.js'
+import { Integration } from '../../integrations/integration.js'
+import { integrations } from '../../integrations/registry.js'
+import { recoverProjectReviews } from '../../projectReview.js'
 import createAgent, { loginUser, shutdown } from '../_agent.js'
 import { queueFixture } from '../_queue.js'
 
@@ -10,7 +13,7 @@ const reader = await createAgent()
 await loginUser(reader, 'admin')
 
 // Business examples, deliberately independent of controller predicates.
-const states = { draft: 10, review: 20, ready: 30, booked: 40 } as const
+const states = { draft: 10, projectReview: 15, review: 20, ready: 30, booked: 40 } as const
 const actions = [
   { name: 'submit', role: 'owner', from: 'draft', to: 'review' },
   { name: 'return', role: 'examiner', from: 'review', to: 'draft' },
@@ -34,7 +37,13 @@ async function fixture(
   mainProject?: Project<string>
 ) {
   await loginUser(agent, 'user')
-  const project = mainProject ?? (await agent.get('/project').expect(200)).body.data[0]
+  const defaultProject = (await agent.get('/project').expect(200)).body.data[0]
+  const project =
+    target === 'projectReview'
+      ? await reviewProject(defaultProject.organisation._id ?? defaultProject.organisation, {
+          projectReviewer: (await agent.get('/user').expect(200)).body.data._id
+        })
+      : (mainProject ?? defaultProject)
   const categories = (await agent.get('/category').expect(200)).body.data
   const category = categories.find(
     (value: { for: string }) => value.for === (type === 'travel' ? 'Travel' : 'ExpenseReport') || value.for === 'both'
@@ -212,9 +221,12 @@ for (const type of reportTypes) {
     const endpoint = `/projectReview/${type}`
     await agent.get(endpoint).query({ _id: id }).expect(403)
     await agent.get('/projectReview/documentFile').query({ _id: receipt }).expect(403)
+    const before = financialState(pending)
     await agent.post(`${endpoint}/approve`).send({ _id: id }).expect(403)
+    t.deepEqual(financialState(await details(type, id)), before)
     await loginUser(agent, type)
     await agent.post(`/examine/${type}/reviewCompleted`).send({ _id: id }).expect(403)
+    t.deepEqual(financialState(await details(type, id)), before)
     const listed = (await agent.get(endpoint).expect(200)).body.data.find((row: { _id: string }) => row._id === id)
     t.like(listed, { amount: pending.addUp[0].total.amount, currency: 'EUR', submittedOn: pending.log[20].on })
     await agent.get('/projectReview/documentFile').query({ _id: receipt }).expect(200)
@@ -275,6 +287,83 @@ for (const type of reportTypes) {
     await agent.post(`/examine/${type}/reviewCompleted`).send({ _id: id }).expect(200)
   })
 }
+
+test.serial('expenseReport: concurrent submission and draft project edit use the saved main project', async (t) => {
+  await loginUser(agent, 'user')
+  const owner = (await agent.get('/user').expect(200)).body.data._id
+  const organisation = (await reader.get('/admin/organisation').expect(200)).body.data[0]._id
+  const original = await reviewProject(organisation, { projectReviewer: owner })
+  const replacement = await reviewProject(organisation)
+  const { id } = await fixture(t, 'expenseReport', 'draft', original)
+  const [, edit] = await Promise.all([
+    agent.post('/expenseReport/underExamination').send({ _id: id }).expect(200),
+    agent.post('/expenseReport/inWork').send({ _id: id, project: replacement._id })
+  ])
+  const report = await details('expenseReport', id)
+  t.is(report.project._id, edit.status === 200 ? replacement._id : original._id)
+  t.is(report.state, edit.status === 200 ? 20 : 15)
+  t.true([200, 403].includes(edit.status))
+})
+
+test.serial('project review retries missing reassignment and finance notifications after the settings have been saved', async (t) => {
+  await loginUser(agent, 'expenseReport')
+  const reviewer = (await agent.get('/user').expect(200)).body.data._id
+  const organisation = (await reader.get('/admin/organisation').expect(200)).body.data[0]._id
+  const project = await reviewProject(organisation, { projectReviewer: reviewer })
+  const ids: string[] = []
+  for (let i = 0; i < 3; i++) {
+    const { id } = await fixture(t, 'expenseReport', 'draft', project)
+    await agent.post('/expenseReport/underExamination').send({ _id: id }).expect(200)
+    ids.push(id)
+  }
+  const owner = (await agent.get('/user').expect(200)).body.data._id
+  const queue = queueFixture(t)
+  const outage = new Integration('test.review-outage')
+  const unavailable = new Set(ids.slice(0, 2))
+  const failUnavailable = async ({ report }: { report: { _id: unknown } }) => {
+    if (unavailable.has(String(report._id))) throw new Error('Review notification temporarily unavailable')
+  }
+  integrations.unshift(outage)
+  t.teardown(() => {
+    integrations.splice(integrations.indexOf(outage), 1)
+  })
+  async function notifications(role: string) {
+    return (await queue.getJobs(['waiting']))
+      .filter((job) => job.name === 'notifications.push.send')
+      .map((job) => job.data.payload as { url: string; userIds: string[] })
+      .filter(({ url }) => url.includes(`/${role}/expenseReport/`))
+      .map(({ url, userIds }) => [url.split('/').at(-1), ...userIds])
+      .sort()
+  }
+  outage.events['report.project_reassigned'] = failUnavailable
+  const assignment = { _id: project._id, projectReviewer: owner }
+  await reader.post('/admin/project').send(assignment).expect(200)
+  const queueIds = (await agent.get('/projectReview/expenseReport').expect(200)).body.data.map((row: { _id: string }) => row._id)
+  t.true(ids.every((id) => queueIds.includes(id)))
+  t.deepEqual(await notifications('projectReview'), [[ids[2], owner]])
+  unavailable.delete(ids[0])
+  await reader.post('/admin/project').send(assignment).expect(200)
+  t.deepEqual(await notifications('projectReview'), [ids[0], ids[2]].map((id) => [id, owner]).sort())
+  unavailable.clear()
+  await recoverProjectReviews()
+  t.deepEqual(await notifications('projectReview'), ids.map((id) => [id, owner]).sort())
+
+  unavailable.add(ids[0])
+  outage.events['report.review_requested'] = failUnavailable
+  await reader.post('/admin/project').send({ _id: project._id, projectReviewer: null }).expect(200)
+  for (const id of ids) t.is((await details('expenseReport', id)).state, 20)
+  t.deepEqual(
+    (await notifications('examine')).map(([id]) => id),
+    ids.slice(1).sort()
+  )
+  delete outage.events['report.review_requested']
+  await recoverProjectReviews()
+  await recoverProjectReviews()
+  t.deepEqual(
+    (await notifications('examine')).map(([id]) => id),
+    [...ids].sort()
+  )
+})
 
 test.serial('expenseReport: finance and project review can be performed by the same person after a new submission', async (t) => {
   const org = (await reader.get('/admin/organisation').expect(200)).body.data[0]._id

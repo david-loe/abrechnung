@@ -262,33 +262,23 @@ export class UserAdminController extends Controller {
     if (idDocumentToId(requestBody.userId) === idDocumentToId(requestBody.userIdToOverwrite)) {
       throw new NotAllowedError('Users are the same.')
     }
-    const user = await User.findOne({ _id: idDocumentToId(requestBody.userId) })
-    if (!user) {
-      throw new NotFoundError(`No user for _id: ${idDocumentToId(requestBody.userId)} found.`)
-    }
-    const userIdToOverwrite = new Types.ObjectId(idDocumentToId(requestBody.userIdToOverwrite))
-    const userToOverwrite = await User.findOne({ _id: userIdToOverwrite }).lean()
+    return withProjectHierarchy('exclusive', async () => {
+      const user = await User.findById(idDocumentToId(requestBody.userId))
+      if (!user) throw new NotFoundError(`No user for _id: ${idDocumentToId(requestBody.userId)} found.`)
+      const userIdToOverwrite = new Types.ObjectId(idDocumentToId(requestBody.userIdToOverwrite))
+      const userToOverwrite = await User.findById(userIdToOverwrite).lean()
+      let deleteResult: DeleteResult | null = null
+      if (delOverwritten) {
+        deleteResult = await User.deleteOne({ _id: userIdToOverwrite })
+        if (deleteResult.deletedCount) await removeUserCredentialsAndDelegations(userIdToOverwrite)
+      }
 
-    let deleteResult: DeleteResult | null = null
-    if (delOverwritten) {
-      deleteResult = await User.deleteOne({ _id: userIdToOverwrite })
-      if (deleteResult.deletedCount) await removeUserCredentialsAndDelegations(userIdToOverwrite)
-    }
-
-    const unmergedUser = user.toObject()
-    let mergedUser: IUser | undefined
-    if (userToOverwrite) {
-      mergedUser = await user.merge(userToOverwrite, Boolean(delOverwritten))
-    }
-
-    const replacedReferences = await withProjectHierarchy('exclusive', async () => {
+      const mergedUser = userToOverwrite ? await user.merge(userToOverwrite, Boolean(delOverwritten)) : user.toObject()
       const projects = await Project.distinct('_id', { projectReviewer: userIdToOverwrite })
-      const references = await user.replaceReferences(userIdToOverwrite)
-      for (const project of projects) await reconcileProjectReviews(project, userIdToOverwrite)
-      return references
+      const replacedReferences = await user.replaceReferences(userIdToOverwrite)
+      for (const project of projects) await reconcileProjectReviews(project)
+      return setResponse({ mergedUser, replacedReferences, deleteResult })
     })
-
-    return setResponse({ mergedUser: mergedUser || unmergedUser, replacedReferences, deleteResult })
   }
   @Get('form')
   public async getForm() {

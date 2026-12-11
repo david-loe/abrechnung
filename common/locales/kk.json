@@ -601,6 +601,7 @@
     "projectReviewedOn": "Жоба бойынша тексеру күні",
     "projectReviewer": "Жобаны тексеруші",
     "projectReviewInbox": "Жоба бойынша тексеру",
+    "projectReviewLoadFailed": "Мына түрлердегі есептер жүктелмеді: {types}.",
     "projects": "Жобалар",
     "purpose": "Мақсат",
     "rate": "Мөлшерлеме",

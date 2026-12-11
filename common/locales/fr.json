@@ -601,6 +601,7 @@
     "projectReviewedOn": "Vérification du projet le",
     "projectReviewer": "Responsable de la vérification",
     "projectReviewInbox": "Vérifications de projet",
+    "projectReviewLoadFailed": "Impossible de charger les rapports des types suivants : {types}.",
     "projects": "Projets",
     "purpose": "But",
     "rate": "Taux",

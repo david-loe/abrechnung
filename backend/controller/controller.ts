@@ -1,5 +1,15 @@
+import { locks } from 'node:worker_threads'
 import { Controller as TsoaController } from '@tsoa/runtime'
-import { _id, DocumentFileType, GETResponse, IdDocument, idDocumentToId, Meta, User } from 'abrechnung-common/types.js'
+import {
+  _id,
+  DocumentFileType,
+  GETResponse,
+  IdDocument,
+  idDocumentToId,
+  Meta,
+  reportModelNamesWithoutAdvance,
+  User
+} from 'abrechnung-common/types.js'
 import { Base64 } from 'abrechnung-common/utils/encoding.js'
 import { DeleteResult } from 'mongodb'
 import { HydratedDocument, Model, mongo, QueryFilter, SortOrder, Types } from 'mongoose'
@@ -8,6 +18,10 @@ import Country from '../models/country.js'
 import Currency from '../models/currency.js'
 import { ConflictError, NotAllowedError, NotFoundError, ValidationClientError } from './error.js'
 import { parseGetterFilter } from './getterFilter.js'
+
+export function withReportLock<T>(id: string, action: () => Promise<T>) {
+  return locks.request(`submit-report-${id.toLowerCase()}`, action)
+}
 
 export function setResponse<T>(result: T, message = 'alerts.successSaving') {
   return { message, result }
@@ -213,6 +227,18 @@ export class Controller extends TsoaController {
   }
 
   async setter<ModelType extends { _id?: Types.ObjectId | string }>(model: Model<ModelType>, options: SetterOptions<ModelType>) {
+    const id = options.requestBody._id
+    const existingReviewableReport = id && reportModelNamesWithoutAdvance.some((name) => name === model.modelName)
+    const result: ModelType = existingReviewableReport
+      ? await withReportLock(String(id), () => this.saveObject(model, options))
+      : await this.saveObject(model, options)
+    return setResponse(result)
+  }
+
+  private async saveObject<ModelType extends { _id?: Types.ObjectId | string }>(
+    model: Model<ModelType>,
+    options: SetterOptions<ModelType>
+  ) {
     let result: ModelType
     if (options.requestBody._id) {
       let oldObject = await model.findOne({ _id: options.requestBody._id })
@@ -236,7 +262,7 @@ export class Controller extends TsoaController {
     if (options.cb) {
       options.cb(result)
     }
-    return setResponse(result)
+    return result
   }
 
   async setterForArrayElement<

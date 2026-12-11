@@ -85,9 +85,8 @@ export class ProjectAdminController extends Controller {
   public async post(@Body() requestBody: ProjectBody & ProjectAssignments) {
     return withProjectHierarchy('exclusive', async () => {
       const routingProject = 'parentProject' in requestBody || 'projectReviewer' in requestBody ? requestBody._id : undefined
-      const previous = routingProject ? await resolveProjectReviewer(routingProject) : null
       const saved = await this.setter(Project, { requestBody, allowNew: true })
-      if (routingProject) await reconcileProjectReviews(saved.result._id, previous?.reviewer)
+      if (routingProject) await reconcileProjectReviews(saved.result._id)
       await assignProjectUsers(saved.result._id, requestBody)
       return saved
     })

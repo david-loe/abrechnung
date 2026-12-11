@@ -293,6 +293,8 @@ export function requestBaseSchema<S extends AnyState = AnyState>(
     schema,
     advancesAndAddUp
       ? {
+          notifiedProjectReviewer: { type: Schema.Types.ObjectId, select: false },
+          financeReviewNotificationPending: { type: Boolean, select: false, index: { sparse: true } },
           advances: {
             type: [{ type: Schema.Types.ObjectId, ref: 'Advance' }],
             set: (arr: IdDocument[]) => {

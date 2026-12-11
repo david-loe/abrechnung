@@ -601,6 +601,7 @@
     "projectReviewedOn": "Fachlich geprüft am",
     "projectReviewer": "Projektprüfperson",
     "projectReviewInbox": "Fachlich zu prüfen",
+    "projectReviewLoadFailed": "Folgende Abrechnungsarten konnten nicht geladen werden: {types}.",
     "projects": "Projekte",
     "purpose": "Zweck",
     "rate": "Satz",

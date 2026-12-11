@@ -1,4 +1,3 @@
-import { locks } from 'node:worker_threads'
 import {
   type ExpenseReport,
   type HealthCareCost,
@@ -9,12 +8,13 @@ import {
   type Travel
 } from 'abrechnung-common/types.js'
 import mongoose, { type HydratedDocument, type mongo, type QueryFilter, type Types } from 'mongoose'
-import { setResponse } from './controller/controller.js'
+import { setResponse, withReportLock } from './controller/controller.js'
 import { NotAllowedError, NotFoundError } from './controller/error.js'
 import type { AuthenticatedExpressRequest } from './controller/types.js'
 import { delegationContext } from './delegationScope.js'
 import { checkIfUserIsProjectSupervisor } from './helper.js'
 import { emitIntegrationEvent } from './integrations/dispatcher.js'
+import { logger } from './logger.js'
 import { addHistoryEntry } from './models/helper.js'
 import { inheritingProjects, resolveProjectReviewer, reviewerProjects, withProjectHierarchy } from './projectHierarchy.js'
 
@@ -28,7 +28,7 @@ export function reviewModel(name: ReportModelNameWithoutAdvance) {
 }
 
 function withReportReview<T>(reportId: string, action: () => Promise<T>) {
-  return withProjectHierarchy('shared', () => locks.request(`submit-report-${reportId}`, action))
+  return withProjectHierarchy('shared', () => withReportLock(reportId, action))
 }
 
 export function submitForReview<T extends ReviewReport>(
@@ -58,6 +58,7 @@ export function submitForReview<T extends ReviewReport>(
     await report.save()
     const result = report.toObject<T>()
     await emitIntegrationEvent({ type: 'report.review_requested', report: result })
+    if (source) await report.updateOne({ $set: { notifiedProjectReviewer: source.reviewer } }, { timestamps: false })
     return setResponse(result)
   })
 }
@@ -90,6 +91,8 @@ export async function decideProjectReview(
     await addHistoryEntry(report, name)
     report.set('editor', user)
     report.set('comment', comment)
+    report.set('notifiedProjectReviewer', undefined)
+    report.markModified('notifiedProjectReviewer')
     if (action === 'approve') {
       report.state = State.IN_REVIEW
       report.set(`log.${State.IN_PROJECT_REVIEW}`, { by: user, on: new Date() })
@@ -107,33 +110,54 @@ export async function decideProjectReview(
   })
 }
 
-async function updatePendingReviews(name: ReportModelNameWithoutAdvance, projects: Types.ObjectId[], hasReviewer: boolean) {
+async function updatePendingReviews(name: ReportModelNameWithoutAdvance, projects: Types.ObjectId[], reviewer?: Types.ObjectId) {
   const model = reviewModel(name)
-  const filter: QueryFilter<mongo.Document> = { historic: false, state: State.IN_PROJECT_REVIEW, project: { $in: projects } }
-  for await (const pending of model.find(filter).cursor()) {
-    if (!hasReviewer) {
-      const updated = await model.updateOne({ _id: pending._id, ...filter }, { $set: { state: State.IN_REVIEW } })
-      if (!updated.modifiedCount) continue
-      pending.state = State.IN_REVIEW
+  const scope = { historic: false, project: { $in: projects } }
+  const pending: QueryFilter<mongo.Document> = { ...scope, state: State.IN_PROJECT_REVIEW }
+  if (reviewer) {
+    await notifyPendingReviews(name, { ...pending, notifiedProjectReviewer: { $ne: reviewer } }, reviewer)
+  } else {
+    // Persist the handoff and its outstanding notification in the same write.
+    await model.updateMany(pending, {
+      $set: { state: State.IN_REVIEW, financeReviewNotificationPending: true },
+      $unset: { notifiedProjectReviewer: 1 }
+    })
+  }
+  await notifyPendingReviews(name, { ...scope, financeReviewNotificationPending: true })
+}
+
+async function notifyPendingReviews(name: ReportModelNameWithoutAdvance, filter: QueryFilter<mongo.Document>, reviewer?: Types.ObjectId) {
+  for await (const report of reviewModel(name).find(filter).cursor()) {
+    try {
+      if (reviewer) {
+        await emitIntegrationEvent({ type: 'report.project_reassigned', report: report.toObject() })
+        await report.updateOne({ $set: { notifiedProjectReviewer: reviewer } }, { timestamps: false })
+      } else {
+        await emitIntegrationEvent({ type: 'report.review_requested', report: { ...report.toObject(), state: State.IN_REVIEW } })
+        await report.updateOne({ $unset: { financeReviewNotificationPending: 1 } }, { timestamps: false })
+      }
+    } catch (error) {
+      logger.error(`Failed to queue review notification for ${name} ${report._id}`, error)
     }
-    await emitIntegrationEvent({ type: hasReviewer ? 'report.project_reassigned' : 'report.review_requested', report: pending.toObject() })
   }
 }
 
-export async function reconcileProjectReviews(projectId: Types.ObjectId, previousReviewer?: Types.ObjectId) {
+export async function reconcileProjectReviews(projectId: Types.ObjectId) {
   const source = await resolveProjectReviewer(projectId)
-  if (source?.reviewer.equals(previousReviewer)) return
   const projects = await inheritingProjects([projectId])
-  for (const name of reportModelNamesWithoutAdvance) await updatePendingReviews(name, projects, Boolean(source))
+  for (const name of reportModelNamesWithoutAdvance) await updatePendingReviews(name, projects, source?.reviewer)
 }
 
-// Resume a handoff interrupted after saving the project settings.
-export async function forwardUnassignedReviews() {
+export async function recoverProjectReviews() {
   for (const name of reportModelNamesWithoutAdvance) {
-    const projects = await reviewModel(name).distinct('project', { historic: false, state: State.IN_PROJECT_REVIEW })
+    const projects = await reviewModel(name).distinct('project', {
+      historic: false,
+      $or: [{ state: State.IN_PROJECT_REVIEW }, { financeReviewNotificationPending: true }]
+    })
     for (const project of projects) {
       const id = idDocumentToId(project)
-      if (!(await resolveProjectReviewer(id))) await updatePendingReviews(name, [id], false)
+      const source = await resolveProjectReviewer(id)
+      await updatePendingReviews(name, [id], source?.reviewer)
     }
   }
 }

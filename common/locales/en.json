@@ -601,6 +601,7 @@
     "projectReviewedOn": "Project reviewed on",
     "projectReviewer": "Project reviewer",
     "projectReviewInbox": "Project reviews",
+    "projectReviewLoadFailed": "Could not load reports for: {types}.",
     "projects": "Projects",
     "purpose": "Purpose",
     "rate": "Rate",

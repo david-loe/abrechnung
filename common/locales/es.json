@@ -601,6 +601,7 @@
     "projectReviewedOn": "Fecha de revisión del proyecto",
     "projectReviewer": "Responsable de revisión",
     "projectReviewInbox": "Revisiones de proyecto",
+    "projectReviewLoadFailed": "No se pudieron cargar los informes de estos tipos: {types}.",
     "projects": "Proyectos",
     "purpose": "Propósito",
     "rate": "Tasa",

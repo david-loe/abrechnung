@@ -1,8 +1,12 @@
 <template>
   <main class="container py-3">
     <h2 class="mb-3">{{ t('labels.projectReviewInbox') }}</h2>
+    <div v-if="failedTypes.length" role="alert" class="alert alert-warning">
+      {{ t('labels.projectReviewLoadFailed', { types: failedTypes.map((type) => t(`labels.${type}`)).join(', ') }) }}
+      <button type="button" class="btn btn-link" :disabled="loading" @click="loadReports(failedTypes)">{{ t('labels.retry') }}</button>
+    </div>
     <TableElement
-      v-if="loaded || entries.length"
+      v-if="!failedTypes.length || entries.length"
       db-key="projectReview"
       :items="entries"
       :headers="headers"
@@ -37,8 +41,8 @@
 </template>
 
 <script setup lang="ts">
-import { type ProjectReviewSummary, reportTypesWithoutAdvance } from 'abrechnung-common/types.js'
-import { computed } from 'vue'
+import { type ProjectReviewSummary, type ReportTypeWithoutAdvance, reportTypesWithoutAdvance } from 'abrechnung-common/types.js'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import API from '@/api.js'
 import TableElement from '@/components/elements/TableElement.vue'
@@ -54,25 +58,38 @@ const headers = [
   { text: 'labels.total', value: 'amount', sortable: true },
   { text: 'labels.submittedOn', value: 'submittedOn', sortable: true }
 ]
-const groups = await Promise.all(
-  reportTypesWithoutAdvance.map(async (type) => {
-    const result = await API.getter<ProjectReviewSummary<string>[]>(`projectReview/${type}`)
-    return result.ok?.data.map((report) => ({ report, type }))
-  })
-)
-const loaded = groups.every((group) => group !== undefined)
-const reports = groups.flatMap((group) => group ?? [])
+const groups = ref<Partial<Record<ReportTypeWithoutAdvance, ProjectReviewSummary<string>[]>>>({})
+const failedTypes = computed(() => reportTypesWithoutAdvance.filter((type) => !groups.value[type]))
+const loading = ref(false)
+
+async function loadReports(types: readonly ReportTypeWithoutAdvance[]) {
+  loading.value = true
+  try {
+    await Promise.all(
+      types.map(async (type) => {
+        const result = await API.getter<ProjectReviewSummary<string>[]>(`projectReview/${type}`, {}, {}, { showAlert: false })
+        if (result.ok) groups.value[type] = result.ok.data
+      })
+    )
+  } finally {
+    loading.value = false
+  }
+}
+
+await loadReports(reportTypesWithoutAdvance)
 const entries = computed(() =>
-  reports.map(({ type, report }) => ({
-    name: report.name,
-    path: `/projectReview/${type}/${report._id}`,
-    type: t(`labels.${type}`),
-    icons: appData.displaySettings.reportTypeIcons[type],
-    submittedOn: report.submittedOn,
-    amount: report.amount,
-    currency: report.currency,
-    project: report.project.identifier,
-    owner: appData.formatter.name(report.owner.name)
-  }))
+  reportTypesWithoutAdvance.flatMap((type) =>
+    (groups.value[type] ?? []).map((report) => ({
+      name: report.name,
+      path: `/projectReview/${type}/${report._id}`,
+      type: t(`labels.${type}`),
+      icons: appData.displaySettings.reportTypeIcons[type],
+      submittedOn: report.submittedOn,
+      amount: report.amount,
+      currency: report.currency,
+      project: report.project.identifier,
+      owner: appData.formatter.name(report.owner.name)
+    }))
+  )
 )
 </script>

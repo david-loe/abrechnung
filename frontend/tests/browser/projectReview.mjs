@@ -29,8 +29,29 @@ export async function testProjectReview(browser, origin) {
     send(route, new URL(route.request().url()).searchParams.has('_id') ? report : pending ? [summary] : [])
   try {
     const page = await context.newPage()
+    state.handlers['GET projectReview/travel'] = (route) => route.fulfill({ status: 503 })
     await page.goto(`${origin}/projectReview`)
-    await page.getByRole('table').getByRole('link', { name: report.name }).waitFor()
+    const link = page.getByRole('table').getByRole('link', { name: report.name })
+    await link.waitFor()
+    const warning = page.getByRole('alert').filter({ hasText: 'Could not load reports for: Travel' })
+    await warning.waitFor()
+    const retry = warning.getByRole('button', { name: 'Run again' })
+    const requestsBeforeRetry = state.requests.length
+    await Promise.all([
+      page.waitForResponse((response) => response.url().includes('/projectReview/travel') && response.status() === 503),
+      retry.click()
+    ])
+    assert.ok(await link.isVisible())
+    state.handlers['GET projectReview/travel'] = (route) => send(route, [])
+    await retry.click()
+    await warning.waitFor({ state: 'hidden' })
+    assert.deepEqual(
+      state.requests
+        .slice(requestsBeforeRetry)
+        .filter(({ path }) => path.startsWith('projectReview/'))
+        .map(({ path }) => path),
+      ['projectReview/travel', 'projectReview/travel']
+    )
     for (const action of ['return', 'approve']) {
       pending = true
       state.handlers[`POST projectReview/expenseReport/${action}`] = async (route) => {

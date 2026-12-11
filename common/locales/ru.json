@@ -601,6 +601,7 @@
     "projectReviewedOn": "Дата проверки по проекту",
     "projectReviewer": "Проверяющий проекта",
     "projectReviewInbox": "Проверка по проекту",
+    "projectReviewLoadFailed": "Не удалось загрузить отчёты следующих типов: {types}.",
     "projects": "Проекты",
     "purpose": "Цель",
     "rate": "Ставка",
