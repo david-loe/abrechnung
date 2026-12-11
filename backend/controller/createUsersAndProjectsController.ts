@@ -1,4 +1,4 @@
-import { Body, Get, Post, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
+import { Body, Get, Post, QueryParam, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
 import {
   accesses,
   BankAccount,
@@ -9,12 +9,13 @@ import {
   Name,
   tokenAdminUser
 } from 'abrechnung-common/types.js'
-import { Types } from 'mongoose'
 import { BACKEND_CACHE } from '../db.js'
 import Project, { projectSchema, projectUsersSchema } from '../models/project.js'
 import User, { userSchema } from '../models/user.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
+import { resolveProjectReviewer, withProjectHierarchy } from '../projectHierarchy.js'
 import { Controller, GetterQuery, setResponse } from './controller.js'
+import { assignProjectUsers } from './projectController.js'
 import { sendNewMagicloginMail } from './userController.js'
 
 interface CreateUserSettings {
@@ -41,6 +42,8 @@ interface CreateUserBody {
 }
 
 interface CreateProjectBody {
+  parentProject?: string | null
+  projectReviewer?: string | null
   identifier: string
   organisation: string
   name?: string | null
@@ -176,22 +179,13 @@ export class CreateUserController extends Controller {
 function createProjectDocument(requestBody: CreateProjectBody) {
   return {
     identifier: requestBody.identifier,
+    parentProject: requestBody.parentProject,
+    projectReviewer: requestBody.projectReviewer,
     organisation: requestBody.organisation,
     ...(requestBody.name == null ? {} : { name: requestBody.name }),
     budget: requestBody.budget,
     balance: requestBody.balance
   }
-}
-
-async function assignProjectUsers(projectId: Types.ObjectId, requestBody: CreateProjectBody) {
-  await Promise.all([
-    ...(requestBody.assignees ?? []).map(async (userId) => {
-      await (await User.findOne({ _id: userId }))?.addProjects({ assigned: [projectId] })
-    }),
-    ...(requestBody.supervisors ?? []).map(async (userId) => {
-      await (await User.findOne({ _id: userId }))?.addProjects({ supervised: [projectId] })
-    })
-  ])
 }
 
 @Tags('Create Users and Projects')
@@ -206,18 +200,22 @@ export class CreateProjectController extends Controller {
 
   @Post()
   public async post(@Body() requestBody: CreateProjectBody) {
-    const project = await new Project(createProjectDocument(requestBody)).save()
+    const project = await withProjectHierarchy('shared', () => new Project(createProjectDocument(requestBody)).save())
     await assignProjectUsers(project._id, requestBody)
     return setResponse(project.toObject())
   }
 
   @Post('bulk')
   public async postMany(@Body() requestBody: CreateProjectBody[]) {
-    const projects = await Project.insertMany(requestBody.map(createProjectDocument))
+    const projects = await withProjectHierarchy('shared', () => Project.insertMany(requestBody.map(createProjectDocument)))
     await Promise.all(projects.map((project, index) => assignProjectUsers(project._id, requestBody[index])))
     return setResponse(projects.map((project) => project.toObject()))
   }
 
+  @Get('reviewSource')
+  public async getReviewSource(@QueryParam() _id: string) {
+    return { data: await resolveProjectReviewer(_id) }
+  }
   @Get('form')
   public async getForm() {
     return { data: mongooseSchemaToVueformSchema(Object.assign(projectSchema().obj, projectUsersSchema.obj), locales, {}, false) }

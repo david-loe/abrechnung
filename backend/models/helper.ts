@@ -14,6 +14,7 @@ import {
   Project,
   ReportModelName,
   ReportModelNameWithoutAdvance,
+  State,
   textColors,
   UserSimple
 } from 'abrechnung-common/types.js'
@@ -218,7 +219,7 @@ export function logObject<T extends AnyState>(states: readonly T[]) {
 }
 
 export function setLog(doc: HydratedDocument<{ state: AnyState; log: Log<Types.ObjectId>; editor: UserSimple<Types.ObjectId> }>) {
-  if (doc.isModified('state') && !doc.log[doc.state]) {
+  if (doc.isModified('state') && doc.state !== State.IN_PROJECT_REVIEW && !doc.log[doc.state]) {
     doc.log[doc.state] = { on: new Date(), by: delegationContext.getStore()?.actor ?? doc.editor }
   }
 }

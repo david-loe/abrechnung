@@ -38,6 +38,7 @@ import ApprovedTravel from '../models/approvedTravel.js'
 import Country from '../models/country.js'
 import Travel, { TravelDoc } from '../models/travel.js'
 import User from '../models/user.js'
+import { submitForReview } from '../projectReview.js'
 import { createBookingExportPackage, getBookingExportPreview } from './bookingExport.js'
 import { assertAdvanceOwnership, Controller, checkOwner, GetterQuery, SetterBody, setResponse } from './controller.js'
 import { AuthorizationError, ConflictError, NotAllowedError, NotFoundError, ValidationClientError } from './error.js'
@@ -380,21 +381,7 @@ export class TravelController extends Controller {
     @Body() requestBody: { _id: string; comment?: string },
     @Request() request: AuthenticatedExpressRequest
   ) {
-    const extendedBody = Object.assign(requestBody, { state: TravelState.IN_REVIEW, editor: request.user._id })
-
-    return await this.setter(Travel, {
-      requestBody: extendedBody,
-      cb: async (t: ITravel<Types.ObjectId>) => emitIntegrationEvent({ type: 'report.review_requested', report: t }),
-      allowNew: false,
-      async checkOldObject(oldObject: TravelDoc) {
-        if (!oldObject.historic && oldObject.owner._id.equals(request.user._id) && oldObject.state === TravelState.APPROVED) {
-          await assertTravelCanEnterReview(oldObject, request.user.settings.language)
-          await oldObject.saveToHistory()
-          return true
-        }
-        return false
-      }
-    })
+    return submitForReview<ITravel<Types.ObjectId, mongo.Binary>>(requestBody, request, 'owner', Travel, assertTravelCanEnterReview)
   }
 
   @Get('report')
@@ -431,7 +418,7 @@ export class TravelController extends Controller {
 export class TravelApproveController extends Controller {
   @Get()
   public async getToApprove(@QueryParams() query: GetterQuery<ITravel>, @Request() request: AuthenticatedExpressRequest) {
-    const filter: QueryFilter<ITravel> = { $and: [{ historic: false, state: { $gte: State.APPLIED_FOR, $lt: State.IN_REVIEW } }] }
+    const filter: QueryFilter<ITravel> = { $and: [{ historic: false, state: { $gte: State.APPLIED_FOR, $lt: State.IN_PROJECT_REVIEW } }] }
     if (request.user.projects.supervised.length > 0) {
       // biome-ignore lint/suspicious/noExplicitAny: Populated path has to be queried with ObjectId
       filter.$and?.push({ project: { $in: request.user.projects.supervised as any } })
@@ -825,25 +812,7 @@ export class TravelExamineController extends Controller {
     @Body() requestBody: { _id: string; comment?: string },
     @Request() request: AuthenticatedExpressRequest
   ) {
-    const extendedBody = Object.assign(requestBody, { state: TravelState.IN_REVIEW, editor: request.user._id })
-
-    return await this.setter(Travel, {
-      requestBody: extendedBody,
-      cb: async (t: ITravel<Types.ObjectId>) => emitIntegrationEvent({ type: 'report.review_requested', report: t }),
-      allowNew: false,
-      async checkOldObject(oldObject: TravelDoc) {
-        if (
-          !oldObject.historic &&
-          oldObject.state === TravelState.APPROVED &&
-          checkIfUserIsProjectSupervisor(request.user, oldObject.project._id)
-        ) {
-          await assertTravelCanEnterReview(oldObject, request.user.settings.language)
-          await oldObject.saveToHistory()
-          return true
-        }
-        return false
-      }
-    })
+    return submitForReview<ITravel<Types.ObjectId, mongo.Binary>>(requestBody, request, 'examiner', Travel, assertTravelCanEnterReview)
   }
 
   @Get('report')

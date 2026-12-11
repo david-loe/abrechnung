@@ -34,6 +34,7 @@ import { emitIntegrationEvent } from '../integrations/dispatcher.js'
 import Currency from '../models/currency.js'
 import ExpenseReport, { ExpenseReportDoc } from '../models/expenseReport.js'
 import User from '../models/user.js'
+import { submitForReview } from '../projectReview.js'
 import { createBookingExportPackage, getBookingExportPreview } from './bookingExport.js'
 import { assertAdvanceOwnership, Controller, checkOwner, GetterQuery, SetterBody, setResponse } from './controller.js'
 import { AuthorizationError, NotAllowedError, NotFoundError, ValidationClientError } from './error.js'
@@ -254,21 +255,13 @@ export class ExpenseReportController extends Controller {
     @Body() requestBody: { _id: string; comment?: string },
     @Request() request: AuthenticatedExpressRequest
   ) {
-    const extendedBody = Object.assign(requestBody, { state: ExpenseReportState.IN_REVIEW, editor: request.user._id })
-
-    return await this.setter(ExpenseReport, {
-      requestBody: extendedBody,
-      cb: async (e: IExpenseReport<Types.ObjectId>) => emitIntegrationEvent({ type: 'report.review_requested', report: e }),
-      allowNew: false,
-      async checkOldObject(oldObject: ExpenseReportDoc) {
-        if (!oldObject.historic && oldObject.owner._id.equals(request.user._id) && oldObject.state === ExpenseReportState.IN_WORK) {
-          await assertExpenseReportCanEnterReview(oldObject, request.user.settings.language)
-          await oldObject.saveToHistory()
-          return true
-        }
-        return false
-      }
-    })
+    return submitForReview<IExpenseReport<Types.ObjectId, mongo.Binary>>(
+      requestBody,
+      request,
+      'owner',
+      ExpenseReport,
+      assertExpenseReportCanEnterReview
+    )
   }
 
   @Get('report')
@@ -539,25 +532,13 @@ export class ExpenseReportExamineController extends Controller {
     @Body() requestBody: { _id: string; comment?: string },
     @Request() request: AuthenticatedExpressRequest
   ) {
-    const extendedBody = Object.assign(requestBody, { state: ExpenseReportState.IN_REVIEW, editor: request.user._id })
-
-    return await this.setter(ExpenseReport, {
-      requestBody: extendedBody,
-      cb: async (e: IExpenseReport<Types.ObjectId>) => emitIntegrationEvent({ type: 'report.review_requested', report: e }),
-      allowNew: false,
-      async checkOldObject(oldObject: ExpenseReportDoc) {
-        if (
-          !oldObject.historic &&
-          oldObject.state === ExpenseReportState.IN_WORK &&
-          checkIfUserIsProjectSupervisor(request.user, oldObject.project._id)
-        ) {
-          await assertExpenseReportCanEnterReview(oldObject, request.user.settings.language)
-          await oldObject.saveToHistory()
-          return true
-        }
-        return false
-      }
-    })
+    return submitForReview<IExpenseReport<Types.ObjectId, mongo.Binary>>(
+      requestBody,
+      request,
+      'examiner',
+      ExpenseReport,
+      assertExpenseReportCanEnterReview
+    )
   }
 
   @Get('report')

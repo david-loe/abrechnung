@@ -1,4 +1,4 @@
-import { type ActionCounts, actionAccesses } from 'abrechnung-common/types.js'
+import { type ActionCounts } from 'abrechnung-common/types.js'
 import { computed, readonly, ref } from 'vue'
 import API from '@/api.js'
 import { eventBus } from '@/eventBus.js'
@@ -10,7 +10,7 @@ interface ApiMutationSucceededDetail {
 }
 
 const counts = ref<ActionCounts | null>(null)
-const total = computed(() => actionAccesses.reduce((sum, access) => sum + (counts.value?.[access] ?? 0), 0))
+const total = computed(() => Object.values(counts.value ?? {}).reduce((sum, count) => sum + count, 0))
 let inFlight: Promise<void> | undefined
 let inFlightGeneration: number | undefined
 let refreshQueued = false
@@ -18,6 +18,8 @@ let started = false
 let generation = 0
 
 const stateChangingPostEndpoints = [
+  /^projectReview\/(travel|expenseReport|healthCareCost)\/(approve|return)$/,
+  /^admin\/project$/,
   /^advance\/(appliedFor|received)$/,
   /^travel\/(appliedFor|approved|underExamination)$/,
   /^(expenseReport|healthCareCost)\/(inWork|underExamination)$/,

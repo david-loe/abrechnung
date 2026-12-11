@@ -136,12 +136,12 @@ export async function browserFixture(browser) {
       printerSettings: {},
       displaySettings: {
         auth: { passkey: false, ldapauth: true, microsoft: false, oidc: false, magiclogin: false },
-        stateColors: Object.fromEntries([0, 10, 20, 30, 40].map((state) => [state, { color: '#336699', text: 'white' }])),
+        stateColors: Object.fromEntries([0, 10, 15, 20, 30, 40].map((state) => [state, { color: '#336699', text: 'white' }])),
         helpButton: { enabled: false, customOptions: [] },
         nameDisplayFormat: 'givenNameFirst',
         locale: { default: 'en', fallback: 'en', overwrite: {} },
         accessIcons: {},
-        reportTypeIcons: {}
+        reportTypeIcons: { expenseReport: ['coin'], travel: ['airplane'], healthCareCost: ['hospital'], advance: ['briefcase'] }
       }
     }
     const data = responses[path]

@@ -1,5 +1,6 @@
 import test from 'ava'
 import displaySettings from '../data/displaySettings.js'
+import de from '../locales/de.json' with { type: 'json' }
 import { Advance, AdvanceState, baseCurrency, Category, ExpenseReport, ExpenseReportState } from '../types.js'
 import Formatter from '../utils/formatter.js'
 import { readPdf } from './_pdf.js'
@@ -102,7 +103,7 @@ test('ReportPrinter renders a foreign-currency advance with an offset', async (t
   t.regex(pages[0].content, /60[,.]00/)
 })
 
-function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.fontName) {
+function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.fontName, translate = (key: string) => key) {
   const category = {
     _id: 'category',
     name: 'Office supplies',
@@ -134,13 +135,32 @@ function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.f
     { ...printerSettings, fontName, _id: 'printerSettings' },
     { distanceRefunds: { car: 0, halfCar: 0, motorcycle: 0 }, vehicleRegistrationWhenUsingOwnCar: 'none' },
     new Formatter('de', 'givenNameFirst'),
-    (key) => key,
+    translate,
     async () => null,
     async () => null,
     displaySettings.reportTypeIcons
   )
   return { category, report, printer }
 }
+
+test('PDF prints the project review date and reviewer on separate rows only after a project decision', async (t) => {
+  const labels = new Map(Object.entries(de.labels).map(([key, text]) => [`labels.${key}`, text]))
+  const { report, printer } = expenseReportFixture(printerSettings.fontName, (key) => labels.get(key) ?? key)
+  report.log[20] = { by: user, on: '2026-04-03T12:00:00Z' }
+  const [direct] = await readPdf(await printer.print(report, 'de', { reviewDates: true }))
+  t.notRegex(direct.content, /Fachlich geprüft/)
+  report.log[15] = { by: { ...user, name: { givenName: 'Anna', familyName: 'Beispiel' } }, on: '2026-04-07T12:00:00Z' }
+  const [reviewed] = await readPdf(await printer.print(report, 'de', { reviewDates: true }))
+  const dateLabel = reviewed.text.find(({ str }) => str === 'Fachlich geprüft am')
+  const nameLabel = reviewed.text.find(({ str }) => str === 'Fachlich geprüft von')
+  const date = reviewed.text.find(({ str }) => /^0?7\.0?4\.2026$/.test(str))
+  const name = reviewed.text.find(({ str }) => str === 'Anna Beispiel')
+  if (!dateLabel || !nameLabel || !date || !name) throw new Error('Missing project review label, date or name in PDF')
+  t.is(date.transform[5], dateLabel.transform[5])
+  t.is(name.transform[5], nameLabel.transform[5])
+  t.true(date.transform[5] > name.transform[5])
+  for (const page of [direct, reviewed]) t.regex(page.content, /0?3\.0?4\.2026/)
+})
 
 test('given hidden metadata, the saved report still contains its category and omits an absent category', async (t) => {
   const { category, report, printer } = expenseReportFixture()

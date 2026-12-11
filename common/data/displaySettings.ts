@@ -38,6 +38,7 @@ export default {
     '-10': { color: '#E8998D', text: 'black' },
     '0': { color: '#cae5ff', text: 'black' },
     '10': { color: '#89BBFE', text: 'black' },
+    '15': { color: '#b8a8dc', text: 'black' },
     '20': { color: '#6f8ab7', text: 'white' },
     '30': { color: '#615d6c', text: 'white' },
     '40': { color: '#5E8C61', text: 'white' }

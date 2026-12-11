@@ -124,10 +124,11 @@ export async function showFile(
 
 export function getRouteForReport(
   user: User,
-  report: { state: AnyState; owner: IdDocument; _id: string },
+  report: { state: AnyState; owner: IdDocument; _id: string; projectReview?: boolean },
   reportModelName: ReportModelName
 ) {
   const reportType = getReportTypeFromModelName(reportModelName)
+  if (report.projectReview && report.state === State.IN_PROJECT_REVIEW) return `/projectReview/${reportType}/${report._id}`
   if (user._id === idDocumentToId(report.owner)) {
     return `/${reportType}/${report._id}`
   }
@@ -178,7 +179,7 @@ export async function getRouteForReportReference(user: User, reference: string) 
   if (!refStringRegexLax.test(reference)) return undefined
 
   const params = refStringToNumber(reference)
-  const result = await API.getter<{ state: AnyState; owner: IdDocument; _id: string }>('search/ref', params)
+  const result = await API.getter<{ state: AnyState; owner: IdDocument; _id: string; projectReview?: boolean }>('search/ref', params)
   if (!result.ok) return undefined
 
   return getRouteForReport(user, result.ok.data, params.type)

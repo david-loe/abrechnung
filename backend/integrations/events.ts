@@ -7,6 +7,7 @@ type ReviewableReportTarget = ReportEventTarget
 export type IntegrationEvent =
   | { type: 'report.draft_saved'; report: ReportEventTarget }
   | { type: 'report.submitted'; report: ReportEventTarget }
+  | { type: 'report.project_reassigned'; report: Travel | ExpenseReport | HealthCareCost }
   | { type: 'report.review_requested'; report: ReportEventTarget }
   | { type: 'report.rejected'; report: ReportEventTarget }
   | { type: 'report.approval_withdrawn'; report: ReportEventTarget }

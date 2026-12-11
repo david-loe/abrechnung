@@ -14,6 +14,7 @@ import {
   UserSimple
 } from 'abrechnung-common/types.js'
 import mongoose, { model, QueryFilter, Types } from 'mongoose'
+import { reviewerProjects } from '../projectHierarchy.js'
 import { PaginationQuery } from './controller.js'
 import { NotFoundError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
@@ -40,21 +41,25 @@ export class SearchController {
 
   @Get('ref')
   public async getByRef(@QueryParam() ref: number, @QueryParam() type: ReportModelName, @Request() request: AuthenticatedExpressRequest) {
-    const filter = getPermissionFilter(request.user)[type]
-    const report = await model<{ state: AnyState; name: string; owner: UserSimple }>(type)
+    const projects = type === 'Advance' ? [] : await reviewerProjects(request.user._id)
+    const filter = getPermissionFilter(request.user, projects)[type]
+    const report = await model<{ state: AnyState; name: string; owner: UserSimple; project: IdDocument<Types.ObjectId> }>(type)
       .findOne({ ...filter, reference: ref })
-      .select({ _id: 1, state: 1, name: 1, owner: 1 })
+      .select({ _id: 1, state: 1, name: 1, owner: 1, project: 1 })
       .lean()
     if (!report) {
       throw new NotFoundError(`No ${type} with ref: '${ref}' found or not allowed`)
     }
-    return { data: report }
+    const { project, ...data } = report
+    const projectReview = report.state === State.IN_PROJECT_REVIEW && projects.some((id) => id.equals(idDocumentToId(project)))
+    return { data: projectReview ? { ...data, projectReview } : data }
   }
 }
 
-function getPermissionFilter(user: User) {
-  const permissionFilter = (states?: Set<number>, projects?: IdDocument[]) => {
+function getPermissionFilter(user: User, reviewProjects: Types.ObjectId[]) {
+  const permissionFilter = (states?: Set<number>, projects?: IdDocument[], reviewable = true) => {
     const ors: QueryFilter<{ state: number; project: Types.ObjectId }>[] = []
+    if (reviewable && reviewProjects.length) ors.push({ state: State.IN_PROJECT_REVIEW, project: { $in: reviewProjects } })
     if (states && states.size > 0) {
       ors.push({ state: { $in: Array.from(states) } })
     }
@@ -121,16 +126,17 @@ function getPermissionFilter(user: User) {
     Travel: permissionFilter(travelStates, user.projects.supervised),
     ExpenseReport: permissionFilter(expenseReportStates, user.projects.supervised),
     HealthCareCost: permissionFilter(healthCareCostStates, user.projects.supervised),
-    Advance: permissionFilter(advanceStates, user.projects.supervised)
+    Advance: permissionFilter(advanceStates, user.projects.supervised, false)
   }
 }
 
-async function simpleSearch(termRaw: string, user: User, limit: number, page: number) {
+async function simpleSearch(termRaw: string, user: User<Types.ObjectId>, limit: number, page: number) {
   const term = termRaw.trim()
   if (!term) {
     return { rows: [], total: 0 }
   }
-  const filter = getPermissionFilter(user)
+  const projects = await reviewerProjects(user._id)
+  const filter = getPermissionFilter(user, projects)
   const match = (reportModelName: ReportModelName) => ({ $match: { $text: { $search: term }, ...filter[reportModelName] } })
   const pipeline = [
     match('Travel'),
@@ -140,13 +146,31 @@ async function simpleSearch(termRaw: string, user: User, limit: number, page: nu
       $unionWith: { coll: 'healthcarecosts', pipeline: [match('HealthCareCost'), { $addFields: { _reportModelName: 'HealthCareCost' } }] }
     },
     { $unionWith: { coll: 'advances', pipeline: [match('Advance'), { $addFields: { _reportModelName: 'Advance' } }] } },
-    { $project: { name: 1, _id: 1, state: 1, score: { $meta: 'textScore' }, _reportModelName: 1, owner: 1 } },
+    {
+      $project: {
+        name: 1,
+        _id: 1,
+        state: 1,
+        score: { $meta: 'textScore' },
+        _reportModelName: 1,
+        owner: 1,
+        projectReview: { $and: [{ $eq: ['$state', State.IN_PROJECT_REVIEW] }, { $in: ['$project', projects] }] }
+      }
+    },
     { $sort: { score: -1 } },
     { $facet: { rows: [{ $skip: (page - 1) * limit }, { $limit: limit }], count: [{ $count: 'total' }] } },
     { $project: { rows: 1, total: { $ifNull: [{ $arrayElemAt: ['$count.total', 0] }, 0] } } }
   ]
   const result = (await mongoose.connection.collection('travels').aggregate(pipeline).toArray())[0] as {
-    rows: { name: string; _id: Types.ObjectId; owner: Types.ObjectId; state: AnyState; score: number; _reportModelName: ReportModelName }[]
+    rows: {
+      name: string
+      _id: Types.ObjectId
+      owner: Types.ObjectId
+      state: AnyState
+      projectReview: boolean
+      score: number
+      _reportModelName: ReportModelName
+    }[]
     total: number
   }
   return result

@@ -253,7 +253,7 @@ schema.pre('validate', async function () {
       this.invalidate(`stages.${index}.cost.date`, 'required')
     }
   }
-  const shouldInvalidateConflicts = this.state >= TravelState.IN_REVIEW
+  const shouldInvalidateConflicts = this.state >= TravelState.IN_PROJECT_REVIEW
 
   if (shouldInvalidateConflicts) {
     for (const conflict of conflicts) {

@@ -24,11 +24,29 @@
           @edit="postExpense"
           @deleted="deleteExpense"
           @cancel="resetAndHide"
-          @next="() => { const next = getNext(modalObject as Expense<string>); if (next) { showModal('edit', 'expense', next) } else { hideModal() } }"
-          @prev="() => { const prev = getPrev(modalObject as Expense<string>); if (prev) { showModal('edit', 'expense', prev) } else { hideModal() } }" />
+          @next="
+            () => {
+              const next = getNext(modalObject as Expense<string>)
+              if (next) {
+                showModal('edit', 'expense', next)
+              } else {
+                hideModal()
+              }
+            }
+          "
+          @prev="
+            () => {
+              const prev = getPrev(modalObject as Expense<string>)
+              if (prev) {
+                showModal('edit', 'expense', prev)
+              } else {
+                hideModal()
+              }
+            }
+          " />
         <HealthCareCostForm
           v-else
-          :mode="(modalMode as 'add' | 'edit')"
+          :mode="modalMode as 'add' | 'edit'"
           :healthCareCost="modalObject as HealthCareCostSimple<string>"
           :loading="modalFormIsLoading"
           :owner="healthCareCost.owner"
@@ -53,7 +71,7 @@
           </nav>
         </div>
         <div class="col-auto">
-          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(healthCareCost.reference,'HealthCareCost')" />
+          <HelpButton :examinerMails="examinerMails" :ref-string="refNumberToString(healthCareCost.reference, 'HealthCareCost')" />
         </div>
       </div>
 
@@ -127,7 +145,11 @@
                       'dropdown-item clickable' +
                       (viewOnly || (isReadOnly && endpointPrefix !== '' && healthCareCost.state < State.BOOKABLE) ? ' disabled' : '')
                     "
-                    @click="viewOnly || (isReadOnly && endpointPrefix !== '' && healthCareCost.state < State.BOOKABLE) ? null : deleteHealthCareCost()">
+                    @click="
+                      viewOnly || (isReadOnly && endpointPrefix !== '' && healthCareCost.state < State.BOOKABLE)
+                        ? null
+                        : deleteHealthCareCost()
+                    ">
                     <span class="me-1"><i class="bi bi-trash"></i></span>
                     <span>{{ t('labels.delete') }}</span>
                   </button>
@@ -139,13 +161,17 @@
         <div class="text-secondary">
           {{
             (endpointPrefix === 'examine/' || viewOnly ? formatter.name(healthCareCost.owner.name) + ' - ' : '') +
-              healthCareCost.project.identifier +
-              (healthCareCost.project.name ? ' ' + healthCareCost.project.name : '')
+            healthCareCost.project.identifier +
+            (healthCareCost.project.name ? ' ' + healthCareCost.project.name : '')
           }}
         </div>
       </div>
 
-      <StatePipeline class="mb-3" :state="healthCareCost.state" :StateEnum="HealthCareCostState" />
+      <StatePipeline
+        class="mb-3"
+        :state="healthCareCost.state"
+        :StateEnum="HealthCareCostState"
+        :project-reviewed="Boolean(healthCareCost.log?.[State.IN_PROJECT_REVIEW])" />
 
       <div class="row gy-3 justify-content-center">
         <div class="col-lg-8 col-12">
@@ -232,7 +258,11 @@
                     </p>
                   </small>
                 </div>
-                <div v-if="healthCareCost.state < State.BOOKABLE" class="mb-3">
+                <ProjectReviewActions
+                  v-if="endpointPrefix === 'projectReview/' && healthCareCost.state === State.IN_PROJECT_REVIEW"
+                  :report-id="healthCareCost._id"
+                  report-type="healthCareCost" />
+                <div v-else-if="healthCareCost.state < State.BOOKABLE" class="mb-3">
                   <label for="comment" class="form-label">{{ t('labels.comment') }}</label>
                   <CTextArea
                     id="comment"
@@ -318,15 +348,7 @@
 
 <script lang="ts" setup>
 import { type ValidationResult, Validator } from 'abrechnung-common/report/validator.js'
-import {
-  Expense,
-  HealthCareCost,
-  HealthCareCostSimple,
-  HealthCareCostState,
-  Organisation,
-  State,
-  UserSimple
-} from 'abrechnung-common/types.js'
+import { Expense, HealthCareCost, HealthCareCostSimple, HealthCareCostState, Organisation, State } from 'abrechnung-common/types.js'
 import { getById, getTotalTotal, mailToLink, refNumberToString } from 'abrechnung-common/utils/scripts.js'
 import { sortByPath } from 'abrechnung-common/utils/sort.js'
 import type { PropType } from 'vue'
@@ -348,7 +370,8 @@ import ValidationIssuesAlert from '@/components/elements/ValidationIssuesAlert.v
 import type { ValidationIssueActionPayload } from '@/components/elements/validationIssueTypes'
 import ExpenseForm from '@/components/healthCareCost/forms/ExpenseForm.vue'
 import HealthCareCostForm from '@/components/healthCareCost/forms/HealthCareCostForm.vue'
-import { getHasUnusedAdvances } from '@/components/scripts.js'
+import ProjectReviewActions from '@/components/ProjectReviewActions.vue'
+import { getExaminerMails, getHasUnusedAdvances } from '@/components/scripts.js'
 import APP_LOADER from '@/dataLoader.js'
 import { formatter } from '@/formatter.js'
 import { showFile } from '@/helper.js'
@@ -556,14 +579,6 @@ async function setHealthCareCost(newHealthCareCost: HealthCareCost<string>) {
   }
 }
 
-async function getExaminerMails(): Promise<string[]> {
-  const result = (await API.getter<UserSimple[]>('healthCareCost/examiner')).ok
-  if (result) {
-    return result.data.map((x) => x.email)
-  }
-  return []
-}
-
 let sortedExpenseIds: string[] = []
 
 function updateExpenseSorting(sort: UpdateSortArgument) {
@@ -622,5 +637,5 @@ if (props.endpointPrefix === 'examine/') {
   }
 }
 
-const examinerMails = await getExaminerMails()
+const examinerMails = await getExaminerMails('healthCareCost', props.endpointPrefix)
 </script>

@@ -50,6 +50,7 @@
       </template>
     </ListElement>
     <div v-if="_showForm" class="container">
+      <p v-if="reviewerDescription" class="mb-2">{{ t('labels.projectReviewer') }} · {{ reviewerDescription }}</p>
       <Vueform
         :schema="formSchema"
         v-model="projectToEdit"
@@ -68,7 +69,7 @@
 import { VueformSchema } from '@vueform/vueform'
 import { Project } from 'abrechnung-common/types.js'
 import { getById } from 'abrechnung-common/utils/scripts.js'
-import { computed, Ref, ref, useTemplateRef } from 'vue'
+import { computed, Ref, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Header } from 'vue3-easy-data-table'
 import API from '@/api.js'
@@ -124,6 +125,31 @@ const projectToEdit: Ref<Project | undefined> = ref(undefined)
 const _showForm = ref(false)
 const viewOnly = ref(false)
 
+const reviewerDescription = ref('')
+watch(
+  () => [projectToEdit.value?.projectReviewer, projectToEdit.value?.parentProject],
+  async ([reviewer, parent], _, onCleanup) => {
+    let current = true
+    onCleanup(() => {
+      current = false
+    })
+    reviewerDescription.value = ''
+    let inheritedFrom = ''
+    if (!reviewer && parent) {
+      const source = (await API.getter<{ reviewer: string; identifier: string } | null>(`${props.endpoint}/reviewSource`, { _id: parent }))
+        .ok?.data
+      if (!current || !source) return
+      reviewer = source.reviewer
+      inheritedFrom = source.identifier
+    }
+    const user = APP_DATA.value?.users?.find((user) => user._id === reviewer)
+    if (user && APP_DATA.value) {
+      const name = APP_DATA.value.formatter.name(user.name)
+      reviewerDescription.value = inheritedFrom ? t('labels.inheritedReviewer', { name, project: inheritedFrom }) : name
+    }
+  }
+)
+
 function showForm(project?: Project, readOnly = false) {
   projectToEdit.value = project
   viewOnly.value = readOnly
@@ -136,7 +162,11 @@ function closeForm() {
 }
 async function postProject(project: Project) {
   if (viewOnly.value) return
-  const result = await API.setter<Project>(props.endpoint, project)
+  const result = await API.setter<Project>(props.endpoint, {
+    ...project,
+    parentProject: project.parentProject || null,
+    projectReviewer: project.projectReviewer || null
+  })
   if (result.ok) {
     _showForm.value = false
     projectToEdit.value = undefined
@@ -164,5 +194,3 @@ const schema = Object.assign({}, (await API.getter<{ [key: string]: VueformSchem
 const readOnlySchema = Object.fromEntries(Object.entries(schema).filter(([field]) => field !== 'assignees' && field !== 'supervisors'))
 const formSchema = computed(() => (viewOnly.value ? readOnlySchema : schema))
 </script>
-
-<style></style>

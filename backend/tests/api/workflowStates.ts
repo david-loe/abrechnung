@@ -1,8 +1,9 @@
-import { User } from 'abrechnung-common/types.js'
+import { type Project, reportTypesWithoutAdvance as reportTypes, User } from 'abrechnung-common/types.js'
 import test, { type ExecutionContext } from 'ava'
 import mongoose, { Types } from 'mongoose'
 import { objectToFormFields } from '../../helper.js'
 import createAgent, { loginUser, shutdown } from '../_agent.js'
+import { queueFixture } from '../_queue.js'
 
 const agent = await createAgent()
 const reader = await createAgent()
@@ -16,7 +17,6 @@ const actions = [
   { name: 'complete', role: 'examiner', from: 'review', to: 'ready' },
   { name: 'book', role: 'examiner', from: 'ready', to: 'booked' }
 ] as const
-const reportTypes = ['travel', 'expenseReport', 'healthCareCost'] as const
 
 async function details(type: string, id: string) {
   return (await reader.get(`/admin/${type}`).query({ _id: id }).expect(200)).body.data
@@ -27,9 +27,14 @@ function financialState(report: Record<string, unknown>) {
   return { state, bookings, advances, addUp, expenses, days }
 }
 
-async function fixture(t: ExecutionContext, type: (typeof reportTypes)[number], target: keyof typeof states) {
+async function fixture(
+  t: ExecutionContext,
+  type: (typeof reportTypes)[number],
+  target: keyof typeof states,
+  mainProject?: Project<string>
+) {
   await loginUser(agent, 'user')
-  const project = (await agent.get('/project').expect(200)).body.data[0]
+  const project = mainProject ?? (await agent.get('/project').expect(200)).body.data[0]
   const categories = (await agent.get('/category').expect(200)).body.data
   const category = categories.find(
     (value: { for: string }) => value.for === (type === 'travel' ? 'Travel' : 'ExpenseReport') || value.for === 'both'
@@ -178,6 +183,122 @@ for (const type of reportTypes) {
     t.is((await details(type, draft.id)).state, states.draft)
   })
 }
+
+async function reviewProject(organisation: string, options: { parentProject?: string; projectReviewer?: string } = {}) {
+  const response = await reader
+    .post('/admin/project')
+    .send({ identifier: `ZZ-review-${new Types.ObjectId()}`, organisation, balance: { amount: 0 }, ...options })
+    .expect(200)
+  return response.body.result as Project<string>
+}
+
+for (const type of reportTypes) {
+  test.serial(`${type}: inherited project review, reassignment, self-review and finance project edits`, async (t) => {
+    await loginUser(agent, type)
+    const examiner = (await agent.get('/user').expect(200)).body.data._id
+    const organisation = (await reader.get('/admin/organisation').expect(200)).body.data[0]._id
+    const root = await reviewProject(organisation, { projectReviewer: examiner })
+    const parent = await reviewProject(organisation, { parentProject: root._id })
+    const leaf = await reviewProject(organisation, { parentProject: parent._id })
+    await reader.post('/admin/project').send({ _id: root._id, parentProject: leaf._id }).expect(422)
+    const { id } = await fixture(t, type, 'draft', leaf)
+    const owner = (await agent.get('/user').expect(200)).body.data._id
+    await agent.post(`/${type}/underExamination`).send({ _id: id }).expect(200)
+    const pending = await details(type, id)
+    t.is(pending.state, 15)
+    t.falsy(pending.log[15])
+    t.is(pending.log[20].by._id, owner)
+    const receipt = (type === 'travel' ? pending.stages : pending.expenses)[0].cost.receipts[0]._id
+    const endpoint = `/projectReview/${type}`
+    await agent.get(endpoint).query({ _id: id }).expect(403)
+    await agent.get('/projectReview/documentFile').query({ _id: receipt }).expect(403)
+    await agent.post(`${endpoint}/approve`).send({ _id: id }).expect(403)
+    await loginUser(agent, type)
+    await agent.post(`/examine/${type}/reviewCompleted`).send({ _id: id }).expect(403)
+    const listed = (await agent.get(endpoint).expect(200)).body.data.find((row: { _id: string }) => row._id === id)
+    t.like(listed, { amount: pending.addUp[0].total.amount, currency: 'EUR', submittedOn: pending.log[20].on })
+    await agent.get('/projectReview/documentFile').query({ _id: receipt }).expect(200)
+    const reference = await agent
+      .get('/search/ref')
+      .query({ ref: pending.reference, type: type[0].toUpperCase() + type.slice(1) })
+      .expect(200)
+    t.true(reference.body.data.projectReview)
+    await reader.post('/admin/project').send({ _id: parent._id, projectReviewer: owner }).expect(200)
+    await agent.get(endpoint).query({ _id: id }).expect(403)
+    await loginUser(agent, 'user')
+    t.true((await agent.get('/user/actionCounts').expect(200)).body.data.projectReview > 0)
+    await agent.post(`${endpoint}/return`).send({ _id: id, comment: 'Please check the receipt' }).expect(200)
+    const returned = await details(type, id)
+    t.is(returned.state, 10)
+    t.is(returned.comments.at(-1).text, 'Please check the receipt')
+    await agent.post(`/${type}/underExamination`).send({ _id: id }).expect(200)
+    const results = await Promise.all([1, 2].map(() => agent.post(`${endpoint}/approve`).send({ _id: id })))
+    t.deepEqual(results.map((r) => r.status).sort(), [200, 403])
+    const approved = await details(type, id)
+    t.is(approved.state, 20)
+    t.is(approved.log[15].by._id, owner)
+    t.is(approved.log[20].by._id, owner)
+    await loginUser(agent, type)
+    await agent.post(`/examine/${type}`).send({ _id: id, project: root._id }).expect(200)
+    await agent.post(`/examine/${type}/reviewCompleted`).send({ _id: id }).expect(200)
+    const completed = await details(type, id)
+    t.is(completed.state, 30)
+    t.deepEqual(completed.log[15], approved.log[15])
+    t.is(completed.log[30].by._id, examiner)
+  })
+
+  test.serial(`${type}: removing the last reviewer sends a pending report directly to finance`, async (t) => {
+    const organisation = (await reader.get('/admin/organisation').expect(200)).body.data[0]._id
+    const project = await reviewProject(organisation)
+    const { id, examiner } = await fixture(t, type, 'draft', project)
+    const owner = (await agent.get('/user').expect(200)).body.data._id
+    await reader.post('/admin/project').send({ _id: project._id, projectReviewer: owner }).expect(200)
+    await loginUser(agent, examiner)
+    const financeUser = (await agent.get('/user').expect(200)).body.data._id
+    const queue = queueFixture(t)
+    await agent.post(`/examine/${type}/underExamination`).send({ _id: id }).expect(200)
+    const pending = await details(type, id)
+    t.is(pending.state, 15)
+    await reader.post('/admin/project').send({ _id: project._id, projectReviewer: null }).expect(200)
+    const forwarded = await details(type, id)
+    t.is(forwarded.state, 20)
+    t.falsy(forwarded.log[15])
+    t.deepEqual(forwarded.log[20], pending.log[20])
+    const notifications = (await queue.getJobs(['waiting']))
+      .filter((job) => job.name === 'notifications.push.send')
+      .map((job) => job.data.payload as { userIds: string[]; url: string })
+    t.deepEqual(
+      notifications.filter((job) => job.url.endsWith(`/projectReview/${type}/${id}`)).map((job) => job.userIds),
+      [[owner]]
+    )
+    t.is(notifications.filter((job) => job.url.endsWith(`/examine/${type}/${id}`) && job.userIds.includes(financeUser)).length, 1)
+    await agent.post(`/examine/${type}/reviewCompleted`).send({ _id: id }).expect(200)
+  })
+}
+
+test.serial('expenseReport: finance and project review can be performed by the same person after a new submission', async (t) => {
+  const org = (await reader.get('/admin/organisation').expect(200)).body.data[0]._id
+  const project = await reviewProject(org)
+  const { id } = await fixture(t, 'expenseReport', 'draft', project)
+  const owner = (await agent.get('/user').expect(200)).body.data._id
+  await reader.post('/admin/project').send({ _id: project._id, projectReviewer: owner }).expect(200)
+  await agent.post('/expenseReport/underExamination').send({ _id: id }).expect(200)
+  await agent.post('/projectReview/expenseReport/approve').send({ _id: id }).expect(200)
+  await loginUser(agent, 'expenseReport')
+  const finance = (await agent.get('/user').expect(200)).body.data._id
+  await agent.post('/examine/expenseReport/inWork').send({ _id: id, comment: 'Please correct the invoice' }).expect(200)
+  await reader.post('/admin/project').send({ _id: project._id, projectReviewer: finance }).expect(200)
+  await agent.post('/examine/expenseReport/underExamination').send({ _id: id }).expect(200)
+  const pending = await details('expenseReport', id)
+  t.is(pending.state, 15)
+  t.falsy(pending.log[15])
+  t.is(pending.log[20].by._id, finance)
+  await agent.post('/projectReview/expenseReport/approve').send({ _id: id }).expect(200)
+  await agent.post('/examine/expenseReport/reviewCompleted').send({ _id: id }).expect(200)
+  const completed = await details('expenseReport', id)
+  t.is(completed.log[15].by._id, finance)
+  t.is(completed.log[30].by._id, finance)
+})
 
 const advanceStates = { applied: 0, rejected: -10, approved: 30, booked: 40 } as const
 const advanceActions = [
