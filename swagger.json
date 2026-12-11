@@ -211,6 +211,7 @@
 					-10,
 					0,
 					10,
+					15,
 					20,
 					30,
 					40
@@ -220,6 +221,7 @@
 			"HealthCareCostState": {
 				"enum": [
 					10,
+					15,
 					20,
 					30,
 					40
@@ -229,6 +231,7 @@
 			"ExpenseReportState": {
 				"enum": [
 					10,
+					15,
 					20,
 					30,
 					40
@@ -697,6 +700,28 @@
 					},
 					"name": {
 						"type": "string"
+					},
+					"parentProject": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+							}
+						],
+						"nullable": true
+					},
+					"projectReviewer": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+							}
+						],
+						"nullable": true
 					},
 					"balance": {
 						"$ref": "#/components/schemas/BaseCurrencyMoneyNotNull"
@@ -1302,7 +1327,7 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"Record_ActionAccess.number_": {
+			"Record_ActionAccess-or-projectReview.number_": {
 				"properties": {
 					"approve/advance": {
 						"type": "number",
@@ -1339,6 +1364,10 @@
 					"book/healthCareCost": {
 						"type": "number",
 						"format": "double"
+					},
+					"projectReview": {
+						"type": "number",
+						"format": "double"
 					}
 				},
 				"required": [
@@ -1350,13 +1379,14 @@
 					"book/advance",
 					"book/travel",
 					"book/expenseReport",
-					"book/healthCareCost"
+					"book/healthCareCost",
+					"projectReview"
 				],
 				"type": "object",
 				"description": "Construct a type with a set of properties K of type T"
 			},
 			"ActionCounts": {
-				"$ref": "#/components/schemas/Record_ActionAccess.number_"
+				"$ref": "#/components/schemas/Record_ActionAccess-or-projectReview.number_"
 			},
 			"NativeDate": {
 				"type": "string"
@@ -1790,6 +1820,22 @@
 					},
 					"name": {
 						"type": "string"
+					},
+					"parentProject": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+							}
+						],
+						"nullable": true
+					},
+					"projectReviewer": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+							}
+						],
+						"nullable": true
 					},
 					"balance": {
 						"$ref": "#/components/schemas/BaseCurrencyMoneyNotNull"
@@ -2660,6 +2706,44 @@
 													},
 													"type": "object"
 												},
+												"projectReviewer": {
+													"anyOf": [
+														{
+															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+														},
+														{
+															"properties": {
+																"_id": {
+																	"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+																}
+															},
+															"required": [
+																"_id"
+															],
+															"type": "object"
+														}
+													],
+													"nullable": true
+												},
+												"parentProject": {
+													"anyOf": [
+														{
+															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+														},
+														{
+															"properties": {
+																"_id": {
+																	"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+																}
+															},
+															"required": [
+																"_id"
+															],
+															"type": "object"
+														}
+													],
+													"nullable": true
+												},
 												"organisation": {
 													"anyOf": [
 														{
@@ -2978,6 +3062,44 @@
 														}
 													},
 													"type": "object"
+												},
+												"projectReviewer": {
+													"anyOf": [
+														{
+															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+														},
+														{
+															"properties": {
+																"_id": {
+																	"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+																}
+															},
+															"required": [
+																"_id"
+															],
+															"type": "object"
+														}
+													],
+													"nullable": true
+												},
+												"parentProject": {
+													"anyOf": [
+														{
+															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+														},
+														{
+															"properties": {
+																"_id": {
+																	"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+																}
+															},
+															"required": [
+																"_id"
+															],
+															"type": "object"
+														}
+													],
+													"nullable": true
 												},
 												"organisation": {
 													"anyOf": [
@@ -4495,6 +4617,29 @@
 						],
 						"type": "object"
 					},
+					"15": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple__id_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
 					"20": {
 						"properties": {
 							"by": {
@@ -5647,6 +5792,29 @@
 						"type": "object"
 					},
 					"10": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"15": {
 						"properties": {
 							"by": {
 								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
@@ -8771,6 +8939,611 @@
 				"type": "object",
 				"additionalProperties": false
 			},
+			"Expense_mongoose.Types.ObjectId.Binary_": {
+				"properties": {
+					"description": {
+						"type": "string"
+					},
+					"cost": {
+						"$ref": "#/components/schemas/Cost_mongoose.Types.ObjectId.Binary_"
+					},
+					"note": {
+						"type": "string",
+						"nullable": true
+					},
+					"_id": {
+						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+					}
+				},
+				"required": [
+					"description",
+					"cost",
+					"_id"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"AddUp_mongoose.Types.ObjectId.ExpenseReport__id.binary__": {
+				"$ref": "#/components/schemas/AddUpBase_mongoose.Types.ObjectId_"
+			},
+			"Comment_mongoose.Types.ObjectId.ExpenseReportState_": {
+				"properties": {
+					"text": {
+						"type": "string"
+					},
+					"author": {
+						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+					},
+					"toState": {
+						"$ref": "#/components/schemas/ExpenseReportState"
+					},
+					"_id": {
+						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+					}
+				},
+				"required": [
+					"text",
+					"author",
+					"toState",
+					"_id"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Log_mongoose.Types.ObjectId.ExpenseReportState_": {
+				"properties": {
+					"10": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"15": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"20": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"30": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"40": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					}
+				},
+				"type": "object"
+			},
+			"ExpenseReport_mongoose.Types.ObjectId.Binary_": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"reference": {
+						"type": "number",
+						"format": "double"
+					},
+					"owner": {
+						"$ref": "#/components/schemas/ReportOwner_mongoose.Types.ObjectId_"
+					},
+					"editor": {
+						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+					},
+					"project": {
+						"$ref": "#/components/schemas/Project_mongoose.Types.ObjectId_"
+					},
+					"comment": {
+						"type": "string",
+						"nullable": true
+					},
+					"bookingRemark": {
+						"type": "string",
+						"nullable": true
+					},
+					"comments": {
+						"items": {
+							"$ref": "#/components/schemas/Comment_mongoose.Types.ObjectId.ExpenseReportState_"
+						},
+						"type": "array"
+					},
+					"state": {
+						"$ref": "#/components/schemas/ExpenseReportState"
+					},
+					"log": {
+						"$ref": "#/components/schemas/Log_mongoose.Types.ObjectId.ExpenseReportState_"
+					},
+					"createdAt": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time"
+							},
+							{
+								"type": "string"
+							}
+						]
+					},
+					"updatedAt": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time"
+							},
+							{
+								"type": "string"
+							}
+						]
+					},
+					"_id": {
+						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+					},
+					"category": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Category_mongoose.Types.ObjectId_"
+							}
+						],
+						"nullable": true
+					},
+					"addUp": {
+						"items": {
+							"$ref": "#/components/schemas/AddUp_mongoose.Types.ObjectId.ExpenseReport__id.binary__"
+						},
+						"type": "array"
+					},
+					"advances": {
+						"items": {
+							"$ref": "#/components/schemas/AdvanceBase_mongoose.Types.ObjectId_"
+						},
+						"type": "array"
+					},
+					"currency": {
+						"allOf": [
+							{
+								"$ref": "#/components/schemas/Currency"
+							}
+						],
+						"nullable": true
+					},
+					"exchangeRateDate": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time"
+							},
+							{
+								"type": "string"
+							}
+						],
+						"nullable": true
+					},
+					"exchangeRate": {
+						"type": "number",
+						"format": "double",
+						"nullable": true
+					},
+					"bookings": {
+						"items": {
+							"$ref": "#/components/schemas/Booking_mongoose.Types.ObjectId_"
+						},
+						"type": "array"
+					},
+					"history": {
+						"items": {
+							"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+						},
+						"type": "array"
+					},
+					"historic": {
+						"type": "boolean"
+					},
+					"expenses": {
+						"items": {
+							"$ref": "#/components/schemas/Expense_mongoose.Types.ObjectId.Binary_"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"name",
+					"reference",
+					"owner",
+					"editor",
+					"project",
+					"comments",
+					"state",
+					"log",
+					"createdAt",
+					"updatedAt",
+					"_id",
+					"addUp",
+					"advances",
+					"bookings",
+					"history",
+					"historic",
+					"expenses"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"AddUp_mongoose.Types.ObjectId.HealthCareCost__id.binary__": {
+				"$ref": "#/components/schemas/AddUpBase_mongoose.Types.ObjectId_"
+			},
+			"Comment_mongoose.Types.ObjectId.HealthCareCostState_": {
+				"properties": {
+					"text": {
+						"type": "string"
+					},
+					"author": {
+						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+					},
+					"toState": {
+						"$ref": "#/components/schemas/HealthCareCostState"
+					},
+					"_id": {
+						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+					}
+				},
+				"required": [
+					"text",
+					"author",
+					"toState",
+					"_id"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"Log_mongoose.Types.ObjectId.HealthCareCostState_": {
+				"properties": {
+					"10": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"15": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"20": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"30": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"40": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					}
+				},
+				"type": "object"
+			},
+			"HealthCareCost_mongoose.Types.ObjectId.Binary_": {
+				"properties": {
+					"name": {
+						"type": "string"
+					},
+					"reference": {
+						"type": "number",
+						"format": "double"
+					},
+					"owner": {
+						"$ref": "#/components/schemas/ReportOwner_mongoose.Types.ObjectId_"
+					},
+					"editor": {
+						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
+					},
+					"project": {
+						"$ref": "#/components/schemas/Project_mongoose.Types.ObjectId_"
+					},
+					"comment": {
+						"type": "string",
+						"nullable": true
+					},
+					"bookingRemark": {
+						"type": "string",
+						"nullable": true
+					},
+					"comments": {
+						"items": {
+							"$ref": "#/components/schemas/Comment_mongoose.Types.ObjectId.HealthCareCostState_"
+						},
+						"type": "array"
+					},
+					"state": {
+						"$ref": "#/components/schemas/HealthCareCostState"
+					},
+					"log": {
+						"$ref": "#/components/schemas/Log_mongoose.Types.ObjectId.HealthCareCostState_"
+					},
+					"createdAt": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time"
+							},
+							{
+								"type": "string"
+							}
+						]
+					},
+					"updatedAt": {
+						"anyOf": [
+							{
+								"type": "string",
+								"format": "date-time"
+							},
+							{
+								"type": "string"
+							}
+						]
+					},
+					"_id": {
+						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+					},
+					"patientName": {
+						"type": "string"
+					},
+					"insurance": {
+						"$ref": "#/components/schemas/HealthInsurance_mongoose.Types.ObjectId_"
+					},
+					"addUp": {
+						"items": {
+							"$ref": "#/components/schemas/AddUp_mongoose.Types.ObjectId.HealthCareCost__id.binary__"
+						},
+						"type": "array"
+					},
+					"advances": {
+						"items": {
+							"$ref": "#/components/schemas/AdvanceBase_mongoose.Types.ObjectId_"
+						},
+						"type": "array"
+					},
+					"bookings": {
+						"items": {
+							"$ref": "#/components/schemas/Booking_mongoose.Types.ObjectId_"
+						},
+						"type": "array"
+					},
+					"history": {
+						"items": {
+							"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+						},
+						"type": "array"
+					},
+					"historic": {
+						"type": "boolean"
+					},
+					"expenses": {
+						"items": {
+							"$ref": "#/components/schemas/Expense_mongoose.Types.ObjectId.Binary_"
+						},
+						"type": "array"
+					}
+				},
+				"required": [
+					"name",
+					"reference",
+					"owner",
+					"editor",
+					"project",
+					"comments",
+					"state",
+					"log",
+					"createdAt",
+					"updatedAt",
+					"_id",
+					"patientName",
+					"insurance",
+					"addUp",
+					"advances",
+					"bookings",
+					"history",
+					"historic",
+					"expenses"
+				],
+				"type": "object",
+				"additionalProperties": false
+			},
+			"ReportTypeWithoutAdvance": {
+				"type": "string",
+				"enum": [
+					"travel",
+					"expenseReport",
+					"healthCareCost"
+				]
+			},
 			"ProjectSimpleWithName__id_": {
 				"properties": {
 					"identifier": {
@@ -8911,6 +9684,8 @@
 								"name",
 								"_id",
 								"organisation",
+								"parentProject",
+								"projectReviewer",
 								"balance",
 								"budget",
 								"identifier"
@@ -8931,25 +9706,96 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"SetterPartial_ProjectWithUsers_mongoose.Types.ObjectId_.NoPost_": {
+			"Pick_SetterBody_IProject_mongoose.Types.ObjectId__.Exclude_keyofSetterBody_IProject_mongoose.Types.ObjectId__.parentProject-or-projectReviewer__": {
 				"properties": {
-					"supervisors": {
+					"name": {
+						"type": "string",
+						"nullable": true
+					},
+					"_id": {
 						"anyOf": [
 							{
-								"items": {
-									"type": "string"
-								},
-								"type": "array"
+								"type": "string"
 							},
 							{
-								"items": {
-									"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-								},
-								"type": "array"
+								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
 							}
 						],
 						"nullable": true
 					},
+					"organisation": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+							}
+						],
+						"nullable": true
+					},
+					"balance": {
+						"properties": {
+							"amount": {
+								"type": "number",
+								"format": "double",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"budget": {
+						"properties": {
+							"amount": {
+								"type": "number",
+								"format": "double",
+								"nullable": true
+							}
+						},
+						"type": "object"
+					},
+					"identifier": {
+						"type": "string",
+						"nullable": true
+					}
+				},
+				"type": "object",
+				"description": "From T, pick a set of properties whose keys are in the union K"
+			},
+			"Omit_SetterBody_IProject_mongoose.Types.ObjectId__.parentProject-or-projectReviewer_": {
+				"$ref": "#/components/schemas/Pick_SetterBody_IProject_mongoose.Types.ObjectId__.Exclude_keyofSetterBody_IProject_mongoose.Types.ObjectId__.parentProject-or-projectReviewer__",
+				"description": "Construct a type with the properties of T except for those in type K."
+			},
+			"ProjectBody": {
+				"allOf": [
+					{
+						"$ref": "#/components/schemas/Omit_SetterBody_IProject_mongoose.Types.ObjectId__.parentProject-or-projectReviewer_"
+					},
+					{
+						"properties": {
+							"projectReviewer": {
+								"allOf": [
+									{
+										"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+									}
+								],
+								"nullable": true
+							},
+							"parentProject": {
+								"allOf": [
+									{
+										"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+									}
+								],
+								"nullable": true
+							}
+						},
+						"type": "object"
+					}
+				]
+			},
+			"Pick_SetterBody_ProjectWithUsers_mongoose.Types.ObjectId__.assignees-or-supervisors_": {
+				"properties": {
 					"assignees": {
 						"anyOf": [
 							{
@@ -8967,119 +9813,29 @@
 						],
 						"nullable": true
 					},
-					"identifier": {
-						"type": "string",
-						"nullable": true
-					},
-					"budget": {
-						"properties": {
-							"amount": {
-								"type": "number",
-								"format": "double",
-								"nullable": true
-							}
-						},
-						"type": "object"
-					},
-					"balance": {
-						"properties": {
-							"amount": {
-								"type": "number",
-								"format": "double",
-								"nullable": true
-							}
-						},
-						"type": "object"
-					},
-					"organisation": {
+					"supervisors": {
 						"anyOf": [
 							{
-								"type": "string"
+								"items": {
+									"type": "string"
+								},
+								"type": "array"
 							},
 							{
-								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+								"items": {
+									"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+								},
+								"type": "array"
 							}
 						],
-						"nullable": true
-					},
-					"_id": {
-						"anyOf": [
-							{
-								"type": "string"
-							},
-							{
-								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-							}
-						],
-						"nullable": true
-					},
-					"name": {
-						"type": "string",
 						"nullable": true
 					}
 				},
-				"type": "object"
+				"type": "object",
+				"description": "From T, pick a set of properties whose keys are in the union K"
 			},
-			"SetterBody_ProjectWithUsers_mongoose.Types.ObjectId__": {
-				"$ref": "#/components/schemas/SetterPartial_ProjectWithUsers_mongoose.Types.ObjectId_.NoPost_"
-			},
-			"SetterPartial_IProject_mongoose.Types.ObjectId_.NoPost_": {
-				"properties": {
-					"identifier": {
-						"type": "string",
-						"nullable": true
-					},
-					"budget": {
-						"properties": {
-							"amount": {
-								"type": "number",
-								"format": "double",
-								"nullable": true
-							}
-						},
-						"type": "object"
-					},
-					"balance": {
-						"properties": {
-							"amount": {
-								"type": "number",
-								"format": "double",
-								"nullable": true
-							}
-						},
-						"type": "object"
-					},
-					"organisation": {
-						"anyOf": [
-							{
-								"type": "string"
-							},
-							{
-								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-							}
-						],
-						"nullable": true
-					},
-					"_id": {
-						"anyOf": [
-							{
-								"type": "string"
-							},
-							{
-								"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-							}
-						],
-						"nullable": true
-					},
-					"name": {
-						"type": "string",
-						"nullable": true
-					}
-				},
-				"type": "object"
-			},
-			"SetterBody_IProject_mongoose.Types.ObjectId__": {
-				"$ref": "#/components/schemas/SetterPartial_IProject_mongoose.Types.ObjectId_.NoPost_"
+			"ProjectAssignments": {
+				"$ref": "#/components/schemas/Pick_SetterBody_ProjectWithUsers_mongoose.Types.ObjectId__.assignees-or-supervisors_"
 			},
 			"FontName": {
 				"type": "string",
@@ -11542,6 +12298,29 @@
 						],
 						"type": "object"
 					},
+					"15": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple__id_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
 					"20": {
 						"properties": {
 							"by": {
@@ -11826,281 +12605,6 @@
 				"type": "object",
 				"additionalProperties": false
 			},
-			"Expense_mongoose.Types.ObjectId.Binary_": {
-				"properties": {
-					"description": {
-						"type": "string"
-					},
-					"cost": {
-						"$ref": "#/components/schemas/Cost_mongoose.Types.ObjectId.Binary_"
-					},
-					"note": {
-						"type": "string",
-						"nullable": true
-					},
-					"_id": {
-						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-					}
-				},
-				"required": [
-					"description",
-					"cost",
-					"_id"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"AddUp_mongoose.Types.ObjectId.HealthCareCost__id.binary__": {
-				"$ref": "#/components/schemas/AddUpBase_mongoose.Types.ObjectId_"
-			},
-			"Comment_mongoose.Types.ObjectId.HealthCareCostState_": {
-				"properties": {
-					"text": {
-						"type": "string"
-					},
-					"author": {
-						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-					},
-					"toState": {
-						"$ref": "#/components/schemas/HealthCareCostState"
-					},
-					"_id": {
-						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-					}
-				},
-				"required": [
-					"text",
-					"author",
-					"toState",
-					"_id"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"Log_mongoose.Types.ObjectId.HealthCareCostState_": {
-				"properties": {
-					"10": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					},
-					"20": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					},
-					"30": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					},
-					"40": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					}
-				},
-				"type": "object"
-			},
-			"HealthCareCost_mongoose.Types.ObjectId.Binary_": {
-				"properties": {
-					"name": {
-						"type": "string"
-					},
-					"reference": {
-						"type": "number",
-						"format": "double"
-					},
-					"owner": {
-						"$ref": "#/components/schemas/ReportOwner_mongoose.Types.ObjectId_"
-					},
-					"editor": {
-						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-					},
-					"project": {
-						"$ref": "#/components/schemas/Project_mongoose.Types.ObjectId_"
-					},
-					"comment": {
-						"type": "string",
-						"nullable": true
-					},
-					"bookingRemark": {
-						"type": "string",
-						"nullable": true
-					},
-					"comments": {
-						"items": {
-							"$ref": "#/components/schemas/Comment_mongoose.Types.ObjectId.HealthCareCostState_"
-						},
-						"type": "array"
-					},
-					"state": {
-						"$ref": "#/components/schemas/HealthCareCostState"
-					},
-					"log": {
-						"$ref": "#/components/schemas/Log_mongoose.Types.ObjectId.HealthCareCostState_"
-					},
-					"createdAt": {
-						"anyOf": [
-							{
-								"type": "string",
-								"format": "date-time"
-							},
-							{
-								"type": "string"
-							}
-						]
-					},
-					"updatedAt": {
-						"anyOf": [
-							{
-								"type": "string",
-								"format": "date-time"
-							},
-							{
-								"type": "string"
-							}
-						]
-					},
-					"_id": {
-						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-					},
-					"patientName": {
-						"type": "string"
-					},
-					"insurance": {
-						"$ref": "#/components/schemas/HealthInsurance_mongoose.Types.ObjectId_"
-					},
-					"addUp": {
-						"items": {
-							"$ref": "#/components/schemas/AddUp_mongoose.Types.ObjectId.HealthCareCost__id.binary__"
-						},
-						"type": "array"
-					},
-					"advances": {
-						"items": {
-							"$ref": "#/components/schemas/AdvanceBase_mongoose.Types.ObjectId_"
-						},
-						"type": "array"
-					},
-					"bookings": {
-						"items": {
-							"$ref": "#/components/schemas/Booking_mongoose.Types.ObjectId_"
-						},
-						"type": "array"
-					},
-					"history": {
-						"items": {
-							"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-						},
-						"type": "array"
-					},
-					"historic": {
-						"type": "boolean"
-					},
-					"expenses": {
-						"items": {
-							"$ref": "#/components/schemas/Expense_mongoose.Types.ObjectId.Binary_"
-						},
-						"type": "array"
-					}
-				},
-				"required": [
-					"name",
-					"reference",
-					"owner",
-					"editor",
-					"project",
-					"comments",
-					"state",
-					"log",
-					"createdAt",
-					"updatedAt",
-					"_id",
-					"patientName",
-					"insurance",
-					"addUp",
-					"advances",
-					"bookings",
-					"history",
-					"historic",
-					"expenses"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
 			"SetterPartial_Expense_mongoose.Types.ObjectId.Binary_.NoPost_": {
 				"properties": {
 					"note": {
@@ -12351,6 +12855,29 @@
 			"Log__id.ExpenseReportState_": {
 				"properties": {
 					"10": {
+						"properties": {
+							"by": {
+								"$ref": "#/components/schemas/UserSimple__id_"
+							},
+							"on": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "string",
+										"format": "date-time"
+									}
+								]
+							}
+						},
+						"required": [
+							"by",
+							"on"
+						],
+						"type": "object"
+					},
+					"15": {
 						"properties": {
 							"by": {
 								"$ref": "#/components/schemas/UserSimple__id_"
@@ -12681,282 +13208,6 @@
 						"format": "byte"
 					}
 				},
-				"type": "object",
-				"additionalProperties": false
-			},
-			"AddUp_mongoose.Types.ObjectId.ExpenseReport__id.binary__": {
-				"$ref": "#/components/schemas/AddUpBase_mongoose.Types.ObjectId_"
-			},
-			"Comment_mongoose.Types.ObjectId.ExpenseReportState_": {
-				"properties": {
-					"text": {
-						"type": "string"
-					},
-					"author": {
-						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-					},
-					"toState": {
-						"$ref": "#/components/schemas/ExpenseReportState"
-					},
-					"_id": {
-						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-					}
-				},
-				"required": [
-					"text",
-					"author",
-					"toState",
-					"_id"
-				],
-				"type": "object",
-				"additionalProperties": false
-			},
-			"Log_mongoose.Types.ObjectId.ExpenseReportState_": {
-				"properties": {
-					"10": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					},
-					"20": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					},
-					"30": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					},
-					"40": {
-						"properties": {
-							"by": {
-								"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-							},
-							"on": {
-								"anyOf": [
-									{
-										"type": "string"
-									},
-									{
-										"type": "string",
-										"format": "date-time"
-									}
-								]
-							}
-						},
-						"required": [
-							"by",
-							"on"
-						],
-						"type": "object"
-					}
-				},
-				"type": "object"
-			},
-			"ExpenseReport_mongoose.Types.ObjectId.Binary_": {
-				"properties": {
-					"name": {
-						"type": "string"
-					},
-					"reference": {
-						"type": "number",
-						"format": "double"
-					},
-					"owner": {
-						"$ref": "#/components/schemas/ReportOwner_mongoose.Types.ObjectId_"
-					},
-					"editor": {
-						"$ref": "#/components/schemas/UserSimple_mongoose.Types.ObjectId_"
-					},
-					"project": {
-						"$ref": "#/components/schemas/Project_mongoose.Types.ObjectId_"
-					},
-					"comment": {
-						"type": "string",
-						"nullable": true
-					},
-					"bookingRemark": {
-						"type": "string",
-						"nullable": true
-					},
-					"comments": {
-						"items": {
-							"$ref": "#/components/schemas/Comment_mongoose.Types.ObjectId.ExpenseReportState_"
-						},
-						"type": "array"
-					},
-					"state": {
-						"$ref": "#/components/schemas/ExpenseReportState"
-					},
-					"log": {
-						"$ref": "#/components/schemas/Log_mongoose.Types.ObjectId.ExpenseReportState_"
-					},
-					"createdAt": {
-						"anyOf": [
-							{
-								"type": "string",
-								"format": "date-time"
-							},
-							{
-								"type": "string"
-							}
-						]
-					},
-					"updatedAt": {
-						"anyOf": [
-							{
-								"type": "string",
-								"format": "date-time"
-							},
-							{
-								"type": "string"
-							}
-						]
-					},
-					"_id": {
-						"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-					},
-					"category": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/Category_mongoose.Types.ObjectId_"
-							}
-						],
-						"nullable": true
-					},
-					"addUp": {
-						"items": {
-							"$ref": "#/components/schemas/AddUp_mongoose.Types.ObjectId.ExpenseReport__id.binary__"
-						},
-						"type": "array"
-					},
-					"advances": {
-						"items": {
-							"$ref": "#/components/schemas/AdvanceBase_mongoose.Types.ObjectId_"
-						},
-						"type": "array"
-					},
-					"currency": {
-						"allOf": [
-							{
-								"$ref": "#/components/schemas/Currency"
-							}
-						],
-						"nullable": true
-					},
-					"exchangeRateDate": {
-						"anyOf": [
-							{
-								"type": "string",
-								"format": "date-time"
-							},
-							{
-								"type": "string"
-							}
-						],
-						"nullable": true
-					},
-					"exchangeRate": {
-						"type": "number",
-						"format": "double",
-						"nullable": true
-					},
-					"bookings": {
-						"items": {
-							"$ref": "#/components/schemas/Booking_mongoose.Types.ObjectId_"
-						},
-						"type": "array"
-					},
-					"history": {
-						"items": {
-							"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-						},
-						"type": "array"
-					},
-					"historic": {
-						"type": "boolean"
-					},
-					"expenses": {
-						"items": {
-							"$ref": "#/components/schemas/Expense_mongoose.Types.ObjectId.Binary_"
-						},
-						"type": "array"
-					}
-				},
-				"required": [
-					"name",
-					"reference",
-					"owner",
-					"editor",
-					"project",
-					"comments",
-					"state",
-					"log",
-					"createdAt",
-					"updatedAt",
-					"_id",
-					"addUp",
-					"advances",
-					"bookings",
-					"history",
-					"historic",
-					"expenses"
-				],
 				"type": "object",
 				"additionalProperties": false
 			},
@@ -13372,6 +13623,9 @@
 							"10": {
 								"$ref": "#/components/schemas/BadgeStyle"
 							},
+							"15": {
+								"$ref": "#/components/schemas/BadgeStyle"
+							},
 							"20": {
 								"$ref": "#/components/schemas/BadgeStyle"
 							},
@@ -13389,6 +13643,7 @@
 							"-10",
 							"0",
 							"10",
+							"15",
 							"20",
 							"30",
 							"40"
@@ -13742,6 +13997,9 @@
 							"10": {
 								"$ref": "#/components/schemas/BadgeStyle"
 							},
+							"15": {
+								"$ref": "#/components/schemas/BadgeStyle"
+							},
 							"20": {
 								"$ref": "#/components/schemas/BadgeStyle"
 							},
@@ -13759,6 +14017,7 @@
 							"-10",
 							"0",
 							"10",
+							"15",
 							"20",
 							"30",
 							"40"
@@ -14091,6 +14350,24 @@
 								"type": "object"
 							},
 							"10": {
+								"properties": {
+									"color": {
+										"type": "string",
+										"nullable": true
+									},
+									"text": {
+										"type": "string",
+										"enum": [
+											"black",
+											"white",
+											null
+										],
+										"nullable": true
+									}
+								},
+								"type": "object"
+							},
+							"15": {
 								"properties": {
 									"color": {
 										"type": "string",
@@ -14629,6 +14906,14 @@
 			},
 			"CreateProjectBody": {
 				"properties": {
+					"parentProject": {
+						"type": "string",
+						"nullable": true
+					},
+					"projectReviewer": {
+						"type": "string",
+						"nullable": true
+					},
 					"identifier": {
 						"type": "string"
 					},
@@ -18525,7 +18810,7 @@
 													"$ref": "#/components/schemas/UserReplaceReferencesResult"
 												},
 												"mergedUser": {
-													"$ref": "#/components/schemas/User__id.binary_"
+													"$ref": "#/components/schemas/User_mongoose.Types.ObjectId.Binary_"
 												}
 											},
 											"required": [
@@ -19580,7 +19865,26 @@
 								"schema": {
 									"properties": {
 										"result": {
-											"$ref": "#/components/schemas/Travel_mongoose.Types.ObjectId.Binary_"
+											"allOf": [
+												{
+													"$ref": "#/components/schemas/Travel_mongoose.Types.ObjectId.Binary_"
+												},
+												{
+													"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+												},
+												{
+													"properties": {
+														"__v": {
+															"type": "number",
+															"format": "double"
+														}
+													},
+													"required": [
+														"__v"
+													],
+													"type": "object"
+												}
+											]
 										},
 										"message": {
 											"type": "string"
@@ -20760,7 +21064,26 @@
 								"schema": {
 									"properties": {
 										"result": {
-											"$ref": "#/components/schemas/Travel_mongoose.Types.ObjectId.Binary_"
+											"allOf": [
+												{
+													"$ref": "#/components/schemas/Travel_mongoose.Types.ObjectId.Binary_"
+												},
+												{
+													"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+												},
+												{
+													"properties": {
+														"__v": {
+															"type": "number",
+															"format": "double"
+														}
+													},
+													"required": [
+														"__v"
+													],
+													"type": "object"
+												}
+											]
 										},
 										"message": {
 											"type": "string"
@@ -21679,6 +22002,9 @@
 														"type": "number",
 														"format": "double"
 													},
+													"projectReview": {
+														"type": "boolean"
+													},
 													"state": {
 														"$ref": "#/components/schemas/AnyState"
 													},
@@ -21695,6 +22021,7 @@
 												"required": [
 													"_reportModelName",
 													"score",
+													"projectReview",
 													"state",
 													"owner",
 													"_id",
@@ -21775,9 +22102,16 @@
 								"schema": {
 									"properties": {
 										"data": {
-											"allOf": [
+											"anyOf": [
 												{
 													"properties": {
+														"__v": {
+															"type": "number",
+															"format": "double"
+														},
+														"_id": {
+															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+														},
 														"owner": {
 															"$ref": "#/components/schemas/UserSimple"
 														},
@@ -21789,6 +22123,8 @@
 														}
 													},
 													"required": [
+														"__v",
+														"_id",
 														"owner",
 														"name",
 														"state"
@@ -21797,24 +22133,37 @@
 												},
 												{
 													"properties": {
-														"_id": {
-															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
-														}
-													},
-													"required": [
-														"_id"
-													],
-													"type": "object"
-												},
-												{
-													"properties": {
 														"__v": {
 															"type": "number",
 															"format": "double"
+														},
+														"_id": {
+															"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+														},
+														"owner": {
+															"$ref": "#/components/schemas/UserSimple"
+														},
+														"name": {
+															"type": "string"
+														},
+														"state": {
+															"$ref": "#/components/schemas/AnyState"
+														},
+														"projectReview": {
+															"type": "boolean",
+															"enum": [
+																true
+															],
+															"nullable": false
 														}
 													},
 													"required": [
-														"__v"
+														"__v",
+														"_id",
+														"owner",
+														"name",
+														"state",
+														"projectReview"
 													],
 													"type": "object"
 												}
@@ -21864,6 +22213,823 @@
 						}
 					}
 				]
+			}
+		},
+		"/documentFile": {
+			"get": {
+				"operationId": "GetOwn",
+				"responses": {
+					"200": {
+						"description": "Document file",
+						"content": {
+							"application/pdf": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/jpeg": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/png": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Document File"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					},
+					{
+						"httpBearer": [
+							"user"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			},
+			"delete": {
+				"operationId": "DeleteOwn",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DeleteResult"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Document File"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					},
+					{
+						"httpBearer": [
+							"user"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/examine/documentFile": {
+			"get": {
+				"operationId": "GetAny",
+				"responses": {
+					"200": {
+						"description": "Document file",
+						"content": {
+							"application/pdf": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/jpeg": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/png": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"cookieAuth": [
+							"user",
+							"examine/travel"
+						]
+					},
+					{
+						"httpBearer": [
+							"user",
+							"examine/travel"
+						]
+					},
+					{
+						"cookieAuth": [
+							"user",
+							"examine/expenseReport"
+						]
+					},
+					{
+						"httpBearer": [
+							"user",
+							"examine/expenseReport"
+						]
+					},
+					{
+						"cookieAuth": [
+							"user",
+							"examine/healthCareCost"
+						]
+					},
+					{
+						"httpBearer": [
+							"user",
+							"examine/healthCareCost"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			},
+			"delete": {
+				"operationId": "DeleteAny",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DeleteResult"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"cookieAuth": [
+							"user",
+							"examine/travel"
+						]
+					},
+					{
+						"httpBearer": [
+							"user",
+							"examine/travel"
+						]
+					},
+					{
+						"cookieAuth": [
+							"user",
+							"examine/expenseReport"
+						]
+					},
+					{
+						"httpBearer": [
+							"user",
+							"examine/expenseReport"
+						]
+					},
+					{
+						"cookieAuth": [
+							"user",
+							"examine/healthCareCost"
+						]
+					},
+					{
+						"httpBearer": [
+							"user",
+							"examine/healthCareCost"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/admin/documentFile": {
+			"get": {
+				"operationId": "GetAny",
+				"responses": {
+					"200": {
+						"description": "Document file",
+						"content": {
+							"application/pdf": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/jpeg": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/png": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Admin",
+					"Document File"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"admin"
+						]
+					},
+					{
+						"httpBearer": [
+							"admin"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/projectReview/documentFile": {
+			"get": {
+				"operationId": "GetReceipt",
+				"responses": {
+					"200": {
+						"description": "Document file",
+						"content": {
+							"application/pdf": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/jpeg": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							},
+							"image/png": {
+								"schema": {
+									"type": "string",
+									"format": "byte"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Project Review"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					},
+					{
+						"httpBearer": [
+							"user"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/projectReview/{type}": {
+			"get": {
+				"operationId": "Get",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"properties": {
+												"data": {
+													"anyOf": [
+														{
+															"allOf": [
+																{
+																	"$ref": "#/components/schemas/Travel_mongoose.Types.ObjectId.Binary_"
+																},
+																{
+																	"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+																},
+																{
+																	"properties": {
+																		"__v": {
+																			"type": "number",
+																			"format": "double"
+																		}
+																	},
+																	"required": [
+																		"__v"
+																	],
+																	"type": "object"
+																}
+															]
+														},
+														{
+															"allOf": [
+																{
+																	"$ref": "#/components/schemas/ExpenseReport_mongoose.Types.ObjectId.Binary_"
+																},
+																{
+																	"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+																},
+																{
+																	"properties": {
+																		"__v": {
+																			"type": "number",
+																			"format": "double"
+																		}
+																	},
+																	"required": [
+																		"__v"
+																	],
+																	"type": "object"
+																}
+															]
+														},
+														{
+															"allOf": [
+																{
+																	"$ref": "#/components/schemas/HealthCareCost_mongoose.Types.ObjectId.Binary_"
+																},
+																{
+																	"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+																},
+																{
+																	"properties": {
+																		"__v": {
+																			"type": "number",
+																			"format": "double"
+																		}
+																	},
+																	"required": [
+																		"__v"
+																	],
+																	"type": "object"
+																}
+															]
+														}
+													]
+												}
+											},
+											"required": [
+												"data"
+											],
+											"type": "object"
+										},
+										{
+											"properties": {
+												"data": {
+													"items": {
+														"properties": {
+															"submittedOn": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "string",
+																		"format": "date-time"
+																	}
+																]
+															},
+															"currency": {
+																"type": "string"
+															},
+															"amount": {
+																"type": "number",
+																"format": "double"
+															},
+															"project": {
+																"$ref": "#/components/schemas/Project_mongoose.Types.ObjectId_"
+															},
+															"owner": {
+																"$ref": "#/components/schemas/ReportOwner_mongoose.Types.ObjectId_"
+															},
+															"reference": {
+																"type": "number",
+																"format": "double"
+															},
+															"name": {
+																"type": "string"
+															},
+															"_id": {
+																"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+															}
+														},
+														"required": [
+															"currency",
+															"amount",
+															"project",
+															"owner",
+															"reference",
+															"name",
+															"_id"
+														],
+														"type": "object"
+													},
+													"type": "array"
+												}
+											},
+											"required": [
+												"data"
+											],
+											"type": "object"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Project Review"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					},
+					{
+						"httpBearer": [
+							"user"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "type",
+						"required": true,
+						"schema": {
+							"$ref": "#/components/schemas/ReportTypeWithoutAdvance"
+						}
+					},
+					{
+						"in": "query",
+						"name": "_id",
+						"required": false,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
+		"/projectReview/{type}/approve": {
+			"post": {
+				"operationId": "Approve",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"result": {
+											"anyOf": [
+												{
+													"allOf": [
+														{
+															"$ref": "#/components/schemas/Travel_mongoose.Types.ObjectId.Binary_"
+														},
+														{
+															"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+														},
+														{
+															"properties": {
+																"__v": {
+																	"type": "number",
+																	"format": "double"
+																}
+															},
+															"required": [
+																"__v"
+															],
+															"type": "object"
+														}
+													]
+												},
+												{
+													"allOf": [
+														{
+															"$ref": "#/components/schemas/ExpenseReport_mongoose.Types.ObjectId.Binary_"
+														},
+														{
+															"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+														},
+														{
+															"properties": {
+																"__v": {
+																	"type": "number",
+																	"format": "double"
+																}
+															},
+															"required": [
+																"__v"
+															],
+															"type": "object"
+														}
+													]
+												},
+												{
+													"allOf": [
+														{
+															"$ref": "#/components/schemas/HealthCareCost_mongoose.Types.ObjectId.Binary_"
+														},
+														{
+															"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+														},
+														{
+															"properties": {
+																"__v": {
+																	"type": "number",
+																	"format": "double"
+																}
+															},
+															"required": [
+																"__v"
+															],
+															"type": "object"
+														}
+													]
+												}
+											]
+										},
+										"message": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"result",
+										"message"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Project Review"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					},
+					{
+						"httpBearer": [
+							"user"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "type",
+						"required": true,
+						"schema": {
+							"$ref": "#/components/schemas/ReportTypeWithoutAdvance"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"_id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"_id"
+								],
+								"type": "object"
+							}
+						}
+					}
+				}
+			}
+		},
+		"/projectReview/{type}/return": {
+			"post": {
+				"operationId": "ReturnToOwner",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"result": {
+											"anyOf": [
+												{
+													"allOf": [
+														{
+															"$ref": "#/components/schemas/Travel_mongoose.Types.ObjectId.Binary_"
+														},
+														{
+															"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+														},
+														{
+															"properties": {
+																"__v": {
+																	"type": "number",
+																	"format": "double"
+																}
+															},
+															"required": [
+																"__v"
+															],
+															"type": "object"
+														}
+													]
+												},
+												{
+													"allOf": [
+														{
+															"$ref": "#/components/schemas/ExpenseReport_mongoose.Types.ObjectId.Binary_"
+														},
+														{
+															"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+														},
+														{
+															"properties": {
+																"__v": {
+																	"type": "number",
+																	"format": "double"
+																}
+															},
+															"required": [
+																"__v"
+															],
+															"type": "object"
+														}
+													]
+												},
+												{
+													"allOf": [
+														{
+															"$ref": "#/components/schemas/HealthCareCost_mongoose.Types.ObjectId.Binary_"
+														},
+														{
+															"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+														},
+														{
+															"properties": {
+																"__v": {
+																	"type": "number",
+																	"format": "double"
+																}
+															},
+															"required": [
+																"__v"
+															],
+															"type": "object"
+														}
+													]
+												}
+											]
+										},
+										"message": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"result",
+										"message"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Project Review"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"user"
+						]
+					},
+					{
+						"httpBearer": [
+							"user"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "type",
+						"required": true,
+						"schema": {
+							"$ref": "#/components/schemas/ReportTypeWithoutAdvance"
+						}
+					}
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"properties": {
+									"comment": {
+										"type": "string"
+									},
+									"_id": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"comment",
+									"_id"
+								],
+								"type": "object"
+							}
+						}
+					}
+				}
 			}
 		},
 		"/project": {
@@ -22036,6 +23202,8 @@
 									"name",
 									"_id",
 									"organisation",
+									"parentProject",
+									"projectReviewer",
 									"balance",
 									"budget",
 									"identifier"
@@ -22109,7 +23277,14 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"$ref": "#/components/schemas/SetterBody_ProjectWithUsers_mongoose.Types.ObjectId__"
+								"allOf": [
+									{
+										"$ref": "#/components/schemas/ProjectBody"
+									},
+									{
+										"$ref": "#/components/schemas/ProjectAssignments"
+									}
+								]
 							}
 						}
 					}
@@ -22208,13 +23383,80 @@
 						"application/json": {
 							"schema": {
 								"items": {
-									"$ref": "#/components/schemas/SetterBody_IProject_mongoose.Types.ObjectId__"
+									"$ref": "#/components/schemas/ProjectBody"
 								},
 								"type": "array"
 							}
 						}
 					}
 				}
+			}
+		},
+		"/admin/project/reviewSource": {
+			"get": {
+				"operationId": "GetReviewSource",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"data": {
+											"properties": {
+												"identifier": {
+													"type": "string"
+												},
+												"project": {
+													"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+												},
+												"reviewer": {
+													"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+												}
+											},
+											"required": [
+												"identifier",
+												"project",
+												"reviewer"
+											],
+											"type": "object",
+											"nullable": true
+										}
+									},
+									"required": [
+										"data"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Project"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"admin"
+						]
+					},
+					{
+						"httpBearer": [
+							"admin"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			}
 		},
 		"/admin/project/form": {
@@ -24010,7 +25252,26 @@
 								"schema": {
 									"properties": {
 										"result": {
-											"$ref": "#/components/schemas/HealthCareCost_mongoose.Types.ObjectId.Binary_"
+											"allOf": [
+												{
+													"$ref": "#/components/schemas/HealthCareCost_mongoose.Types.ObjectId.Binary_"
+												},
+												{
+													"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+												},
+												{
+													"properties": {
+														"__v": {
+															"type": "number",
+															"format": "double"
+														}
+													},
+													"required": [
+														"__v"
+													],
+													"type": "object"
+												}
+											]
 										},
 										"message": {
 											"type": "string"
@@ -24664,7 +25925,26 @@
 								"schema": {
 									"properties": {
 										"result": {
-											"$ref": "#/components/schemas/HealthCareCost_mongoose.Types.ObjectId.Binary_"
+											"allOf": [
+												{
+													"$ref": "#/components/schemas/HealthCareCost_mongoose.Types.ObjectId.Binary_"
+												},
+												{
+													"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+												},
+												{
+													"properties": {
+														"__v": {
+															"type": "number",
+															"format": "double"
+														}
+													},
+													"required": [
+														"__v"
+													],
+													"type": "object"
+												}
+											]
 										},
 										"message": {
 											"type": "string"
@@ -25655,7 +26935,26 @@
 								"schema": {
 									"properties": {
 										"result": {
-											"$ref": "#/components/schemas/ExpenseReport_mongoose.Types.ObjectId.Binary_"
+											"allOf": [
+												{
+													"$ref": "#/components/schemas/ExpenseReport_mongoose.Types.ObjectId.Binary_"
+												},
+												{
+													"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+												},
+												{
+													"properties": {
+														"__v": {
+															"type": "number",
+															"format": "double"
+														}
+													},
+													"required": [
+														"__v"
+													],
+													"type": "object"
+												}
+											]
 										},
 										"message": {
 											"type": "string"
@@ -26452,7 +27751,26 @@
 								"schema": {
 									"properties": {
 										"result": {
-											"$ref": "#/components/schemas/ExpenseReport_mongoose.Types.ObjectId.Binary_"
+											"allOf": [
+												{
+													"$ref": "#/components/schemas/ExpenseReport_mongoose.Types.ObjectId.Binary_"
+												},
+												{
+													"$ref": "#/components/schemas/Required___id-mongoose.Types.ObjectId__"
+												},
+												{
+													"properties": {
+														"__v": {
+															"type": "number",
+															"format": "double"
+														}
+													},
+													"required": [
+														"__v"
+													],
+													"type": "object"
+												}
+											]
 										},
 										"message": {
 											"type": "string"
@@ -26906,298 +28224,6 @@
 						}
 					}
 				}
-			}
-		},
-		"/documentFile": {
-			"get": {
-				"operationId": "GetOwn",
-				"responses": {
-					"200": {
-						"description": "Document file",
-						"content": {
-							"application/pdf": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							},
-							"image/jpeg": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							},
-							"image/png": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							}
-						}
-					}
-				},
-				"tags": [
-					"Document File"
-				],
-				"security": [
-					{
-						"cookieAuth": [
-							"user"
-						]
-					},
-					{
-						"httpBearer": [
-							"user"
-						]
-					}
-				],
-				"parameters": [
-					{
-						"in": "query",
-						"name": "_id",
-						"required": true,
-						"schema": {
-							"type": "string"
-						}
-					}
-				]
-			},
-			"delete": {
-				"operationId": "DeleteOwn",
-				"responses": {
-					"200": {
-						"description": "Ok",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/DeleteResult"
-								}
-							}
-						}
-					}
-				},
-				"tags": [
-					"Document File"
-				],
-				"security": [
-					{
-						"cookieAuth": [
-							"user"
-						]
-					},
-					{
-						"httpBearer": [
-							"user"
-						]
-					}
-				],
-				"parameters": [
-					{
-						"in": "query",
-						"name": "_id",
-						"required": true,
-						"schema": {
-							"type": "string"
-						}
-					}
-				]
-			}
-		},
-		"/examine/documentFile": {
-			"get": {
-				"operationId": "GetAny",
-				"responses": {
-					"200": {
-						"description": "Document file",
-						"content": {
-							"application/pdf": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							},
-							"image/jpeg": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							},
-							"image/png": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							}
-						}
-					}
-				},
-				"security": [
-					{
-						"cookieAuth": [
-							"user",
-							"examine/travel"
-						]
-					},
-					{
-						"httpBearer": [
-							"user",
-							"examine/travel"
-						]
-					},
-					{
-						"cookieAuth": [
-							"user",
-							"examine/expenseReport"
-						]
-					},
-					{
-						"httpBearer": [
-							"user",
-							"examine/expenseReport"
-						]
-					},
-					{
-						"cookieAuth": [
-							"user",
-							"examine/healthCareCost"
-						]
-					},
-					{
-						"httpBearer": [
-							"user",
-							"examine/healthCareCost"
-						]
-					}
-				],
-				"parameters": [
-					{
-						"in": "query",
-						"name": "_id",
-						"required": true,
-						"schema": {
-							"type": "string"
-						}
-					}
-				]
-			},
-			"delete": {
-				"operationId": "DeleteAny",
-				"responses": {
-					"200": {
-						"description": "Ok",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/DeleteResult"
-								}
-							}
-						}
-					}
-				},
-				"security": [
-					{
-						"cookieAuth": [
-							"user",
-							"examine/travel"
-						]
-					},
-					{
-						"httpBearer": [
-							"user",
-							"examine/travel"
-						]
-					},
-					{
-						"cookieAuth": [
-							"user",
-							"examine/expenseReport"
-						]
-					},
-					{
-						"httpBearer": [
-							"user",
-							"examine/expenseReport"
-						]
-					},
-					{
-						"cookieAuth": [
-							"user",
-							"examine/healthCareCost"
-						]
-					},
-					{
-						"httpBearer": [
-							"user",
-							"examine/healthCareCost"
-						]
-					}
-				],
-				"parameters": [
-					{
-						"in": "query",
-						"name": "_id",
-						"required": true,
-						"schema": {
-							"type": "string"
-						}
-					}
-				]
-			}
-		},
-		"/admin/documentFile": {
-			"get": {
-				"operationId": "GetAny",
-				"responses": {
-					"200": {
-						"description": "Document file",
-						"content": {
-							"application/pdf": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							},
-							"image/jpeg": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							},
-							"image/png": {
-								"schema": {
-									"type": "string",
-									"format": "byte"
-								}
-							}
-						}
-					}
-				},
-				"tags": [
-					"Admin",
-					"Document File"
-				],
-				"security": [
-					{
-						"cookieAuth": [
-							"admin"
-						]
-					},
-					{
-						"httpBearer": [
-							"admin"
-						]
-					}
-				],
-				"parameters": [
-					{
-						"in": "query",
-						"name": "_id",
-						"required": true,
-						"schema": {
-							"type": "string"
-						}
-					}
-				]
 			}
 		},
 		"/displaySettings": {
@@ -28429,6 +29455,8 @@
 									"name",
 									"_id",
 									"organisation",
+									"parentProject",
+									"projectReviewer",
 									"balance",
 									"budget",
 									"identifier"
@@ -28606,6 +29634,73 @@
 						}
 					}
 				}
+			}
+		},
+		"/create/project/reviewSource": {
+			"get": {
+				"operationId": "GetReviewSource",
+				"responses": {
+					"200": {
+						"description": "Ok",
+						"content": {
+							"application/json": {
+								"schema": {
+									"properties": {
+										"data": {
+											"properties": {
+												"identifier": {
+													"type": "string"
+												},
+												"project": {
+													"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+												},
+												"reviewer": {
+													"$ref": "#/components/schemas/mongoose.Types.ObjectId"
+												}
+											},
+											"required": [
+												"identifier",
+												"project",
+												"reviewer"
+											],
+											"type": "object",
+											"nullable": true
+										}
+									},
+									"required": [
+										"data"
+									],
+									"type": "object"
+								}
+							}
+						}
+					}
+				},
+				"tags": [
+					"Create Users and Projects"
+				],
+				"security": [
+					{
+						"cookieAuth": [
+							"create/usersAndProjects"
+						]
+					},
+					{
+						"httpBearer": [
+							"create/usersAndProjects"
+						]
+					}
+				],
+				"parameters": [
+					{
+						"in": "query",
+						"name": "_id",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
 			}
 		},
 		"/create/project/form": {
