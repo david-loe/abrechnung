@@ -1,33 +1,52 @@
 ---
 
-title: Reisekosten
-description: Wer Reisen beantragen, genehmigen und Reisekostenabrechnungen prüfen darf.
+title: Eine Reise beantragen und abrechnen
+description: Von der Genehmigung bis zur Rückfahrt. Trage Etappen, Fahrkarten, Hotelkosten und Mahlzeiten ein.
+sidebar:
+label: Reisekosten
 ---
 
-## Reise beantragen
+Mara fährt von Leipzig nach Berlin. Sie bleibt eine Nacht und fährt am nächsten Nachmittag zurück. Die Reise hat zwei Etappen. Die Seminargebühr gehört als Auslage zur Reise.
 
-Mit der Berechtigung **Reisekostenabrechnung beantragen** kannst du auf der Seite **Home** eine **Reise beantragen**. Gib Reiseziel, Reisegrund, Zeitraum und Projekt an und reiche den Antrag ein.
+## Vor der Reise
 
-## Reise genehmigen oder ablehnen
+Wähle auf **Home** die Schaltfläche **Reise beantragen**. Gib Ort, Land, Reisegrund, Zeitraum und Projekt an. Ergänze bei Auslandsreisen die zusätzlich eingeblendeten Angaben. Schicke den Antrag mit **Reise beantragen** ab.
 
-Mit **Reisen genehmigen** kannst du Dienstreiseanträge genehmigen oder ablehnen. Du kannst auch eine Reise für eine andere Person anlegen. Diese Reise ist sofort genehmigt.
+- Siehst du **Reise hinzufügen**, darfst du deine Reise direkt anlegen. Nach dem Speichern kannst du mit der Abrechnung beginnen.
+- Wurde der Antrag abgelehnt? Öffne ihn auf **Home**, lies den Kommentar und wähle **Bearbeiten**. Passe die Angaben an und wähle **Reise neu beantragen**.
+- Brauchst du vorab Geld für Hotel oder Fahrkarten? [Beantrage einen Vorschuss](../vorschuesse/).
 
-Wenn dein Antrag abgelehnt wurde, kannst du ihn überarbeiten und erneut einreichen.
+[Reiseantrag im Video](../anleitungen/reise-beantragen/) · [Reisen genehmigen](../genehmigung/)
 
-## Reise ohne Genehmigung anlegen
+## Fahrten eintragen
 
-Mit **Eigene Reisekostenabrechnung ohne Genehmigung initiieren** kannst du deine eigene Reise direkt auf **Home** anlegen. Du kannst dann sofort mit der Abrechnung beginnen.
+Öffne die genehmigte Reise und wähle für jeden Abschnitt **Etappe hinzufügen**. Trage die tatsächlichen Zeiten, Orte, Länder und das Verkehrsmittel ein.
 
-## Reisekosten einreichen
+| Etappe    | Abfahrt                      | Ankunft           |
+| --------- | ---------------------------- | ----------------- |
+| Hinfahrt  | Mittwoch, 8 Uhr in Leipzig   | 10 Uhr in Berlin  |
+| Rückfahrt | Donnerstag, 16 Uhr in Berlin | 18 Uhr in Leipzig |
 
-Erfasse für jede Etappe die Abfahrts- und Ankunftsorte, die Zeiten und das Verkehrsmittel. Ergänze die Kosten und Belege. Reisebezogene Auslagen, etwa eine Teilnahmegebühr, kannst du direkt in der Reise erfassen. Gib für jeden Reisetag an, welche Mahlzeiten bei der Berechnung der Pauschalen berücksichtigt werden sollen.
+- **Bahn** – Wähle **Anderes Verkehrsmittel**. Hast du die Fahrkarte selbst bezahlt, ergänze Betrag, Rechnungsdatum und Beleg. Eine gemeinsame Fahrkarte für Hin- und Rückfahrt rechnest du nur einmal ab.
+- **Eigenes Auto** – Wähle die passende Erstattungsart und gib die gefahrenen Kilometer an. Die App berechnet den Betrag. Ergänze bei Bedarf den Fahrzeugschein.
+- **Ausland** – Prüfe die Länder an den Übergängen zwischen Etappen. Bei einer Fahrt über Mitternacht kann die App nach dem Land fragen, in dem du um Mitternacht warst.
 
-Wähle **Zum Prüfen**, sobald die Abrechnung vollständig ist. Ist für das Projekt eine Projektprüfperson zuständig, geht die Abrechnung zuerst in die fachliche Prüfung.
+### Ich fahre diese Strecke öfter
 
-## Abrechnung prüfen
+Wähle **Etappen importieren**, solange die neue Reise noch keine Etappen hat. Suche eine eigene frühere Reise mit Etappen und wähle **Importieren**. Die App verschiebt die Zeiten passend zum neuen Reisebeginn. Kontrolliere die Uhrzeiten und ergänze die aktuellen Kosten und Belege. Separate Auslagen werden nicht übernommen.
 
-Mit **Reisen prüfen** kannst du die eingereichte Reisekostenabrechnung vollständig einsehen, bei Bedarf bearbeiten oder zur Überarbeitung an die Person zurücksenden, die sie eingereicht hat.
+## Hotel, Teilnahmegebühr und Mahlzeiten
 
-:::note[Zuständigkeit für Projekte]
-Über **Betreute Projekte** kann die Administration die Genehmigung von Reisen und die Prüfung von Reisekostenabrechnungen auf bestimmte Projekte beschränken.
-:::
+Erfasse selbst bezahlte Rechnungen über **Auslage hinzufügen**. Öffne nach dem Eintragen der Etappen **Pauschalen bearbeiten**.
+
+- Hat der Verein das Mittagessen am Mittwoch bezahlt? Entferne in der Zeile für Mittwoch das Häkchen bei **Mittagessen**. Die App passt den Betrag an.
+- Rechnest du die tatsächlichen Hotelkosten ab? Entferne für dieselbe Nacht das Häkchen bei **Übernachtung**.
+- Hast du einen privaten Tag angehängt? Prüfe den **Zweck** für diesen Tag.
+
+## Reise einreichen
+
+Speichere die Auswahl. Vergleiche die Zusammenfassung mit deinen Belegen und prüfe, ob ein erhaltener Vorschuss berücksichtigt ist. Bei überlappenden Etappen vergleiche die Ankunft der ersten mit der Abfahrt der nächsten Etappe. Behebe die markierten Fehler und wähle **Zum Prüfen**.
+
+Auf **Home** kannst du den [Status verfolgen](../status/). Bei einer Rückfrage steht die Reise wieder auf **Genehmigt**. Öffne den Kommentar, berichtige die Angaben und reiche die Reise erneut ein.
+
+[Hin- und Rückfahrt abrechnen](../anleitungen/reise-abrechnen/) · [Pauschalen anpassen](../anleitungen/pauschalen-bearbeiten/)

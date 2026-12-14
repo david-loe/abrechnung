@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=../process.schema.json
+id: krankenkosten-einreichen
+title: Krankenkosten einreichen
+description: Reiche die Rechnung für einen Sehtest ein.
+category: Krankenkosten
+order: 90
+fixture: health-user
+startPath: /user
+prerequisites:
+  - Krankenkosten sind freigeschaltet. Deine Versicherung ist bereits in den Benutzereinstellungen hinterlegt.
+steps:
+  - title: Abrechnung beginnen
+    instruction: Wähle auf „Home“ zuerst „Krankenkosten einreichen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Krankenkosten einreichen
+  - title: Person und Versicherung prüfen
+    instruction: Gib an, wer die Leistung erhalten hat. Prüfe die vorgeschlagene Versicherung.
+    actions:
+      - type: fill
+        target:
+          id: healthCareCostFormPatient
+        value: Mara Muster
+      - type: expectVisible
+        target:
+          text: Beispielkasse
+  - title: Projekt wählen
+    instruction: Wähle das passende Projekt. Mit „Krankenkosten hinzufügen“ legst du die Abrechnung an.
+    actions:
+      - type: click
+        target:
+          placeholder: Projekt
+      - type: click
+        target:
+          role: option
+          name: 001 Büroorganisation
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Krankenkosten hinzufügen
+        closesDialog: true
+      - type: expectVisible
+        target:
+          text: Zusammenfassung
+  - title: Beleg hochladen
+    instruction: Wähle „Krankenkosten hinzufügen“ und lade die Rechnung hoch.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Krankenkosten hinzufügen
+      - type: upload
+        target:
+          id: expenseFormFile
+        receipt: health
+  - title: Rechnung beschreiben
+    instruction: Trage die Leistung und das Rechnungsdatum ein.
+    actions:
+      - type: fill
+        target:
+          role: textbox
+          name: Leistungsbeschreibung
+        value: Sehtest
+      - type: fill
+        target:
+          id: invoiceDateInput
+        value: "2025-12-03"
+  - title: Betrag eintragen
+    instruction: Gib 24,90 € ein. Prüfe Währung, Projekt und Kategorie.
+    actions:
+      - type: fill
+        target:
+          role: spinbutton
+          name: Betrag
+        value: "24.90"
+  - title: Ausgabe speichern
+    instruction: Wähle „Auslage hinzufügen“. Prüfe den Eintrag in der Übersicht.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Auslage hinzufügen
+        closesDialog: true
+      - type: expectVisible
+        target:
+          text: Sehtest
+  - title: Zur Prüfung schicken
+    instruction: Prüfe die Zusammenfassung und wähle „Zum Prüfen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Zum Prüfen
+  - title: Status prüfen
+    instruction: Auf „Home“ siehst du, ob deine Abrechnung schon in der Prüfung ist.
+    actions:
+      - type: expectVisible
+        target:
+          role: row
+          name: Wird Geprüft
+result: Deine Rechnung liegt zur Prüfung vor. Den aktuellen Status findest du unter „Krankenkosten“.

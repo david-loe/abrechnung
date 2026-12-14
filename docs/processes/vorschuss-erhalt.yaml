@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../process.schema.json
+id: vorschuss-erhalt
+title: Erhalt eines Vorschusses bestätigen
+description: Halte fest, wann du die 200 € für die Fortbildung erhalten hast.
+category: Vorschüsse
+order: 120
+fixture: advance-approved
+startPath: /user
+prerequisites:
+  - Der Vorschuss ist genehmigt und du hast das Geld erhalten.
+steps:
+  - title: Vorschuss öffnen
+    instruction: Öffne auf „Home“ unter „Vorschuss“ den Eintrag „Fortbildung Berlin“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Fortbildung Berlin
+  - title: Betrag prüfen
+    instruction: Vergleiche den Betrag mit dem Zahlungseingang. Wähle „Erhalt bestätigen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Erhalt bestätigen
+  - title: Datum bestätigen
+    instruction: Setze das Häkchen und prüfe das Datum unter „Erhalten am“. Wähle „Bestätigen“.
+    actions:
+      - type: check
+        scope: dialog
+        target:
+          checkbox: 1
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Bestätigen
+        closesDialog: true
+  - title: Erhalt nachsehen
+    instruction: Öffne den Vorschuss erneut und prüfe den Eintrag „Erhalten am“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Fortbildung Berlin
+      - type: expectVisible
+        scope: dialog
+        target:
+          text: Erhalten am
+result: Das Eingangsdatum ist gespeichert. Prüfe bei deiner Abrechnung, ob der Vorschuss ausgewählt ist.
+next: reise-abrechnen

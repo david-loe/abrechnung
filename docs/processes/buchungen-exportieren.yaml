@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../process.schema.json
+id: buchungen-exportieren
+title: Buchungen exportieren und abschließen
+description: Erstelle das Buchungspaket und markiere verarbeitete Auslagen als gebucht.
+category: Prüfung und Buchung
+order: 160
+fixture: expense-booking
+startPath: /book/expenseReport
+prerequisites:
+  - Du darfst Auslagen buchen. Die Prüfung ist abgeschlossen und beide Bankverbindungen sind hinterlegt.
+steps:
+  - title: Abrechnung auswählen
+    instruction: Markiere „Büromaterial Dezember“ in der Liste und wähle „Buchungen exportieren“.
+    actions:
+      - type: expectVisible
+        target:
+          text: Büromaterial Dezember
+      - type: click
+        target:
+          selectRow: Büromaterial Dezember
+      - type: click
+        target:
+          role: button
+          name: Buchungen exportieren
+  - title: Auszahlung prüfen
+    instruction: Prüfe Datum, Betrag und Auszahlungskonto für jede aufgeführte Organisation.
+    actions:
+      - type: expectVisible
+        target:
+          label: Datum
+  - title: Paket herunterladen
+    instruction: Wähle im Dialog „Buchungen exportieren“. Öffne die ZIP-Datei und prüfe die enthaltenen Dateien.
+    actions:
+      - type: download
+        scope: dialog
+        target:
+          role: button
+          name: Buchungen exportieren
+  - title: Buchung bestätigen
+    instruction: Wähle „Ja“, wenn die Buchungen als gebucht gelten sollen. Mit „Nein“ bleiben sie offen.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Ja
+        closesDialog: true
+  - title: Gebuchte Abrechnung finden
+    instruction: Blende „Gebucht“ ein. Dort findest du die verarbeitete Abrechnung.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Anzeigen Gebucht
+      - type: expectVisible
+        target:
+          text: Büromaterial Dezember
+result: Der Export enthält die Buchungs-CSV und hier eine SEPA-Datei. Die Überweisung gibst du separat bei deiner Bank frei.

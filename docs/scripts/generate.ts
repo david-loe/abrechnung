@@ -7,7 +7,7 @@ function literal(value: string) {
   return `{${JSON.stringify(value)}}`
 }
 
-export function renderPage(process: Process) {
+export function renderPage(process: Process, next?: Process) {
   const { title, description, id, prerequisites, steps, result } = process
   const lines = [
     '---',
@@ -27,6 +27,7 @@ export function renderPage(process: Process) {
     lines.push(`### ${index + 1}. ${heading}`, '', `<p>${literal(step.instruction)}</p>`, '')
   }
   lines.push('## Ergebnis', '', `<p>${literal(result)}</p>`, '')
+  if (next) lines.push('## Weiter', '', `<a href="../${next.id}/">${literal(next.title)}</a>`, '')
   return lines.join('\n')
 }
 
@@ -34,5 +35,12 @@ export function generatePages(processes: Process[]) {
   const directory = 'src/content/docs/anleitungen'
   rmSync(directory, { recursive: true, force: true })
   mkdirSync(directory, { recursive: true })
-  for (const process of processes) writeFileSync(`${directory}/${process.id}.mdx`, renderPage(process))
+  for (const process of processes)
+    writeFileSync(
+      `${directory}/${process.id}.mdx`,
+      renderPage(
+        process,
+        processes.find(({ id }) => id === process.next)
+      )
+    )
 }

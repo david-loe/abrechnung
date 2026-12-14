@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../process.schema.json
+id: abrechnung-zurueckgeben
+title: Eine Abrechnung zurückgeben
+description: Bitte Mara, den Zweck eines Einkaufs genauer zu beschreiben.
+category: Prüfung und Buchung
+order: 140
+fixture: expense-review
+startPath: /examine/expenseReport
+prerequisites:
+  - Du darfst Auslagen für dieses Projekt prüfen.
+steps:
+  - title: Abrechnung öffnen
+    instruction: Öffne „Büromaterial Dezember“ in der Liste.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Büromaterial Dezember
+  - title: Rückfrage formulieren
+    instruction: Beschreibe im Feld „Kommentar“, was fehlt und wie Mara die Ausgabe ergänzen kann.
+    actions:
+      - type: fill
+        target:
+          id: comment
+        value: Bitte ergänze, wofür du das Papier gekauft hast.
+  - title: Abrechnung zurückgeben
+    instruction: Wähle „Zurück zum Antragsteller“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Zurück zum Antragsteller
+      - type: expectURL
+        path: /examine/expenseReport
+  - title: Rückgabe prüfen
+    instruction: Blende die Abrechnungen mit dem Status „In Arbeit“ ein.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Anzeigen In Arbeit
+      - type: expectVisible
+        target:
+          text: Büromaterial Dezember
+result: Mara kann die Ausgabe korrigieren und die Abrechnung erneut einreichen.
+next: auslagen-korrigieren

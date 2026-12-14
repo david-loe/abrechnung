@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../process.schema.json
+id: fachlich-pruefen
+title: Eine Abrechnung fachlich freigeben
+description: Kontrolliere, ob die Ausgaben zum Projekt gehören.
+category: Prüfung und Buchung
+order: 130
+fixture: project-review
+startPath: /projectReview
+prerequisites:
+  - Du bist für die fachliche Prüfung des Projekts zuständig.
+steps:
+  - title: Abrechnung öffnen
+    instruction: Öffne „Büromaterial Dezember“ in der Liste.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Büromaterial Dezember
+  - title: Ausgabe prüfen
+    instruction: Prüfe die Zuordnung zum Projekt und den Zweck des Einkaufs. Öffne dazu die Position „Kopierpapier“.
+    actions:
+      - type: click
+        target:
+          text: Kopierpapier
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Abbrechen
+        closesDialog: true
+  - title: Fachlich freigeben
+    instruction: Gehört der Einkauf zum Projekt? Wähle „Fachlich freigeben“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Fachlich freigeben
+      - type: expectVisible
+        target:
+          text: Aktuell sind keine Abrechnungen fachlich zu prüfen.
+result: Die Abrechnung geht zur abschließenden Prüfung. In deiner Liste bleiben nur offene Aufgaben.
+next: pruefung-abschliessen

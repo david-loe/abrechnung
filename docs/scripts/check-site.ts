@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readdirSync } from 'node:fs'
 import { preview } from 'astro'
 import { chromium } from 'playwright'
 import { readProcesses } from './schema.ts'
@@ -33,29 +34,65 @@ try {
     const stars = page.getByRole('link', { name: 'GitHub 42 Sterne' })
     assert.equal(await stars.getAttribute('href'), repository)
     const homeLinks = await page.locator('main a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
-    for (const [path, content] of [
+    const homeChapters = new Map([
+      ['erste-schritte', 'Benutzereinstellungen'],
+      ['genehmigung', 'Reisen genehmigen'],
+      ['pruefung', 'Fachlich freigeben'],
+      ['buchhaltung', 'bookings.csv'],
+      ['einrichtung', 'Probelauf'],
+      ['status', 'In fachlicher Prüfung'],
+      ['vorschuesse', 'Erhalt bestätigen'],
+      ['krankenkosten', 'Leistungsempfängers'],
+      ['betrieb', 'mongorestore'],
       ['reisekosten', 'Reisen genehmigen'],
       ['auslagen', 'Auslagen prüfen'],
       ['hosting', 'Demo von abrechnung'],
       ['production-setup', 'davidloe/abrechnung-backend']
-    ]) {
-      const url = `${root}${path}/`
-      assert.ok(
-        homeLinks.some((href) => href && new URL(href, root).href === url),
-        `Link fehlt: ${url}`
-      )
-      assert.equal((await page.goto(url))?.status(), 200)
-      assert.ok((await page.locator('main').textContent())?.includes(content), path)
+    ])
+    const processes = readProcesses()
+    const chapters = readdirSync('src/content/docs')
+      .filter((file) => file !== 'index.mdx' && /\.mdx?$/.test(file))
+      .map((file) => file.replace(/\.mdx?$/, ''))
+    const paths = new Set([
+      root,
+      `${root}api/`,
+      ...chapters.map((slug) => `${root}${slug}/`),
+      ...processes.map(({ id }) => `${root}anleitungen/${id}/`)
+    ])
+    for (const slug of homeChapters.keys()) {
+      const url = `${root}${slug}/`
+      assert.ok(paths.has(url) && homeLinks.some((href) => href && new URL(href, root).href === url), `Link fehlt: ${url}`)
+    }
+    for (const slug of ['', ...chapters]) {
+      const url = slug ? `${root}${slug}/` : root
+      if (slug) assert.equal((await page.goto(url))?.status(), 200, url)
+      const content = homeChapters.get(slug)
+      if (content) assert.ok((await page.locator('main').textContent())?.includes(content), slug)
+      const links = await page.locator('main a[href]').evaluateAll((anchors) => anchors.map((a) => (a as HTMLAnchorElement).href))
+      for (const href of links) {
+        const target = new URL(href)
+        if (target.origin === new URL(root).origin)
+          assert.ok(paths.has(target.origin + target.pathname), `Ungültiger Link auf ${url}: ${href}`)
+      }
+      await page.setViewportSize({ width: 375, height: 750 })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Mobile Breite: ${url}`)
+      await page.setViewportSize({ width: 1280, height: 720 })
     }
     await stars.waitFor()
     assert.equal(githubRequests, 1)
-    for (const process of readProcesses()) {
+    for (const process of processes) {
       await page.goto(root)
       await page.locator(`.guides a[href="/abrechnung/anleitungen/${process.id}/"]`).click()
       assert.equal(page.url(), `${root}anleitungen/${process.id}/`)
       await page.getByRole('heading', { level: 1, name: process.title, exact: true }).waitFor()
       const article = await page.locator('main').textContent()
       for (const step of process.steps) assert.ok(article?.includes(step.instruction), step.title)
+      assert.ok(article?.includes(process.result), process.id)
+      if (process.next) {
+        const href = await page.locator(`main .sl-markdown-content a[href="../${process.next}/"]`).getAttribute('href')
+        assert.ok(href)
+        assert.equal(new URL(href, page.url()).href, `${root}anleitungen/${process.next}/`)
+      }
       const video = page.locator('video')
       const poster = await video.getAttribute('poster')
       assert.equal(poster, `/abrechnung/videos/${process.id}.png`)

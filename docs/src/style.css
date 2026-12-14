@@ -32,21 +32,20 @@
   background-color: var(--sl-color-accent-low);
 }
 
-.guides a {
+.guides {
   display: grid;
-  padding: 1.25rem;
-  border: 1px solid var(--sl-color-gray-5);
-  border-left: 4px solid var(--sl-color-accent);
-  border-radius: 0.6rem;
-  text-decoration: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.5rem;
 }
 
-.guides a:hover {
-  background: var(--sl-color-accent-low);
+.guides section {
+  margin-top: 0;
+  border-top: 1px solid var(--sl-color-gray-5);
+  padding-top: 1rem;
 }
 
-.guides span {
-  color: var(--sl-color-text);
+.guides h3 {
+  font-size: var(--sl-text-lg);
 }
 
 .site-title {

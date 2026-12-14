@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../process.schema.json
+id: auslagen-korrigieren
+title: Eine Rückfrage beantworten
+description: Die Prüfstelle fragt, was du gekauft hast. Ergänze die Beschreibung und reiche die Abrechnung erneut ein.
+category: Auslagenabrechnungen
+order: 40
+fixture: expense-returned
+startPath: /user
+prerequisites:
+  - Die Prüfstelle hat deine Abrechnung zur Überarbeitung zurückgegeben.
+steps:
+  - title: Abrechnung öffnen
+    instruction: Öffne auf „Home“ die Abrechnung „Büromaterial Dezember“.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Büromaterial Dezember
+  - title: Rückfrage lesen
+    instruction: Lies den Kommentar und öffne die betroffene Ausgabe „Einkauf“.
+    actions:
+      - type: expectVisible
+        target:
+          text: Was genau hast du gekauft?
+      - type: click
+        target:
+          text: Einkauf
+  - title: Beschreibung ergänzen
+    instruction: Ersetze „Einkauf“ durch „Kopierpapier“ und speichere die Änderung.
+    actions:
+      - type: fill
+        target:
+          role: textbox
+          name: Beschreibung
+        value: Kopierpapier
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Speichern
+        closesDialog: true
+      - type: expectVisible
+        target:
+          text: Kopierpapier
+  - title: Zur Prüfung schicken
+    instruction: Prüfe die Zusammenfassung und wähle „Zum Prüfen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Zum Prüfen
+  - title: Status prüfen
+    instruction: Auf „Home“ siehst du, ob deine Abrechnung schon in der Prüfung ist.
+    actions:
+      - type: expectVisible
+        target:
+          role: row
+          name: Wird Geprüft
+result: Die Prüfstelle erhält die überarbeitete Abrechnung.
+next: pruefung-abschliessen

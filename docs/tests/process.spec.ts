@@ -28,8 +28,17 @@ describe('Prozesse', () => {
     { id: '../index' },
     { startPath: '//example.org' },
     { startPath: 'https://example.org' },
+    { fixture: 'unknown' },
     { steps: [] },
     { steps: [{ ...example.steps[0], actions: [] }] },
+    ...[
+      { type: 'upload', target: { label: 'Belege' }, receipt: '../private.pdf' },
+      { type: 'fillDate', target: { label: 'Von' }, daysAhead: -1 },
+      { type: 'click', target: { checkbox: 0 } },
+      { type: 'click', target: { id: 'a,button' } },
+      { type: 'click', target: { placeholder: 'Ort' }, occurrence: 0 },
+      { type: 'confirmClick', target: { text: 'Speichern' } }
+    ].map((action) => ({ steps: [{ ...example.steps[0], actions: [action] }] })),
     { steps: [{ ...example.steps[0], actions: [{ type: 'evaluate', value: 'alert(1)' }] }] },
     { steps: [{ ...example.steps[0], actions: [{ type: 'click', target: { role: 'button' } }] }] },
     { steps: [{ ...example.steps[0], actions: [{ type: 'fill', target: { label: 'Name' } }] }] },
@@ -46,6 +55,23 @@ describe('Prozesse', () => {
       expect(readProcesses(dir).map(({ id }) => id)).toEqual(['projekt', 'abrechnung'])
       writeFileSync(join(dir, 'zweite.yaml'), stringify(example))
       expect(() => readProcesses(dir)).toThrow('zweite.yaml: Error: Doppelte Prozess-ID: abrechnung')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('verlinkt einen vorhandenen Folgeschritt und erkennt ungültige Verweise', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'docs-'))
+    try {
+      const file = join(dir, 'abrechnung.yaml')
+      writeFileSync(file, stringify({ ...example, next: 'abrechnung' }))
+      expect(() => readProcesses(dir)).toThrow('Ungültiger Folgeschritt abrechnung')
+      writeFileSync(file, stringify({ ...example, next: 'einreichen' }))
+      expect(() => readProcesses(dir)).toThrow('Ungültiger Folgeschritt einreichen')
+      writeFileSync(join(dir, 'einreichen.yaml'), stringify({ ...example, id: 'einreichen', title: 'Jetzt einreichen', order: 20 }))
+      const [first, next] = readProcesses(dir)
+      expect(renderPage(first, next)).toContain('<a href="../einreichen/">{"Jetzt einreichen"}</a>')
+      expect(renderPage(next)).not.toContain('## Weiter')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

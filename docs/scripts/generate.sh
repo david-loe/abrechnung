@@ -31,7 +31,15 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
-"${compose[@]}" up -d --wait --wait-timeout 120 backend frontend
-# Login links stay in the pipe, never in the browser's recording or a file.
-"${compose[@]}" exec -T backend node --input-type=module - processes/*.yaml < scripts/fixtures/seed.mjs |
-  "${compose[@]}" run --rm --no-deps -T browser
+fixtures="$(node --input-type=module -e '
+  import { readProcesses, roles } from "./scripts/schema.ts"
+  console.log(JSON.stringify(readProcesses().map(({ id, fixture }) => ({ id, fixture, permission: roles[fixture] }))))
+')"
+# Both browsers create the same example users and project identifiers.
+for browser in firefox chromium; do
+  "${compose[@]}" up -d --wait --wait-timeout 120 backend frontend
+  # Login links stay in the pipe, never in the browser's recording or a file.
+  "${compose[@]}" exec -T backend node --input-type=module - "$fixtures" < scripts/fixtures/seed.mjs |
+    "${compose[@]}" run --rm --no-deps -T browser node scripts/runner.ts "$browser"
+  if [[ "$browser" == firefox ]]; then "${compose[@]}" down --volumes; fi
+done

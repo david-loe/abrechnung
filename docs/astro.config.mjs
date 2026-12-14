@@ -17,12 +17,16 @@ export default defineConfig({
       locales: { root: { label: 'Deutsch', lang: 'de' } },
       sidebar: [
         { label: 'Überblick', link: '/' },
-        { label: 'Handbuch', items: ['reisekosten', 'auslagen'] },
+        { label: 'Einstieg', items: ['erste-schritte', 'status', 'vertretung'] },
+        { label: 'Einreichen', items: ['auslagen', 'belege', 'reisekosten', 'vorschuesse', 'krankenkosten'] },
+        { label: 'Genehmigen und prüfen', items: ['genehmigung', 'pruefung'] },
+        { label: 'Buchhaltung', items: ['buchhaltung'] },
+        { label: 'Administration', items: ['einrichtung', 'berechtigungen', 'stammdaten', 'einstellungen', 'integrationen'] },
         {
           label: 'Schritt für Schritt',
-          items: Array.from(groups, ([label, items]) => ({ label, items: items.map(({ id }) => `anleitungen/${id}`) }))
+          items: Array.from(groups, ([label, items]) => ({ label, collapsed: true, items: items.map(({ id }) => `anleitungen/${id}`) }))
         },
-        { label: 'Betrieb', items: ['hosting', 'production-setup'] },
+        { label: 'Betrieb', items: ['hosting', 'production-setup', 'betrieb'] },
         { label: 'REST-API', link: '/api/' }
       ],
       customCss: ['./src/style.css']

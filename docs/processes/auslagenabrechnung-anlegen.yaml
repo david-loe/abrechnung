@@ -65,4 +65,5 @@ steps:
       name: Büromaterial Dezember
       project: "001"
 
-result: Die Abrechnung ist gespeichert. Der rote Hinweis zeigt, dass sie noch keine Auslagen enthält. Klicke auf „Auslage hinzufügen“, um die erste Ausgabe mit Beleg zu erfassen.
+result: Die Abrechnung ist gespeichert. Im Status „In Arbeit“ kannst du jetzt Auslagen ergänzen.
+next: auslage-erfassen
