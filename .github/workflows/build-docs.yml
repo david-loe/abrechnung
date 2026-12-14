@@ -1,0 +1,61 @@
+name: Build Documentation
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - name: Validate processes and test generator
+        run: |
+          npm --prefix docs ci
+          npm --prefix docs run validate
+          npm --prefix docs test
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: docs-image-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/docs-images
+      - name: Run processes on the tested images and record videos
+        env:
+          DOCS_FRONTEND_IMAGE: abrechnung-frontend
+          DOCS_BACKEND_IMAGE: abrechnung-backend
+        run: |
+          docker load -i "$RUNNER_TEMP/docs-images/backend.tar"
+          docker load -i "$RUNNER_TEMP/docs-images/frontend.tar"
+          npm --prefix docs run generate
+      - name: Build Starlight
+        run: npm --prefix docs run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: openapi-spec
+      - name: Generate Swagger UI
+        uses: Legion2/swagger-ui-action@eff65dc3f193f0a749872be82f74baa35be0797d # v1.3.0
+        with:
+          output: docs/dist/api
+          version: "5.36.0"
+          spec-file: swagger.json
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check published paths, videos and Swagger UI
+        run: npm --prefix docs run check:site -- --api
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: documentation-errors
+          path: docs/.generated/errors/*.png
+          retention-days: 3
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: docs/dist

@@ -41,17 +41,31 @@ jobs:
     with:
       previous-version: "2.6.3"
 
+  documentation:
+    needs: [ production ]
+    uses: ./.github/workflows/build-docs.yml
+
   ci-success:
     name: CI successful
     if: ${{ always() }}
-    needs: [ code-quality, tests, production ]
+    needs: [ code-quality, tests, production, documentation ]
+    outputs:
+      release: ${{ steps.version.outputs.release }}
     runs-on: ubuntu-24.04
     steps:
       - name: Require every check to succeed
         env:
           CHECK_RESULTS: ${{ toJSON(needs) }}
         run: |
-          jq -e 'all(.["code-quality"], .tests, .production; .result == "success")' <<< "$CHECK_RESULTS"
+          jq -e 'all(.["code-quality"], .tests, .production, .documentation; .result == "success")' <<< "$CHECK_RESULTS"
+
+      - name: Identify stable release tags
+        id: version
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
 
   publish-images:
     needs: [ ci-success ]
@@ -66,7 +80,8 @@ jobs:
 
   publish-docs:
     needs: [ ci-success ]
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: needs.ci-success.outputs.release == 'true'
     permissions:
-      contents: write
+      pages: write
+      id-token: write
     uses: ./.github/workflows/publish-docs.yml

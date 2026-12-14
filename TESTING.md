@@ -100,3 +100,18 @@ The exit trap removes only this validation project's services and volumes, inclu
 Backend checks retain the configured development database. Shared users, settings, organisations and projects are restored. The test agent tracks IDs returned by its own mutations, protects IDs that already existed, and removes its own reports, history, receipts and other created entities on shutdown. Unrelated new records are not swept. Run backend suites serially and avoid concurrent manual edits to shared fixtures while they are being restored. Fixtures inserted directly must register their own exact-ID cleanup.
 
 Redis examples use UUID-named queues and clean only those queues. Live exchange-rate provider calls are blocked in backend tests: seed dates/rates with `_exchangeRates.ts`; shutdown restores overwritten rates and removes newly seeded rates. Scope outage injection to its example and restore it in `finally`. Tests must not depend on provider availability, current rates, network timing or unrelated existing records.
+
+## Documentation checks
+
+Use Node 26 and Docker Compose from the repository root. See the [authoring guide](docs/README.md) for process definitions and image reuse.
+
+```bash
+npm --prefix docs ci
+npm --prefix docs run validate
+npm --prefix docs test
+npm --prefix docs run generate
+npm --prefix docs run build
+npm --prefix docs run check:site
+```
+
+The documentation job runs after the production matrix. It reuses both tested images and the backend OpenAPI artifact. Firefox and Chromium perform the same YAML actions with separate synthetic accounts, a real backend, MongoDB and Redis in a disposable Compose project. The example verifies the persisted report with a fresh authenticated API request. Chromium also records the annotated WebM and its poster. Check regenerated text, overlay positioning and reading time when changing the process. The site check plays the generated video under the Pages base path and checks the mobile layout. CI adds Swagger UI under `dist/api/` and runs the same check with `-- --api` before uploading the Pages artifact.

@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "title": {
+      "$ref": "#/definitions/__schema0"
+    },
+    "description": {
+      "$ref": "#/definitions/__schema0"
+    },
+    "category": {
+      "$ref": "#/definitions/__schema0"
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "fixture": {
+      "type": "string",
+      "const": "expense-report-user"
+    },
+    "startPath": {
+      "$ref": "#/definitions/__schema1"
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema0"
+      }
+    },
+    "steps": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema2"
+      }
+    },
+    "result": {
+      "$ref": "#/definitions/__schema0"
+    }
+  },
+  "required": ["id", "title", "description", "category", "order", "fixture", "startPath", "prerequisites", "steps", "result"],
+  "additionalProperties": false,
+  "definitions": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^\\/(?!\\/)[a-zA-Z0-9/_-]*$"
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "instruction": {
+          "$ref": "#/definitions/__schema0"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 30000
+        },
+        "actions": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema3"
+          }
+        },
+        "verifyDraft": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/definitions/__schema0"
+            },
+            "project": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": ["name", "project"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["title", "instruction", "actions"],
+      "additionalProperties": false
+    },
+    "__schema3": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["click", "check", "expectVisible"]
+            },
+            "target": {
+              "$ref": "#/definitions/__schema4"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema5"
+            }
+          },
+          "required": ["type", "target"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["fill", "press", "selectOption"]
+            },
+            "target": {
+              "$ref": "#/definitions/__schema4"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "value": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": ["type", "target", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "expectURL"
+            },
+            "path": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["type", "path"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema4": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "enum": ["button", "heading", "link", "option", "checkbox", "textbox", "combobox", "row", "tab", "menuitem", "spinbutton"]
+            },
+            "name": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": ["role", "name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "label": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": ["label"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "placeholder": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": ["placeholder"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "$ref": "#/definitions/__schema0"
+            }
+          },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema5": {
+      "type": "string",
+      "const": "dialog"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+:root {
+  --sl-color-accent-low: #073730;
+  --sl-color-accent: #1c937f;
+  --sl-color-accent-high: #98e9d8;
+  --sl-content-width: 52rem;
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d3f6ec;
+  --sl-color-accent: #007562;
+  --sl-color-accent-high: #005245;
+}
+
+.guides a {
+  display: grid;
+  padding: 1.25rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-left: 4px solid var(--sl-color-accent);
+  border-radius: 0.6rem;
+  text-decoration: none;
+}
+
+.guides a:hover {
+  background: var(--sl-color-accent-low);
+}
+
+.guides span {
+  color: var(--sl-color-text);
+}

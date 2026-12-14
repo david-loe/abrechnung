@@ -11,3 +11,5 @@
 **/*.log
 
 **/.dependency-sync
+
+docs/

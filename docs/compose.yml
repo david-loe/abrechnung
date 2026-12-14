@@ -1,0 +1,37 @@
+# Overlay for a temporary copy of deploy-compose.yml. All three processes share
+# loopback so the production cookies work without exposing ports on the host.
+services:
+  backend:
+    image: ${DOCS_BACKEND_IMAGE:?}
+    extra_hosts:
+      - "cdn.jsdelivr.net=127.0.0.1"
+    pull_policy: never
+    ports: !reset []
+    healthcheck:
+      start_interval: 1s
+      interval: 2s
+      retries: 20
+  frontend:
+    image: ${DOCS_FRONTEND_IMAGE:?}
+    pull_policy: never
+    ports: !reset []
+    network_mode: service:backend
+    healthcheck:
+      start_interval: 1s
+      interval: 2s
+      retries: 10
+  browser:
+    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:?}-noble
+    network_mode: service:backend
+    user: "${DOCS_UID}:${DOCS_GID}"
+    environment:
+      HOME: /tmp
+    init: true
+    shm_size: 1gb
+    working_dir: /docs
+    volumes:
+      - ${DOCS_DIR}:/docs
+    command: node scripts/runner.ts
+networks:
+  default:
+    internal: true

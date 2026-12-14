@@ -25,9 +25,10 @@ https://github.com/david-loe/abrechnung/assets/56305409/8b31b6a1-e6c4-4bd9-bb76-
 
 ## Dokumentation
 
-### [Anwendung](https://david-loe.github.io/abrechnung-doc/)
-
-#### [REST-API](https://david-loe.github.io/abrechnung/)
+- [Anleitungen mit Videos](https://david-loe.github.io/abrechnung/)
+- [Handbuch zur Anwendung](https://david-loe.github.io/abrechnung-doc/)
+- [REST-API](https://david-loe.github.io/abrechnung/api/)
+- [Anleitungen erstellen und lokal prüfen](docs/README.md)
 
 ## Pauschalbeträge
 
