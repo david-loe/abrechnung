@@ -12,10 +12,8 @@ export default defineConfig({
     starlight({
       title: 'abrechnung',
       logo: { src: './src/assets/receipt.svg', alt: '' },
-      social: [
-        { icon: 'github', label: 'GitHub', href: 'https://github.com/david-loe/abrechnung' },
-        { icon: 'seti:docker', label: 'Docker Hub', href: 'https://hub.docker.com/u/davidloe' }
-      ],
+      components: { SocialIcons: './src/components/ProjectLinks.astro' },
+      social: [{ icon: 'seti:docker', label: 'Docker Hub', href: 'https://hub.docker.com/u/davidloe' }],
       locales: { root: { label: 'Deutsch', lang: 'de' } },
       sidebar: [
         { label: 'Überblick', link: '/' },

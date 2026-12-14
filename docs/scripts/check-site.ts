@@ -12,7 +12,21 @@ try {
     page.setDefaultTimeout(10000)
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
+    const repository = 'https://github.com/david-loe/abrechnung'
+    let githubRequests = 0
+    await page.route('https://api.github.com/repos/david-loe/abrechnung', (route) => {
+      githubRequests++
+      return route.fulfill({ json: { stargazers_count: 42 } })
+    })
     await page.goto(root)
+    const header = page.getByRole('banner')
+    const release = header.getByRole('link', { name: /Versionshinweise/ })
+    const version = (await release.textContent())?.trim()
+    assert.ok(version)
+    assert.match(version, /^v\d+\.\d+\.\d+$/)
+    assert.equal(await release.getAttribute('href'), `${repository}/releases/tag/${version}`)
+    const stars = page.getByRole('link', { name: 'GitHub 42 Sterne' })
+    assert.equal(await stars.getAttribute('href'), repository)
     const homeLinks = await page.locator('main a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
     for (const [path, content] of [
       ['reisekosten', 'Reisen genehmigen'],
@@ -28,6 +42,8 @@ try {
       assert.equal((await page.goto(url))?.status(), 200)
       assert.ok((await page.locator('main').textContent())?.includes(content), path)
     }
+    await stars.waitFor()
+    assert.equal(githubRequests, 1)
     for (const process of readProcesses()) {
       await page.goto(root)
       await page.locator(`.guides a[href="/abrechnung/anleitungen/${process.id}/"]`).click()
@@ -53,6 +69,9 @@ try {
       assert.ok(Number.isFinite(media.duration) && media.duration >= process.steps.length)
       await page.setViewportSize({ width: 375, height: 750 })
       assert.ok(await video.evaluate((element) => element.getBoundingClientRect().right <= innerWidth))
+      await page.locator('.sl-menu-button').click()
+      await stars.waitFor()
+      await page.getByRole('link', { name: `Versionshinweise zu ${version}` }).waitFor()
       await page.setViewportSize({ width: 1280, height: 720 })
     }
     if (process.argv.includes('--api')) {
