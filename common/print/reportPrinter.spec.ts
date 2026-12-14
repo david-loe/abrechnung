@@ -38,7 +38,8 @@ test('ReportPrinter renders configured report type icons and ignores unknown ico
     (identifier) => identifier,
     async () => null,
     async () => null,
-    { ...displaySettings.reportTypeIcons, advance: ['briefcase', 'unknown-report-icon', 'cash-coin'] }
+    { ...displaySettings.reportTypeIcons, advance: ['briefcase', 'unknown-report-icon', 'cash-coin'] },
+    async () => new Set()
   )
 
   const bytes = await printer.print(advance, 'de', {
@@ -83,7 +84,8 @@ test('ReportPrinter renders a foreign-currency advance with an offset', async (t
     (identifier) => identifier,
     async () => null,
     async () => null,
-    displaySettings.reportTypeIcons
+    displaySettings.reportTypeIcons,
+    async () => new Set()
   )
 
   const bytes = await printer.print(foreignAdvance, 'de', {
@@ -138,10 +140,117 @@ function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.f
     translate,
     async () => null,
     async () => null,
-    displaySettings.reportTypeIcons
+    displaySettings.reportTypeIcons,
+    async (ids) => new Set(ids.filter((id) => id === 'organisation'))
   )
   return { category, report, printer }
 }
+
+function groupedExpenseFixture() {
+  const labels = new Map(Object.entries(de.labels).map(([key, text]) => [`labels.${key}`, text]))
+  const { category, report, printer } = expenseReportFixture('Inter', (key) => labels.get(key) ?? key)
+  report.category = null
+  const position = {
+    kind: 'manual' as const,
+    project: report.project,
+    category: { ...category, name: 'Verpflegung' },
+    vatRate: 19,
+    grossAmount: 30
+  }
+  report.expenses = [
+    {
+      _id: 'group',
+      description: 'Einkauf Sommerfest',
+      note: 'Helferteam',
+      cost: {
+        currency: baseCurrency,
+        date: '2026-06-12',
+        receipts: [],
+        positions: [
+          { ...position, description: 'Brötchen', vatRate: 7, grossAmount: 15 },
+          { ...position, description: 'Getränke' },
+          { ...position, description: 'Servietten', category: { ...category, name: 'Material' }, grossAmount: 4.9 }
+        ]
+      }
+    },
+    {
+      _id: 'single',
+      description: 'Miete',
+      cost: { currency: baseCurrency, date: '2026-06-13', receipts: [], positions: [{ ...position, vatRate: 0, grossAmount: 85 }] }
+    }
+  ]
+  return { report, printer }
+}
+
+test('expense PDF indents each position under one description and links the shared receipt once', async (t) => {
+  const { report, printer } = groupedExpenseFixture()
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO8LrH8AAAAASUVORK5CYII=', 'base64')
+  report.expenses[0].cost.receipts.push({ _id: 'receipt', type: 'image/png', data: new Blob([png]), name: 'test.png', owner: user._id })
+  const pages = await readPdf(await printer.print(report, 'de', { metaInformation: false }))
+  t.is(pages.length, 2)
+  const [page] = pages
+  t.deepEqual(
+    page.annotations.map((link) => link.destinationPageIndex),
+    [1]
+  )
+  t.notRegex(page.content, /Position|·/)
+  function item(text: string) {
+    const matches = page.text.filter((part) => part.str.trim().replaceAll('\u00a0', ' ') === text)
+    t.is(matches.length, 1, text)
+    return matches[0]
+  }
+  const main = item('Einkauf Sommerfest')
+  const bread = item('Brötchen')
+  const drinks = item('Getränke')
+  const napkins = item('Servietten')
+  const rent = item('Miete')
+  t.true(main.transform[4] < bread.transform[4])
+  t.is(bread.transform[4], drinks.transform[4])
+  t.is(drinks.transform[4], napkins.transform[4])
+  t.is(main.transform[4], rent.transform[4])
+  t.true(main.transform[5] > bread.transform[5] && bread.transform[5] > drinks.transform[5] && drinks.transform[5] > napkins.transform[5])
+  t.true(item('Kategorie').transform[4] < item('MwSt.').transform[4])
+  t.is(item('Material').transform[5], napkins.transform[5])
+  t.is(item('7 %').transform[5], bread.transform[5])
+  t.is(item('0 %').transform[5], rent.transform[5])
+  t.is(item('Helferteam').transform[5], item('12.6.2026').transform[5])
+  t.is(item('12.6.2026').transform[5], main.transform[5])
+  t.is(item('85,00 €').transform[5], rent.transform[5])
+  t.is(item('4,90 €').transform[5], napkins.transform[5])
+})
+
+test('expense PDF hides disabled VAT rates in mixed reports and removes the column when all are disabled', async (t) => {
+  const { report, printer } = groupedExpenseFixture()
+  const [first] = report.expenses[0].cost.positions
+  first.project = { ...report.project, organisation: 'disabled' }
+  const [mixed] = await readPdf(await printer.print(report, 'de'))
+  t.regex(mixed.content, /MwSt\./)
+  t.regex(mixed.content, /19 %/)
+  t.notRegex(mixed.content, /7 %/)
+  for (const expense of report.expenses) for (const position of expense.cost.positions) position.project = first.project
+  const [disabled] = await readPdf(await printer.print(report, 'de', { notes: false }))
+  t.notRegex(disabled.content, /MwSt|%|Bemerkung|Helferteam/)
+  t.regex(disabled.content, /Kategorie/)
+  t.regex(disabled.content, /Servietten/)
+})
+
+test('expense PDF prints every position once when the expense spans multiple pages', async (t) => {
+  const { report, printer } = groupedExpenseFixture()
+  const [group] = report.expenses
+  report.expenses = [group]
+  const [sample] = group.cost.positions
+  group.cost.positions = Array.from({ length: 60 }, (_, i) => ({ ...sample, description: `Artikel-${i}` }))
+  const pages = await readPdf(await printer.print(report, 'de'))
+  const details = pages.filter((page) => page.content.includes('Artikel-'))
+  t.true(details.length >= 2)
+  for (const page of details) {
+    for (const text of page.text) t.true(text.transform[5] >= printerSettings.pagePadding)
+  }
+  t.deepEqual(
+    details.flatMap((page) => page.content.match(/Artikel-\d+/g) ?? []),
+    group.cost.positions.map((position) => position.description)
+  )
+})
 
 test('PDF prints the project review date and reviewer on separate rows only after a project decision', async (t) => {
   const labels = new Map(Object.entries(de.labels).map(([key, text]) => [`labels.${key}`, text]))
