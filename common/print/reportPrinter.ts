@@ -612,11 +612,12 @@ class ReportPrint<idType extends _id> {
         const name = position.description ?? ''
         const showVat = separateColumns && vatOrganisations.has(position.project.organisation.toString())
         let label = description
-        if (grouped) label = `    ${name}`
+        if (grouped) label = name
         else if (separateColumns && name) label = `${description} – ${name}`
         return {
           ...expense,
           description: label,
+          grouped,
           positionDetails: separateColumns ? '' : `${name} · ${position.category.name} · ${position.vatRate} %`,
           category: position.category.name,
           vat: showVat ? `${formatter.float(position.vatRate)} %` : '',
@@ -627,12 +628,14 @@ class ReportPrint<idType extends _id> {
         }
       })
       if (!grouped) return positions
-      const heading = { ...expense, category: '', vat: '', positionDetails: '', amount: '', date, receipts }
+      const heading = { ...expense, grouped: false, category: '', vat: '', positionDetails: '', amount: '', date, receipts }
       return [heading, ...positions]
     })
+    const positionIndent = this.drawer.font.widthOfTextAtSize('    ', options.fontSize)
     const columns: Column[] = []
     columns.push({
       key: 'description',
+      indent: (row: (typeof rows)[number]) => (row.grouped ? positionIndent : 0),
       width: separateColumns ? 220 : 140,
       alignment: TextAlignment.Left,
       title: this.t('labels.description')
@@ -669,6 +672,14 @@ class ReportPrint<idType extends _id> {
       fn: (receipts: { text: string }[]) => receipts.map((segment) => segment.text).join(', '),
       internalPdfLinkSegments: (receipts) => receipts
     })
+
+    if (separateColumns) {
+      const availableWidth = this.drawer.currentPage.getWidth() - options.xStart - this.drawer.settings.pagePadding
+      const tableWidth = columns.reduce((sum, column) => sum + column.width, 0)
+      if (tableWidth > availableWidth) {
+        for (const column of columns) column.width *= availableWidth / tableWidth
+      }
+    }
 
     const fontSize = options.fontSize + 2
     const headingBottom = this.drawer.drawText(this.t('labels.expenses'), { ...options, fontSize })

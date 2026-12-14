@@ -184,6 +184,8 @@ function groupedExpenseFixture() {
 
 test('expense PDF indents each position under one description and links the shared receipt once', async (t) => {
   const { report, printer } = groupedExpenseFixture()
+  const wrapped = 'Vollkornbrötchen für das gesamte Helferteam'
+  report.expenses[0].cost.positions[0].description = `Brötchen für das große Sommerfest ${wrapped}\nLaugengebäck`
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO8LrH8AAAAASUVORK5CYII=', 'base64')
   report.expenses[0].cost.receipts.push({ _id: 'receipt', type: 'image/png', data: new Blob([png]), name: 'test.png', owner: user._id })
   const pages = await readPdf(await printer.print(report, 'de', { metaInformation: false }))
@@ -200,11 +202,13 @@ test('expense PDF indents each position under one description and links the shar
     return matches[0]
   }
   const main = item('Einkauf Sommerfest')
-  const bread = item('Brötchen')
+  const bread = item('Brötchen für das große Sommerfest')
   const drinks = item('Getränke')
   const napkins = item('Servietten')
   const rent = item('Miete')
-  t.true(main.transform[4] < bread.transform[4])
+  t.is(bread.transform[4] - main.transform[4], 10.125) // Four spaces in 9 pt Inter.
+  t.is(bread.transform[4], item(wrapped).transform[4])
+  t.is(bread.transform[4], item('Laugengebäck').transform[4])
   t.is(bread.transform[4], drinks.transform[4])
   t.is(drinks.transform[4], napkins.transform[4])
   t.is(main.transform[4], rent.transform[4])
@@ -217,6 +221,15 @@ test('expense PDF indents each position under one description and links the shar
   t.is(item('12.6.2026').transform[5], main.transform[5])
   t.is(item('85,00 €').transform[5], rent.transform[5])
   t.is(item('4,90 €').transform[5], napkins.transform[5])
+})
+
+test('expense PDF keeps the receipt column inside the margin on US Letter with VAT and notes', async (t) => {
+  const { report, printer } = groupedExpenseFixture()
+  printer.settings.pageSize = { width: 612, height: 792 }
+  const [page] = await readPdf(await printer.print(report, 'de'))
+  const receipt = page.text.find(({ str }) => str === de.labels.receiptNumber)
+  if (!receipt) throw new Error('Missing receipt column')
+  t.true(receipt.transform[4] + receipt.width <= page.width - printer.settings.pagePadding)
 })
 
 test('expense PDF hides disabled VAT rates in mixed reports and removes the column when all are disabled', async (t) => {
