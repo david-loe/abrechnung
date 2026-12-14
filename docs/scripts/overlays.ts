@@ -23,15 +23,15 @@ export async function highlight(locator: Locator, caption: string, type: Action[
       const edge = rect.top + rect.height / 2 > window.innerHeight / 2 ? 'top' : 'bottom'
       label.style.cssText = `position:absolute;${edge}:${edge === 'top' ? 30 : 145}px;left:50%;transform:translateX(-50%);width:max-content;max-width:85%;
       padding:18px 28px;background:#102338f5;color:white;font:600 26px/1.4 system-ui;
-      border-left:8px solid #35e5b7;border-radius:12px;box-shadow:0 6px 24px #0003`
+      border-left:8px solid #ff9d38;border-radius:12px;box-shadow:0 6px 24px #0003`
       if (type === 'expectURL') {
         overlay.replaceChildren(label)
         return
       }
       const frame = document.createElement('div')
       frame.style.cssText = `position:absolute;left:${rect.left - 5}px;top:${rect.top - 5}px;
-      width:${rect.width + 10}px;height:${rect.height + 10}px;border:4px solid #008b70;
-      border-radius:9px;box-shadow:0 0 0 2px white,0 0 0 8px #15b89c44`
+      width:${rect.width + 10}px;height:${rect.height + 10}px;border:4px solid #e96300;
+      border-radius:9px;box-shadow:0 0 0 2px white,0 0 0 8px #ff8a194d`
       if (readOnly) {
         overlay.replaceChildren(frame, label)
         return
@@ -48,7 +48,7 @@ export async function highlight(locator: Locator, caption: string, type: Action[
       cursor.animate([{ left: `${from.left}px`, top: `${from.top}px` }, {}], { duration: 450, easing: 'ease-out' })
       if (type === 'click' || type === 'check') {
         const ring = document.createElement('div')
-        ring.style.cssText = 'position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:5px solid #008b70'
+        ring.style.cssText = 'position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:5px solid #e96300'
         ring.animate([{ transform: 'scale(0.3)' }, { transform: 'scale(1.7)', opacity: 0 }], { delay: 550, duration: 450, fill: 'both' })
         cursor.append(ring)
       }

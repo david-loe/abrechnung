@@ -8,7 +8,7 @@ import { type Action, type Process, readProcesses, type Target } from './schema.
 
 const frontend = 'http://127.0.0.1:8080'
 const backend = 'http://127.0.0.1:8000'
-const viewport = { width: 1600, height: 900 }
+const viewport = { width: 1440, height: 810 }
 
 function locate(root: Page | Locator, target: Target) {
   if ('role' in target) return root.getByRole(target.role, { name: target.name })

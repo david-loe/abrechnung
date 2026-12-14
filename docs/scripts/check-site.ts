@@ -32,8 +32,8 @@ try {
         duration: element.duration
       }))
       assert.equal(media.src, `${root}videos/${process.id}.webm`)
-      assert.equal(media.width, 1600)
-      assert.equal(media.height, 900)
+      assert.equal(media.width, 1440)
+      assert.equal(media.height, 810)
       assert.ok(Number.isFinite(media.duration) && media.duration >= process.steps.length)
       await page.setViewportSize({ width: 375, height: 750 })
       assert.ok(await video.evaluate((element) => element.getBoundingClientRect().right <= innerWidth))
