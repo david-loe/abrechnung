@@ -27,3 +27,10 @@
 .guides span {
   color: var(--sl-color-text);
 }
+
+.site-title img {
+  height: 2rem;
+  padding: 0.3rem;
+  background: #007562;
+  border-radius: 0.4rem;
+}

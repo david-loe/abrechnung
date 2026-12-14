@@ -12,6 +12,22 @@ try {
     page.setDefaultTimeout(10000)
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
+    await page.goto(root)
+    const homeLinks = await page.locator('main a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+    for (const [path, content] of [
+      ['reisekosten', 'Reisen genehmigen'],
+      ['auslagen', 'Auslagen prüfen'],
+      ['hosting', 'Demo von abrechnung'],
+      ['production-setup', 'davidloe/abrechnung-backend']
+    ]) {
+      const url = `${root}${path}/`
+      assert.ok(
+        homeLinks.some((href) => href && new URL(href, root).href === url),
+        `Link fehlt: ${url}`
+      )
+      assert.equal((await page.goto(url))?.status(), 200)
+      assert.ok((await page.locator('main').textContent())?.includes(content), path)
+    }
     for (const process of readProcesses()) {
       await page.goto(root)
       await page.locator(`.guides a[href="/abrechnung/anleitungen/${process.id}/"]`).click()

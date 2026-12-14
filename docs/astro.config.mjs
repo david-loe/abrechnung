@@ -11,10 +11,20 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'abrechnung',
+      logo: { src: './src/assets/receipt.svg', alt: '' },
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/david-loe/abrechnung' },
+        { icon: 'seti:docker', label: 'Docker Hub', href: 'https://hub.docker.com/u/davidloe' }
+      ],
       locales: { root: { label: 'Deutsch', lang: 'de' } },
       sidebar: [
         { label: 'Überblick', link: '/' },
-        ...Array.from(groups, ([label, items]) => ({ label, items: items.map(({ id }) => `anleitungen/${id}`) })),
+        { label: 'Handbuch', items: ['reisekosten', 'auslagen'] },
+        {
+          label: 'Schritt für Schritt',
+          items: Array.from(groups, ([label, items]) => ({ label, items: items.map(({ id }) => `anleitungen/${id}`) }))
+        },
+        { label: 'Betrieb', items: ['hosting', 'production-setup'] },
         { label: 'REST-API', link: '/api/' }
       ],
       customCss: ['./src/style.css']

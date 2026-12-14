@@ -2,6 +2,10 @@
 
 Eine Datei in `docs/processes/` beschreibt den Ablauf, den Text der Anleitung und die erwarteten Ergebnisse. Das [Beispiel für Auslagen](processes/auslagenabrechnung-anlegen.yaml) erstellt eine echte Abrechnung in einer temporären Installation. Das Video beginnt nach der Anmeldung.
 
+## Handbuch bearbeiten
+
+Die Startseite und die Kapitel zu Reisekosten, Auslagen, Hosting und Produktionsbetrieb stammen aus [abrechnung-doc](https://github.com/david-loe/abrechnung-doc/tree/cdcc2e64897e18e1547bb55bc15471c6fbf3788e). Pflege diese Inhalte direkt in `docs/src/content/docs/` und die Navigation in `docs/astro.config.mjs`. Die Installationsanleitung bindet `deploy-compose.yml` aus demselben Checkout ein. Der Unterordner `anleitungen/` bleibt für automatisch erzeugte Seiten reserviert.
+
 ## Lokal starten
 
 Du brauchst Node.js ab Version 26, npm, Bash, OpenSSL, Docker und Docker Compose mit Unterstützung für `!reset` und `start_interval`. Führe die Befehle im Repository-Stamm aus.

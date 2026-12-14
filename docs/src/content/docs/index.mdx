@@ -1,13 +1,31 @@
 ---
-title: Anleitungen für abrechnung
-description: Schritt für Schritt durch deine Abrechnung mit kurzen Anleitungsvideos.
+title: Handbuch für abrechnung
+description: Reisekosten, Auslagen und Krankenkosten digital abrechnen. Hier findest du die Abläufe, Videoanleitungen und Hinweise zur Installation.
 ---
 
+import { CardGrid, LinkCard } from '@astrojs/starlight/components'
 import { readProcesses } from '../../../scripts/schema.ts'
 
-Hier findest du zu jedem Ablauf ein kurzes Video und eine Anleitung zum Nachlesen. Die Beispiele zeigen die deutsche Oberfläche mit fiktiven Projekten und Konten.
+Mit **abrechnung** erfasst du Reisekosten, Auslagen und Krankenkosten. Bei Reisen berechnet die App die Pauschalen automatisch, auch für Reisen ins Ausland.
 
-## Anleitungen
+## Abrechnungen
+
+<CardGrid>
+  <LinkCard
+    title="Reisekosten"
+    description="Eine Reise beantragen, genehmigen und nach der Rückkehr abrechnen."
+    href={`${import.meta.env.BASE_URL}reisekosten/`}
+  />
+  <LinkCard
+    title="Auslagen"
+    description="Eine Abrechnung anlegen, zur Prüfung einreichen und bei Rückfragen überarbeiten."
+    href={`${import.meta.env.BASE_URL}auslagen/`}
+  />
+</CardGrid>
+
+## Schritt für Schritt
+
+Jede Anleitung zeigt den Ablauf im Video und beschreibt die Schritte zum Nachlesen. Die Beispiele verwenden fiktive Projekte und Konten.
 
 <div class="guides">
   {readProcesses().map(({ id, title, description }) => (
@@ -18,7 +36,8 @@ Hier findest du zu jedem Ablauf ein kurzes Video und eine Anleitung zum Nachlese
   ))}
 </div>
 
-## Weitere Dokumentation
+## Betrieb und Schnittstellen
 
-- [Handbuch zur Anwendung](https://david-loe.github.io/abrechnung-doc/)
-- <a href={`${import.meta.env.BASE_URL}api/`}>REST-API mit Swagger UI</a>
+- [Demo und Hosting](./hosting/)
+- [Installation auf dem eigenen Server](./production-setup/)
+- [REST-API mit Swagger UI](./api/)
