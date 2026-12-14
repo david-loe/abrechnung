@@ -6,6 +6,7 @@
 - No fallback or legacy layers; use only current, clean, idiomatic solutions.
 - Make focused changes; avoid unrelated refactors.
 - Preserve existing architecture and conventions unless explicitly asked for or approved.
+- Avoid duplicate structures and redundant implementations. Consistently reuse existing, actively used paths, functions, interfaces, and architectural structures.
 - Performance matters: prefer solutions that keep runtime fast for end users.
 - Preserve meaningful regression coverage when replacing tests; see [TESTING.md](TESTING.md)
 - Prefer Docker Compose from the repo root
