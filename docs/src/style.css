@@ -57,7 +57,3 @@
 .site-title img {
   height: 1.75rem;
 }
-
-:root[data-theme="light"] .site-title img {
-  filter: invert(1);
-}
