@@ -2,8 +2,7 @@
 
 title: Sicherungen, Updates und Fehlersuche
 description: Sichere eine selbst betriebene Installation, prüfe die Wiederherstellung und begleite ein Update.
-sidebar:
-label: Laufender Betrieb
+sidebar: { label: "Laufender Betrieb" }
 ---
 
 Die Befehle gelten für die [Produktionsinstallation](../production-setup/) mit Docker Compose und der MongoDB-Datenbank `abrechnung`. Führe sie im Verzeichnis der Installation aus. Wenn ihr eine externe Datenbank verwendet, nutze das Sicherungsverfahren eures Anbieters.

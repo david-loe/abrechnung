@@ -2,8 +2,7 @@
 
 title: Reisen und Vorschüsse genehmigen
 description: Entscheide über Anträge, begründe eine Ablehnung und ziehe eine Genehmigung bei Bedarf zurück.
-sidebar:
-label: Anträge entscheiden
+sidebar: { label: "Anträge entscheiden" }
 ---
 
 Mara möchte eine Fortbildung besuchen. Vorab entscheidest du, ob die Reise stattfinden kann. Nach der Rückkehr geht ihre Abrechnung in die [Prüfung der Kosten](../pruefung/). Für diese beiden Aufgaben gibt es eigene Rechte.

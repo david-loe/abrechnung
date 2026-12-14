@@ -2,8 +2,7 @@
 
 title: Eine Reise beantragen und abrechnen
 description: Von der Genehmigung bis zur Rückfahrt. Trage Etappen, Fahrkarten, Hotelkosten und Mahlzeiten ein.
-sidebar:
-label: Reisekosten
+sidebar: { label: "Reisekosten" }
 ---
 
 Mara fährt von Leipzig nach Berlin. Sie bleibt eine Nacht und fährt am nächsten Nachmittag zurück. Die Reise hat zwei Etappen. Die Seminargebühr gehört als Auslage zur Reise.

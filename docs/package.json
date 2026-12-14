@@ -7,7 +7,7 @@
   },
   "scripts": {
     "schema": "node scripts/validate.ts --write-schema",
-    "validate": "node scripts/validate.ts",
+    "validate": "node scripts/validate.ts && astro sync",
     "test": "tsc --noEmit && vitest run",
     "generate": "bash scripts/generate.sh",
     "build": "astro build",

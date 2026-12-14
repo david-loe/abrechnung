@@ -2,8 +2,7 @@
 
 title: Wer ist jetzt dran?
 description: Was der Status auf Home bedeutet, wann du selbst nachbessern kannst und wo du deinen Bericht findest.
-sidebar:
-label: Status und Rückfragen
+sidebar: { label: "Status und Rückfragen" }
 ---
 
 Öffne **Home** und suche deine Abrechnung. Am Status in der Liste siehst du, wie weit sie ist.

@@ -2,8 +2,7 @@
 
 title: Projekte, Konten und Kategorien
 description: Richte die Zuordnung zur Buchhaltung ein, verteile die fachliche Prüfung und importiere mehrere Datensätze.
-sidebar:
-label: Stammdaten und CSV
+sidebar: { label: "Stammdaten und CSV" }
 ---
 
 Mara kauft Papier für ein Seminar. Das **Projekt** sagt, wofür sie das Geld ausgegeben hat. Die **Kategorie** beschreibt die Art der Ausgabe. Über das **Sachkonto** landet die Ausgabe an der richtigen Stelle im Buchungsexport.

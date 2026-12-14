@@ -2,6 +2,12 @@
 set -euo pipefail
 
 playwright_version="$(node -p "require('./docs/package.json').devDependencies.playwright")"
+browser_image="mcr.microsoft.com/playwright:v${playwright_version}-noble"
+# Fetch the browsers while the previous release starts up.
+if ! docker image inspect "$browser_image" >/dev/null 2>&1; then
+  docker pull "$browser_image" &
+  browser_pull=$!
+fi
 test_dir="$RUNNER_TEMP/frontend-migration"
 mkdir -p "$test_dir"
 npm install --prefix "$test_dir" --no-save --package-lock=false "playwright@$playwright_version"
@@ -14,7 +20,7 @@ cleanup() {
   docker rm -f frontend-migration-previous frontend-migration-current >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
-# Same source release as the backend migration above. These are the
+# Same source release as the backend migration. These are the
 # actual production images; no application source or dist is mounted.
 docker run -d --name frontend-migration-previous -p 127.0.0.1:18765:8080 \
   -e VITE_FRONTEND_URL=http://127.0.0.1:18767 -e VITE_BACKEND_URL=http://127.0.0.1:18767/api \
@@ -171,6 +177,7 @@ try {
 }
 EOF
 # The tests and production images communicate over the runner's loopback ports.
+if [[ -n "${browser_pull:-}" ]]; then wait "$browser_pull"; fi
 docker run --rm --init --ipc=host --network=host --env PREVIOUS_VERSION \
   --mount "type=bind,source=$test_dir,target=/tests,readonly" --workdir /tests \
-  "mcr.microsoft.com/playwright:v${playwright_version}-noble" node test.mjs
+  "$browser_image" node test.mjs

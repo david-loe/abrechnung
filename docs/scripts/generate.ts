@@ -7,20 +7,14 @@ function literal(value: string) {
   return `{${JSON.stringify(value)}}`
 }
 
-export function renderPage(process: Process, next?: Process) {
+export function renderPage(process: Process, next?: Process, withVideo = true) {
   const { title, description, id, prerequisites, steps, result } = process
-  const lines = [
-    '---',
-    stringify({ title, description }).trimEnd(),
-    '---',
-    '',
-    "import ProcessVideo from '../../../components/ProcessVideo.astro'",
-    '',
-    `<p>${literal(description)}</p>`,
-    ''
-  ]
+  const lines = ['---', stringify({ title, description }).trimEnd(), '---', '']
+  if (withVideo) lines.push("import ProcessVideo from '../../../components/ProcessVideo.astro'", '')
+  lines.push(`<p>${literal(description)}</p>`, '')
   if (prerequisites.length) lines.push('## Voraussetzungen', '', ...prerequisites.map((item) => `- ${literal(item)}`), '')
-  lines.push('## Video', '', `<ProcessVideo id="${id}" title={frontmatter.title} />`, '', '## Schritt für Schritt', '')
+  if (withVideo) lines.push('## Video', '', `<ProcessVideo id="${id}" title={frontmatter.title} />`, '')
+  lines.push('## Schritt für Schritt', '')
   for (const [index, step] of steps.entries()) {
     // Starlight also uses the Markdown heading text for its table of contents.
     const heading = step.title.replace(/[^\p{L}\p{N} ]/gu, (char) => `&#${char.codePointAt(0)};`)
@@ -31,7 +25,7 @@ export function renderPage(process: Process, next?: Process) {
   return lines.join('\n')
 }
 
-export function generatePages(processes: Process[]) {
+export function generatePages(processes: Process[], withVideo: boolean) {
   const directory = 'src/content/docs/anleitungen'
   rmSync(directory, { recursive: true, force: true })
   mkdirSync(directory, { recursive: true })
@@ -40,7 +34,8 @@ export function generatePages(processes: Process[]) {
       `${directory}/${process.id}.mdx`,
       renderPage(
         process,
-        processes.find(({ id }) => id === process.next)
+        processes.find(({ id }) => id === process.next),
+        withVideo
       )
     )
 }

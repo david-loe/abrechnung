@@ -2,6 +2,10 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --no-video ) ]]; then
+  echo "Usage: npm run generate [-- --no-video]" >&2
+  exit 2
+fi
 npm run validate
 export DOCS_DIR="$PWD" DOCS_UID="$(id -u)" DOCS_GID="$(id -g)"
 export PLAYWRIGHT_VERSION="$(node -p "require('./package.json').devDependencies.playwright")"
@@ -31,6 +35,8 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
+# Pull the large browser image alongside MongoDB and Redis before creating login links.
+"${compose[@]}" pull --policy missing db redis browser
 fixtures="$(node --input-type=module -e '
   import { readProcesses, roles } from "./scripts/schema.ts"
   console.log(JSON.stringify(readProcesses().map(({ id, fixture }) => ({ id, fixture, permission: roles[fixture] }))))
@@ -40,6 +46,6 @@ for browser in firefox chromium; do
   "${compose[@]}" up -d --wait --wait-timeout 120 backend frontend
   # Login links stay in the pipe, never in the browser's recording or a file.
   "${compose[@]}" exec -T backend node --input-type=module - "$fixtures" < scripts/fixtures/seed.mjs |
-    "${compose[@]}" run --rm --no-deps -T browser node scripts/runner.ts "$browser"
+    "${compose[@]}" run --rm --no-deps -T browser node scripts/runner.ts "$browser" "$@"
   if [[ "$browser" == firefox ]]; then "${compose[@]}" down --volumes; fi
 done

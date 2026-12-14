@@ -2,8 +2,7 @@
 
 title: Auslagen abrechnen
 description: Ein Einkauf, mehrere Projekte oder eine ganze Monatsabrechnung. So ordnest du Ausgaben und Belege zu.
-sidebar:
-label: Auslagen
+sidebar: { label: "Auslagen" }
 ---
 
 Du hast Kopierpapier fürs Büro bezahlt? Lege dafür eine Auslagenabrechnung an. Gehört die Ausgabe zu einer konkreten Reise, etwa die Teilnahmegebühr für ein Seminar, erfasse sie direkt [in der Reise](../reisekosten/).

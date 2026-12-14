@@ -2,8 +2,7 @@
 
 title: Krankenkosten einreichen
 description: Ordne eine Rechnung der behandelten Person und der richtigen Versicherung zu.
-sidebar:
-label: Krankenkosten
+sidebar: { label: "Krankenkosten" }
 ---
 
 Du möchtest die Rechnung für einen Sehtest einreichen? Halte die Rechnung bereit und prüfe, für wen die Leistung erbracht wurde.

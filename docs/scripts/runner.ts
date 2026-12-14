@@ -99,9 +99,11 @@ async function verifyDraft(page: Page, expected: { name: string; project: string
   assert.equal(data.state, 10, 'Status IN_WORK erwartet')
 }
 
+// Keep magic-link callbacks sequential even when the browser actions run in parallel.
+let pendingLogin = Promise.resolve()
+
 async function run(browser: Browser, process: Process, login: string) {
   const name = browser.browserType().name()
-  const record = name === 'chromium'
   const context = await browser.newContext({
     locale: 'de-DE',
     timezoneId: 'Europe/Berlin',
@@ -115,8 +117,11 @@ async function run(browser: Browser, process: Process, login: string) {
   let step = 0
   try {
     assert.ok(login?.startsWith(`${backend}/auth/magiclogin/callback?`))
-    const auth = await context.request.get(login, { maxRedirects: 0, timeout: 60000 }).catch(() => undefined)
-    assert.equal(auth?.status(), 302, 'Demo-Anmeldung fehlgeschlagen')
+    pendingLogin = pendingLogin.then(async () => {
+      const auth = await context.request.get(login, { maxRedirects: 0, timeout: 60000 }).catch(() => undefined)
+      assert.equal(auth?.status(), 302, 'Demo-Anmeldung fehlgeschlagen')
+    })
+    await pendingLogin
     page = await context.newPage()
     page.on('pageerror', (error) => errors.push(error.message))
     await page.goto(frontend + process.startPath, { waitUntil: 'domcontentloaded', timeout: 60000 })
@@ -144,8 +149,8 @@ async function run(browser: Browser, process: Process, login: string) {
   } finally {
     await context.close()
   }
-  const video = page.video()
   if (record) {
+    const video = page.video()
     assert.ok(video)
     await video.saveAs(`.generated/videos/${process.id}.webm`)
     await video.delete()
@@ -156,19 +161,37 @@ const processes = readProcesses()
 const { sessions, receipts } = JSON.parse(readFileSync(0, 'utf8'))
 const today = new Date().toISOString().slice(0, 10)
 const engine = process.argv[2] === 'firefox' ? firefox : chromium
+const record = engine === chromium && !process.argv.includes('--no-video')
 rmSync('.generated', { recursive: true, force: true })
-mkdirSync('.generated/videos', { recursive: true })
-// Release the browser and its video encoder between recordings.
-for (const process of processes) {
-  const browser = await engine.launch()
+if (record) mkdirSync('.generated/videos', { recursive: true })
+
+// Share the browser for checks. Each recording gets a fresh browser to release its video encoder.
+const sharedBrowser = record ? undefined : await engine.launch()
+async function runProcess(process: Process) {
+  const browser = sharedBrowser ?? (await engine.launch())
   try {
     await run(browser, process, sessions[process.id])
   } finally {
-    await browser.close()
+    if (!sharedBrowser) await browser.close()
   }
 }
-if (engine === chromium) {
-  generatePages(processes)
+
+// Each process has its own account. Admins change shared data, so run those last, one at a time.
+const independent = processes.filter((process) => process.fixture !== 'admin').values()
+async function worker() {
+  for (const process of independent) await runProcess(process)
+}
+try {
+  await Promise.all([worker(), worker()])
+  for (const process of processes) {
+    if (process.fixture === 'admin') await runProcess(process)
+  }
+} finally {
+  await sharedBrowser?.close()
+}
+
+if (engine === chromium) generatePages(processes, record)
+if (record) {
   mkdirSync('public', { recursive: true })
   rmSync('public/videos', { recursive: true, force: true })
   renameSync('.generated/videos', 'public/videos')

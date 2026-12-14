@@ -2,8 +2,7 @@
 
 title: Für eine andere Person abrechnen
 description: Eine Vollmacht anbieten, annehmen, nutzen und wieder beenden.
-sidebar:
-label: Vertretung
+sidebar: { label: "Vertretung" }
 ---
 
 Du möchtest, dass eine Kollegin während deiner Abwesenheit abrechnet? Gib ihr über die **Benutzereinstellungen** eine Vollmacht. Sie arbeitet dann mit ihrer eigenen Anmeldung.

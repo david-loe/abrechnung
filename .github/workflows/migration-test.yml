@@ -36,29 +36,23 @@ jobs:
   tests:
     uses: ./.github/workflows/build-and-test.yml
 
-  production:
-    uses: ./.github/workflows/production-build.yml
-    with:
-      previous-version: "2.6.3"
-
-  documentation:
-    needs: [ production ]
-    uses: ./.github/workflows/build-docs.yml
-
-  ci-success:
-    name: CI successful
-    if: ${{ always() }}
-    needs: [ code-quality, tests, production, documentation ]
+  validate-docs:
+    name: Validate documentation
+    runs-on: ubuntu-24.04
     outputs:
       release: ${{ steps.version.outputs.release }}
-    runs-on: ubuntu-24.04
     steps:
-      - name: Require every check to succeed
-        env:
-          CHECK_RESULTS: ${{ toJSON(needs) }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - name: Validate processes and test generator
         run: |
-          jq -e 'all(.["code-quality"], .tests, .production, .documentation; .result == "success")' <<< "$CHECK_RESULTS"
-
+          npm --prefix docs ci
+          npm --prefix docs run validate
+          npm --prefix docs test
       - name: Identify stable release tags
         id: version
         if: github.event_name == 'push' && github.ref_type == 'tag'
@@ -66,6 +60,50 @@ jobs:
           if [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           fi
+
+  production:
+    uses: ./.github/workflows/production-build.yml
+    with:
+      previous-version: &previous-version "2.6.3"
+
+  frontend-migration:
+    name: Frontend upgrade in Firefox and Chromium
+    needs: [ production ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: production-image-frontend
+          path: ${{ runner.temp }}
+      - name: Test production frontend upgrade
+        env:
+          PREVIOUS_VERSION: *previous-version
+          FRONTEND_IMAGE: abrechnung-frontend
+        run: |
+          docker load -i "$RUNNER_TEMP/frontend.tar"
+          bash .github/scripts/frontend-migration.sh
+
+  documentation:
+    needs: [ production, validate-docs ]
+    uses: ./.github/workflows/build-docs.yml
+    with:
+      release: ${{ needs.validate-docs.outputs.release == 'true' }}
+
+  ci-success:
+    name: CI successful
+    if: ${{ always() }}
+    needs: [ code-quality, tests, production, validate-docs, frontend-migration, documentation ]
+    outputs:
+      release: ${{ needs.validate-docs.outputs.release }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require every check to succeed
+        env:
+          CHECK_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -e 'all(.[]; .result == "success")' <<< "$CHECK_RESULTS"
 
   publish-images:
     needs: [ ci-success ]

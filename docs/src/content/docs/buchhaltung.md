@@ -2,8 +2,7 @@
 
 title: Buchungen und Zahlungen vorbereiten
 description: Wähle geprüfte Vorgänge aus, exportiere CSV und SEPA und halte fest, was bereits gebucht ist.
-sidebar:
-label: Export und Buchung
+sidebar: { label: "Export und Buchung" }
 ---
 
 Öffne **Auslagen buchen**, **Reisen buchen**, **Krankenkosten buchen** oder **Vorschüsse buchen**. In der Liste stehen abgeschlossene Prüfungen beziehungsweise genehmigte Vorschüsse aus deinen betreuten Projekten.

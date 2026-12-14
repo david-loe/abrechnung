@@ -2,8 +2,7 @@
 
 title: Abrechnungen prüfen und zurückgeben
 description: Wie du fachlich freigibst, Belege kontrollierst und Rückfragen klärst.
-sidebar:
-label: Abrechnungen prüfen
+sidebar: { label: "Abrechnungen prüfen" }
 ---
 
 Sollst du vorab über eine Reise oder einen Vorschuss entscheiden? Dann öffne die Anleitung [Anträge genehmigen](../genehmigung/).

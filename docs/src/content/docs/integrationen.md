@@ -2,8 +2,7 @@
 
 title: Hintergrundaufgaben und Aufbewahrung
 description: Prüfe fehlgeschlagene Aufgaben, plane die Aktualisierung der Pauschalen und steuere die automatische Löschung.
-sidebar:
-label: Integrationen und Wartung
+sidebar: { label: "Integrationen und Wartung" }
 ---
 
 ## Eine E-Mail fehlt oder eine Übertragung ist fehlgeschlagen

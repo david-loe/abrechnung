@@ -41,33 +41,14 @@ jobs:
       - name: Test backend migration
         if: matrix.package == 'backend'
         run: bash .github/scripts/backend-migration.sh
-      - name: Extract OpenAPI spec from the production image
-        if: matrix.package == 'backend'
-        run: |
-          container_id="$(docker create abrechnung-backend)"
-          trap 'docker rm "$container_id" >/dev/null' EXIT
-          docker cp "$container_id:/build/dist/swagger.json" "$RUNNER_TEMP/swagger.json"
-      - name: Upload OpenAPI spec
-        if: matrix.package == 'backend'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: openapi-spec
-          path: ${{ runner.temp }}/swagger.json
-          if-no-files-found: error
-          retention-days: 1
       - name: Smoke-test immutable frontend image with runtime configuration
         if: matrix.package == 'frontend'
         run: bash .github/scripts/frontend-smoke.sh
-      - name: Test production frontend upgrade in Firefox and Chromium
-        if: matrix.package == 'frontend'
-        env:
-          FRONTEND_IMAGE: abrechnung-frontend
-        run: bash .github/scripts/frontend-migration.sh
-      - name: Export tested production image for documentation
+      - name: Export production image for browser checks
         run: docker save "abrechnung-${{ matrix.package }}" -o "$RUNNER_TEMP/${{ matrix.package }}.tar"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: docs-image-${{ matrix.package }}
+          name: production-image-${{ matrix.package }}
           path: ${{ runner.temp }}/${{ matrix.package }}.tar
           if-no-files-found: error
           retention-days: 1

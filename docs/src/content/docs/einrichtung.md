@@ -2,8 +2,7 @@
 
 title: Die Organisation einrichten
 description: Ein Leitfaden für die erste Einrichtung, vom Administrationszugang bis zum erfolgreichen Probelauf.
-sidebar:
-label: Ersteinrichtung
+sidebar: { label: "Ersteinrichtung" }
 ---
 
 Am Ende dieses Leitfadens kann Mara einen Bon einreichen, Nina die Ausgabe für ihr Projekt freigeben und Lea die Abrechnung prüfen. Die Buchhaltung kann anschließend die Buchungen exportieren.

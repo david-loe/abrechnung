@@ -85,6 +85,14 @@ describe('Prozesse', () => {
     expect(page).not.toContain('expense-report-user')
   })
 
+  it('rendert im Pull Request die vollständige Textanleitung ohne Videokomponente', () => {
+    const process = processSchema.parse(example)
+    const page = renderPage(process, undefined, false)
+    expect(page).not.toContain('ProcessVideo')
+    expect(page).not.toContain('## Video')
+    expect(page).toMatch(/Voraussetzungen.*Du bist angemeldet.*Schritt für Schritt.*Öffne das Formular.*Gib den Namen ein.*ausgefüllt/s)
+  })
+
   it('behandelt MDX, Anführungszeichen und Zeilenumbrüche als Text', () => {
     const result = 'Text "}\nimport X from "x"\n<X /> {1+1}'
     const page = renderPage(processSchema.parse({ ...example, result }))

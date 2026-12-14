@@ -63,7 +63,7 @@ python3 dev-tools/tests/dependency-sync.py
 
 ## Production and browser checks
 
-The production CI job builds immutable images, runs the existing backend upgrade and frontend smoke checks, then `.github/scripts/frontend-migration.sh`. The script installs the pinned Playwright npm package in `RUNNER_TEMP/frontend-migration` and runs the browser examples against the actual previous/current frontend images. The matching Playwright Docker image provides Chromium, Firefox and their system dependencies. The script uses Docker host networking on Linux so the browser container can reach the frontend images on loopback. The HTTP fixtures simulate backend replies; they do not replace frontend code. Backend API tests cover the real backend separately.
+The production matrix builds immutable images and runs the backend upgrade and frontend smoke checks. A separate job loads the same frontend image and runs `.github/scripts/frontend-migration.sh` in parallel with the documentation build. The script installs the pinned Playwright npm package in `RUNNER_TEMP/frontend-migration` and runs the browser examples against the actual previous/current frontend images. The matching Playwright Docker image provides Chromium, Firefox and their system dependencies. The script uses Docker host networking on Linux so the browser container can reach the frontend images on loopback. The HTTP fixtures simulate backend replies; they do not replace frontend code. Backend API tests cover the real backend separately.
 
 For a local production validation, use separate image tags so the development images remain usable:
 
@@ -114,4 +114,6 @@ npm --prefix docs run build
 npm --prefix docs run check:site
 ```
 
-The documentation job runs after the production matrix. It reuses both tested images and the backend OpenAPI artifact. Firefox and Chromium perform the same YAML actions with separate synthetic accounts, a real backend, MongoDB and Redis in a disposable Compose project. The example verifies the persisted report with a fresh authenticated API request. Chromium also records the annotated WebM and its poster. Check regenerated text, overlay positioning and reading time when changing the process. The site check plays the generated video under the Pages base path and checks the mobile layout. CI adds Swagger UI under `dist/api/` and runs the same check with `-- --api` before uploading the Pages artifact.
+The validation job checks YAML, runs `astro sync` to validate frontmatter and tests the generator alongside the package tests. The browser job reuses both production images. Firefox and Chromium perform all YAML actions with separate synthetic accounts, a real backend, MongoDB and Redis in disposable Compose projects. The expense report example also verifies the saved report through the authenticated API.
+
+For the pull request workflow, use `npm --prefix docs run generate -- --no-video`. This skips recording and reading pauses. Other runs record two independent guides at a time and run administrative changes sequentially. The site check follows one link from the home page to “Auslagenabrechnung anlegen” and checks its text and mobile layout. Video playback and Swagger are outside the test suite. Only stable release tags package Swagger UI and upload the Pages artifact.

@@ -24,6 +24,10 @@ npm --prefix docs run dev
 
 `generate` baut die beiden Produktionsimages und prüft alle Abläufe zuerst mit Firefox. Anschließend zeichnet Chromium die Videos auf. Jeder Browser erhält eine frische Compose-Umgebung aus der Produktionskonfiguration. Die Dienste teilen sich eine interne Verbindung über Loopback. Die Umgebung verwendet eine temporäre Konfiguration, eigene Volumes und keine Host-Ports. Nach dem Durchlauf entfernt das Skript die zugehörigen Dienste und Volumes. Die laufende Entwicklungsversion bleibt unberührt.
 
+Für einen schnellen Durchlauf wie im Pull Request verwende `npm --prefix docs run generate -- --no-video`. Beide Browser führen alle Schritte ohne Aufnahme und Lesepausen aus. Die erzeugten Seiten enthalten dann nur die schriftliche Anleitung. Vorhandene Videodateien bleiben erhalten. Für Seiten mit Video führe `generate` erneut ohne diesen Zusatz aus.
+
+Bis zu zwei unabhängige Abläufe laufen gleichzeitig. Die Anmeldung erfolgt einzeln. Abläufe mit `fixture: admin` ändern gemeinsame Stammdaten und laufen deshalb am Ende nacheinander.
+
 Für wiederholte Aufnahmen mit bereits gebauten Images desselben Stands kannst du beide Namen angeben.
 
 ```bash
@@ -65,12 +69,14 @@ Die erste Kommentarzeile im Beispiel verbindet YAML-Editoren mit `process.schema
 
 ## Ausgabe und Fehler
 
-- Die generierten Seiten in `docs/src/content/docs/anleitungen/` und die Videos samt Vorschaubildern in `docs/public/videos/` werden bei erfolgreicher Generierung ersetzt. Ändere ausschließlich die Quellen. Git ignoriert die Ausgaben.
+- Die generierten Seiten in `docs/src/content/docs/anleitungen/` und die Videos samt Vorschaubildern in `docs/public/videos/` werden bei erfolgreicher Generierung mit Aufnahme ersetzt. Ändere ausschließlich die Quellen. Git ignoriert die Ausgaben.
 - Fehler nennen Prozess, Browser und Schritt. Screenshots nach der Anmeldung liegen in `docs/.generated/errors/` und stehen bei CI-Fehlern drei Tage als Artefakt `documentation-errors` zur Verfügung.
-- Die fertige Website liegt in `docs/dist/`. Die CI prüft die Website einschließlich Swagger mit `npm --prefix docs run check:site -- --api`.
+- Die fertige Website liegt in `docs/dist/`. Mit `npm --prefix docs run check:site` prüfst du den Weg von der Startseite zu „Auslagenabrechnung anlegen“, den Anleitungstext und die mobile Ansicht.
 
 ## Veröffentlichung
 
 Vor der ersten Veröffentlichung unter **Settings → Pages → Build and deployment** die Quelle **GitHub Actions** wählen. In **Settings → Environments → github-pages** die Freigabe für Versions-Tags einrichten. Die Workflow-Prüfung akzeptiert ausschließlich Tag-Pushes im Format `vX.Y.Z`, zum Beispiel `v3.2.4`.
 
-Pull Requests, `main`, Tags und manuelle CI-Läufe bauen und prüfen die Dokumentation. Ein Fehler blockiert auch die Veröffentlichung der Docker-Images. Nur ein erfolgreicher stabiler Tag veröffentlicht das geprüfte Pages-Artefakt. Starlight liegt unter `/abrechnung/`, Swagger unter `/abrechnung/api/` und die OpenAPI-Datei unter `/abrechnung/api/swagger.json`. Der nächste stabile Release ersetzt die gesamte Website.
+Die CI prüft die YAML-Dateien und die Starlight-Metadaten schon während der Pakettests. Nach dem Bau der Produktionsimages laufen die Frontend-Migration und alle Anleitungen parallel. Bei Pull Requests entfällt die Aufnahme. Auf `main`, bei Tags und bei manuellen Läufen entstehen alle Videos. Fehler blockieren auch die Veröffentlichung der Docker-Images.
+
+Nur bei einem stabilen Versions-Tag ergänzt die CI Swagger und lädt die Website für GitHub Pages hoch. Die CI testet weder die Videowiedergabe noch Swagger. Starlight liegt unter `/abrechnung/`, Swagger unter `/abrechnung/api/` und die OpenAPI-Datei unter `/abrechnung/api/swagger.json`. Der nächste stabile Release ersetzt die gesamte Website.

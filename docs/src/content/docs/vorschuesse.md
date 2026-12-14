@@ -2,8 +2,7 @@
 
 title: Einen Vorschuss beantragen und verrechnen
 description: Geld vorab beantragen, den Erhalt bestätigen und den Restbetrag in der Abrechnung prüfen.
-sidebar:
-label: Vorschüsse
+sidebar: { label: "Vorschüsse" }
 ---
 
 Mara braucht 200 € für Fahrkarten und Hotel. Sie beantragt das Geld vor der Reise. Später erfasst sie die selbst bezahlten Kosten in voller Höhe.
