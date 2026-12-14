@@ -1,14 +1,35 @@
 :root {
-  --sl-color-accent-low: #073730;
-  --sl-color-accent: #1c937f;
-  --sl-color-accent-high: #98e9d8;
+  --sl-color-gray-1: #f5f5f5;
+  --sl-color-gray-2: #d4d4d4;
+  --sl-color-gray-3: #a3a3a3;
+  --sl-color-gray-4: #666;
+  --sl-color-gray-5: #404040;
+  --sl-color-gray-6: #262626;
+  --sl-color-black: #171717;
+  --sl-color-accent-low: var(--sl-color-gray-6);
+  --sl-color-accent: var(--sl-color-white);
+  --sl-color-accent-high: var(--sl-color-white);
+  --sl-color-bg-nav: var(--sl-color-bg);
+  --sl-color-bg-sidebar: var(--sl-color-bg);
   --sl-content-width: 52rem;
 }
 
 :root[data-theme="light"] {
-  --sl-color-accent-low: #d3f6ec;
-  --sl-color-accent: #007562;
-  --sl-color-accent-high: #005245;
+  --sl-color-white: #000;
+  --sl-color-black: #fff;
+  --sl-color-gray-1: #171717;
+  --sl-color-gray-2: #333;
+  --sl-color-gray-3: #595959;
+  --sl-color-gray-4: #808080;
+  --sl-color-gray-5: #ccc;
+  --sl-color-gray-6: #eee;
+  --sl-color-gray-7: #fafafa;
+}
+
+.starlight-aside--note {
+  --sl-color-asides-text-accent: var(--sl-color-accent);
+  --sl-color-asides-border: var(--sl-color-accent);
+  background-color: var(--sl-color-accent-low);
 }
 
 .guides a {
@@ -28,9 +49,15 @@
   color: var(--sl-color-text);
 }
 
+.site-title {
+  gap: 0.25rem;
+  font-weight: 400;
+}
+
 .site-title img {
-  height: 2rem;
-  padding: 0.3rem;
-  background: #007562;
-  border-radius: 0.4rem;
+  height: 1.75rem;
+}
+
+:root[data-theme="light"] .site-title img {
+  filter: invert(1);
 }
