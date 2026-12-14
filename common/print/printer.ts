@@ -48,6 +48,7 @@ export interface Column<Type extends {} = any> {
   width: number
   alignment: TextAlignment
   title: string
+  indent?: (row: Type) => number
   // biome-ignore lint/suspicious/noExplicitAny: typing to complex
   fn?: (p: any) => string
   // biome-ignore lint/suspicious/noExplicitAny: typing to complex
@@ -556,13 +557,14 @@ export class PDFDrawer<idType extends _id> {
         const countryCodeForFlag = !isHeader && datum !== undefined ? column.countryCodeForFlag?.(datum) : undefined
         const fontSize = isHeader ? opts.fontSize + 1 : opts.fontSize
         const { descent } = getTextMetrics(this.font, fontSize)
+        const indent = !isHeader && column.indent ? column.indent(data[i]) : 0
         const paddingBottom = Math.max(0, this.settings.cellPadding.bottom - descent)
         const layout = layoutMultilineText(cell + (countryCodeForFlag ? FLAG_PSEUDO_SUFFIX : ''), {
           alignment: isHeader ? TextAlignment.Center : column.alignment,
           font: this.font,
           fontSize,
-          width: column.width - this.settings.cellPadding.x * 3,
-          xStart: x + this.settings.cellPadding.x,
+          width: column.width - this.settings.cellPadding.x * 3 - indent,
+          xStart: x + this.settings.cellPadding.x + indent,
           yStart: y - paddingTop
         })
         rowHeight = Math.max(rowHeight, layout.height + paddingTop + paddingBottom)

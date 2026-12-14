@@ -63,7 +63,11 @@ export function createReportPrinter(
     translateText,
     getDocumentFileBuffer,
     getOrganisationLogo,
-    reportTypeIcons
+    reportTypeIcons,
+    async (ids) => {
+      const enabled = await Organisation.distinct('_id', { _id: { $in: ids }, 'accountingSettings.vatAccountingEnabled': true })
+      return new Set(enabled.map((id) => id.toString()))
+    }
   )
 }
 

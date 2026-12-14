@@ -70,7 +70,8 @@ export class ReportPrinter<idType extends _id> extends Printer<idType> {
     translateFunc: (textIdentifier: string, language: Locale, interpolation?: Record<string, string>) => string,
     getDocumentFileBufferById: PDFDrawer<idType>['getDocumentFileBufferById'],
     getOrganisationLogoIdById: PDFDrawer<idType>['getOrganisationLogoIdById'],
-    reportTypeIcons: DisplaySettings['reportTypeIcons']
+    reportTypeIcons: DisplaySettings['reportTypeIcons'],
+    private readonly getVatOrganisationIds: (ids: string[]) => Promise<Set<string>>
   ) {
     super(settings, formatter, translateFunc, getDocumentFileBufferById, getOrganisationLogoIdById)
     this.travelSettings = travelSettings
@@ -93,7 +94,14 @@ export class ReportPrinter<idType extends _id> extends Printer<idType> {
       language,
       this.reportTypeIcons
     )
-    return await print.run(options)
+    const organisations = new Set<string>()
+    if (reportIsExpenseReport(report)) {
+      for (const { cost } of report.expenses) {
+        for (const position of cost.positions) organisations.add(position.project.organisation.toString())
+      }
+    }
+    const vatOrganisations = organisations.size ? await this.getVatOrganisationIds([...organisations]) : new Set<string>()
+    return await print.run(vatOrganisations, options)
   }
 
   setTravelSettings(settings: ReportPrinterTravelSettings) {
@@ -137,7 +145,7 @@ class ReportPrint<idType extends _id> {
     return new ReportPrint<idType>(report, drawer, travelSettings, translateFunc, reportTypeIcons)
   }
 
-  async run(options?: Partial<PrintOptions>) {
+  async run(vatOrganisations: Set<string>, options?: Partial<PrintOptions>) {
     const modelName = getModelNameFromReport(this.report)
 
     const reportType = getReportTypeFromModelName(modelName)
@@ -222,6 +230,7 @@ class ReportPrint<idType extends _id> {
     )
     y = await this.drawExpenses(
       receiptMap,
+      vatOrganisations,
       { xStart: this.drawer.settings.pagePadding, yStart: y - 16, fontSize: this.drawer.settings.fontSizes.S },
       opts.notes
     )
@@ -588,20 +597,57 @@ class ReportPrint<idType extends _id> {
     return await this.drawer.drawTable(rows, columns, options)
   }
 
-  async drawExpenses(receiptMap: ReceiptMap<idType>, options: Options, drawNotes = true) {
+  async drawExpenses(receiptMap: ReceiptMap<idType>, vatOrganisations: Set<string>, options: Options, drawNotes = true) {
     if (reportIsAdvance(this.report) || this.report.expenses.length === 0) {
       return options.yStart
     }
-    const rows = this.report.expenses.flatMap((expense) =>
-      expense.cost.positions.map((position) => ({
-        ...expense,
-        positionDetails: `${position.description || ''} · ${position.category.name} · ${position.vatRate} %`,
-        cost: { ...expense.cost, positions: [position] }
-      }))
-    )
+    const separateColumns = reportIsExpenseReport(this.report)
+    const { formatter } = this.drawer
+    const rows = this.report.expenses.flatMap((expense) => {
+      const { cost, description } = expense
+      const grouped = separateColumns && cost.positions.length > 1
+      const date = formatter.date(cost.date || '')
+      const receipts = this.getReceiptNumberLinkSegments(cost, receiptMap)
+      const positions = cost.positions.map((position) => {
+        const name = position.description ?? ''
+        const showVat = separateColumns && vatOrganisations.has(position.project.organisation.toString())
+        let label = description
+        if (grouped) label = name
+        else if (separateColumns && name) label = `${description} – ${name}`
+        return {
+          ...expense,
+          description: label,
+          grouped,
+          positionDetails: separateColumns ? '' : `${name} · ${position.category.name} · ${position.vatRate} %`,
+          category: position.category.name,
+          vat: showVat ? `${formatter.float(position.vatRate)} %` : '',
+          amount: formatter.detailedMoney({ ...cost, positions: [position] }),
+          date: grouped ? '' : date,
+          note: grouped ? '' : expense.note,
+          receipts: grouped ? [] : receipts
+        }
+      })
+      if (!grouped) return positions
+      const heading = { ...expense, grouped: false, category: '', vat: '', positionDetails: '', amount: '', date, receipts }
+      return [heading, ...positions]
+    })
+    const positionIndent = this.drawer.font.widthOfTextAtSize('    ', options.fontSize)
     const columns: Column[] = []
-    columns.push({ key: 'description', width: 140, alignment: TextAlignment.Left, title: this.t('labels.description') })
-    columns.push({ key: 'positionDetails', width: 140, alignment: TextAlignment.Left, title: this.t('labels.position') })
+    columns.push({
+      key: 'description',
+      indent: (row: (typeof rows)[number]) => (row.grouped ? positionIndent : 0),
+      width: separateColumns ? 220 : 140,
+      alignment: TextAlignment.Left,
+      title: this.t('labels.description')
+    })
+    if (separateColumns) {
+      columns.push({ key: 'category', width: 130, alignment: TextAlignment.Left, title: this.t('labels.category') })
+      if (vatOrganisations.size) {
+        columns.push({ key: 'vat', width: 55, alignment: TextAlignment.Right, title: this.t('labels.vatAmount') })
+      }
+    } else {
+      columns.push({ key: 'positionDetails', width: 140, alignment: TextAlignment.Left, title: this.t('labels.position') })
+    }
     if (reportIsTravel(this.report)) {
       const travel = this.report
       columns.push({
@@ -613,34 +659,27 @@ class ReportPrint<idType extends _id> {
           this.t(`labels.${p}`) + (p === 'mixed' && travel.professionalShare ? ` (${Math.round(travel.professionalShare * 100)}%)` : '')
       })
     }
-    columns.push({
-      key: 'cost',
-      width: 90,
-      alignment: TextAlignment.Right,
-      title: this.t('labels.cost'),
-      fn: (m: Cost) => this.drawer.formatter.detailedMoney(m)
-    })
-    columns.push({
-      key: 'cost',
-      width: 90,
-      alignment: TextAlignment.Left,
-      title: this.t('labels.invoiceDate'),
-      fn: (c: Cost) => this.drawer.formatter.date(c.date || '')
-    })
+    columns.push({ key: 'amount', width: 90, alignment: TextAlignment.Right, title: this.t('labels.cost') })
+    columns.push({ key: 'date', width: 90, alignment: TextAlignment.Left, title: this.t('labels.invoiceDate') })
     if (drawNotes) {
       columns.push({ key: 'note', width: 130, alignment: TextAlignment.Left, title: this.t('labels.note') })
     }
     columns.push({
-      key: 'cost',
-      width: 45,
+      key: 'receipts',
+      width: separateColumns ? 60 : 45,
       alignment: TextAlignment.Left,
       title: this.t('labels.receiptNumber'),
-      fn: (m: Cost) =>
-        this.getReceiptNumberLinkSegments(m, receiptMap)
-          .map((segment) => segment.text)
-          .join(', '),
-      internalPdfLinkSegments: (m: Cost) => this.getReceiptNumberLinkSegments(m, receiptMap)
+      fn: (receipts: { text: string }[]) => receipts.map((segment) => segment.text).join(', '),
+      internalPdfLinkSegments: (receipts) => receipts
     })
+
+    if (separateColumns) {
+      const availableWidth = this.drawer.currentPage.getWidth() - options.xStart - this.drawer.settings.pagePadding
+      const tableWidth = columns.reduce((sum, column) => sum + column.width, 0)
+      if (tableWidth > availableWidth) {
+        for (const column of columns) column.width *= availableWidth / tableWidth
+      }
+    }
 
     const fontSize = options.fontSize + 2
     const headingBottom = this.drawer.drawText(this.t('labels.expenses'), { ...options, fontSize })
