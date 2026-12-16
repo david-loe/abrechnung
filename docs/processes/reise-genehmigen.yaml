@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../process.schema.json
+id: reise-genehmigen
+title: Eine Reise genehmigen
+description: Prüfe den Antrag für die Fortbildung in Berlin und erteile die Genehmigung.
+category: Reisekosten
+order: 60
+fixture: travel-approver
+startPath: /approve/travel
+prerequisites:
+  - Du darfst Anträge für dieses Projekt genehmigen. Der Antrag liegt vor.
+steps:
+  - title: Antrag öffnen
+    instruction: Öffne „Fortbildung Berlin“ in der Liste der offenen Anträge.
+    actions:
+      - type: click
+        target:
+          text: Fortbildung Berlin
+  - title: Angaben prüfen
+    instruction: Vergleiche Reiseziel, Grund, Zeitraum und Projekt mit der geplanten Fortbildung.
+    actions:
+      - type: expectVisible
+        target:
+          text: Seminar Projektplanung
+  - title: Genehmigen
+    instruction: Ergänze bei Bedarf einen Kommentar und wähle „Genehmigen“.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Genehmigen
+        closesDialog: true
+  - title: Genehmigung prüfen
+    instruction: Blende die genehmigten Anträge ein. Dort findest du „Fortbildung Berlin“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Anzeigen Genehmigt
+      - type: expectVisible
+        target:
+          text: Fortbildung Berlin
+result: Mara kann nun ihre Reisekosten erfassen.
+next: reise-abrechnen

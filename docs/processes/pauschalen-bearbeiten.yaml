@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=../process.schema.json
+id: pauschalen-bearbeiten
+title: Pauschalen für Mahlzeiten anpassen
+description: Der Verein hat das Mittagessen am ersten Seminartag bezahlt. So berücksichtigst du es in der Reise.
+category: Reisekosten
+order: 80
+fixture: travel-stages
+startPath: /user
+prerequisites:
+  - Du hast die Etappen für beide Reisetage erfasst.
+steps:
+  - title: Reise öffnen
+    instruction: Öffne unter „Home“ die genehmigte Reise „Fortbildung Berlin“.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Fortbildung Berlin
+  - title: Tage anzeigen
+    instruction: Wähle „Pauschalen bearbeiten“. Jeder Reisetag hat eine eigene Zeile.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Pauschalen bearbeiten
+  - title: Mittagessen abwählen
+    instruction: Entferne am ersten Tag das Häkchen bei „Mittagessen“. Prüfe auch die übrigen Mahlzeiten und Übernachtungen.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          checkbox: 2
+  - title: Änderung speichern
+    instruction: Wähle „Speichern“ und prüfe die neue Summe in der Zusammenfassung.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Speichern
+        closesDialog: true
+      - type: expectVisible
+        target:
+          text: Zusammenfassung
+result: Die App hat die Pauschalen neu berechnet. Prüfe vor dem Einreichen auch deine Auslagen.

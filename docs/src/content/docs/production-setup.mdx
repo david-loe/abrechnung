@@ -1,0 +1,60 @@
+---
+title: Installation im Produktionsbetrieb
+sidebar:
+  label: Produktionsbetrieb
+description: Richte abrechnung mit Docker Compose ein und konfiguriere die Verbindungen für die erste Inbetriebnahme.
+---
+
+import { Code } from '@astrojs/starlight/components'
+import compose from '../../../../deploy-compose.yml?raw'
+
+## Produktionsmodus aktivieren
+
+Lege ein eigenes Verzeichnis für die Installation an. Kopiere die [Vorlage für die Umgebungsvariablen](https://github.com/david-loe/abrechnung/blob/main/.env.example) als `.env` in dieses Verzeichnis. Aktiviere den Produktionsmodus und lege die beiden Host-Ports fest. Das folgende Beispiel verwendet die Ports 5000 und 8000.
+
+```dotenv
+NODE_ENV=production
+FRONTEND_PORT=5000
+BACKEND_PORT=8000
+```
+
+Trage in `VITE_FRONTEND_URL` und `VITE_BACKEND_URL` die Adressen ein, unter denen der Browser die beiden Dienste erreicht. Erzeuge für `COOKIE_SECRET` und `MAGIC_LOGIN_SECRET` jeweils einen eigenen zufälligen Wert. Die Vorlage enthält dafür Beispielbefehle. Die Vorgaben für `MONGO_URL` und `REDIS_URL` verweisen auf die Dienste der folgenden Compose-Datei.
+
+## Docker Compose
+
+Speichere die [Compose-Datei](https://github.com/david-loe/abrechnung/blob/main/deploy-compose.yml) als `compose.yml` neben deiner `.env`. Sie startet Frontend, Backend, den Worker für Hintergrundaufgaben, MongoDB und Redis.
+
+<Code code={compose} lang="yaml" title="compose.yml" />
+
+## Verbindungseinstellungen vorkonfigurieren
+
+Wenn du die Einstellungen für die Anmeldung oder den E-Mail-Versand bereits beim ersten Start vorgeben möchtest, nutze `PROD_INIT_CONNECTION_SETTINGS` in der `.env`. Die Variable erwartet ein JSON-Objekt. Form und Feldnamen findest du im [Schema für die Verbindungseinstellungen](https://github.com/david-loe/abrechnung/blob/main/backend/models/connectionSettings.ts). Die [Entwicklungskonfiguration](https://github.com/david-loe/abrechnung/blob/main/backend/data/connectionSettings.development.ts) zeigt Beispiele für LDAP und SMTP.
+
+Alternativ kannst du die [Standardkonfiguration für den Produktionsbetrieb](https://github.com/david-loe/abrechnung/blob/main/backend/data/connectionSettings.production.ts) über eine eigene JavaScript-Datei bereitstellen. Lass dafür `PROD_INIT_CONNECTION_SETTINGS` ungesetzt. Die Datei muss das Einstellungsobjekt als `export default` bereitstellen. Ergänze beim Dienst `backend` folgenden Eintrag.
+
+```yaml
+volumes:
+  - ./connectionSettings.production.js:/build/dist/data/connectionSettings.production.js:ro
+```
+
+:::note[Bestehende Installation]
+Die Vorkonfiguration greift nur, solange die Sammlung `connectionsettings` in MongoDB leer ist. Spätere Änderungen an der Datei oder der Umgebungsvariable überschreiben keine gespeicherten Werte. Ändere die Einstellungen in der Administration unter **Verbindungseinstellungen**.
+:::
+
+## Dienste starten
+
+Führe im Installationsverzeichnis diese Befehle aus.
+
+```sh
+docker compose up -d
+docker compose ps
+docker compose logs backend
+```
+
+Öffne den im Backend-Log ausgegebenen **SignIn Link**, um die Administration aufzurufen. Halte den Link vertraulich. Unter **Verbindungseinstellungen** kannst du die Anmeldung und den E-Mail-Versand einrichten oder die vorausgefüllten Werte prüfen.
+
+## Erste Anmeldung prüfen
+
+Richte einen persönlichen Zugang mit Administrationsrechten ein und teste ihn in einem zweiten Browserfenster. Vergleiche die im Anmeldeformular sichtbaren Dienste mit euren **Verbindungseinstellungen** und **Anzeigeeinstellungen**. Prüfe bei der Anmeldung per E-Mail auch, ob der Worker läuft.
+
+Weiter zur [Ersteinrichtung mit Probelauf](../einrichtung/) und zu [Sicherungen und Updates](../betrieb/).

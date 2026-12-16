@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../process.schema.json
+id: auslagenabrechnung-anlegen
+title: Auslagenabrechnung anlegen
+description: Lege eine Abrechnung für dein Projekt an, bevor du die einzelnen Auslagen und Belege erfasst.
+category: Auslagenabrechnungen
+order: 10
+fixture: expense-report-user
+startPath: /user
+
+prerequisites:
+  - Du bist angemeldet und darfst eigene Auslagenabrechnungen anlegen.
+  - Du hast Zugriff auf das Projekt, dem du die Ausgaben zuordnen möchtest.
+
+steps:
+  - title: Neue Abrechnung öffnen
+    instruction: Klicke auf der Startseite auf „Auslagenabrechnung hinzufügen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Auslagenabrechnung hinzufügen
+
+  - title: Namen eingeben
+    instruction: Gib der Abrechnung einen Namen, zum Beispiel „Büromaterial Dezember“.
+    actions:
+      - type: fill
+        target:
+          label: Name der Auslagenabrechnung
+        value: Büromaterial Dezember
+
+  - title: Projekt auswählen
+    instruction: Öffne das Feld „Projekt“ und wähle das passende Projekt aus, hier „001 Büroorganisation“.
+    actions:
+      - type: click
+        target:
+          placeholder: Projekt
+      - type: click
+        target:
+          role: option
+          name: 001 Büroorganisation
+
+  - title: Abrechnung speichern
+    instruction: Klicke im Dialog auf „Auslagenabrechnung hinzufügen“.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Auslagenabrechnung hinzufügen
+
+  - title: Ergebnis überprüfen
+    instruction: Prüfe auf der Detailseite den Namen, das Projekt und den Status „In Arbeit“.
+    actions:
+      - type: expectVisible
+        target:
+          role: heading
+          name: Büromaterial Dezember
+      - type: expectVisible
+        target:
+          text: 001 Büroorganisation
+      - type: expectVisible
+        target:
+          text: In Arbeit
+    verifyDraft:
+      name: Büromaterial Dezember
+      project: "001"
+
+result: Die Abrechnung ist gespeichert. Im Status „In Arbeit“ kannst du jetzt Auslagen ergänzen.
+next: auslage-erfassen

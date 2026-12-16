@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../process.schema.json
+id: reise-beantragen
+title: Eine Reise beantragen
+description: Mara fährt für eine zweitägige Fortbildung nach Berlin. So reicht sie ihren Antrag ein.
+category: Reisekosten
+order: 50
+fixture: travel-user
+startPath: /user
+prerequisites:
+  - Du darfst Reisen beantragen und kennst Reiseziel, Zeitraum und Projekt.
+steps:
+  - title: Antrag beginnen
+    instruction: Wähle auf „Home“ die Schaltfläche „Reise beantragen“. Gib der Reise einen Namen.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Reise beantragen
+      - type: fill
+        target:
+          label: Name der Reise
+        value: Fortbildung Berlin
+  - title: Ziel und Grund eintragen
+    instruction: Trage Berlin ein, wähle Deutschland und beschreibe den Anlass der Reise.
+    actions:
+      - type: fill
+        target:
+          placeholder: Ort
+        value: Berlin
+      - type: click
+        target:
+          placeholder: Land
+      - type: click
+        target:
+          role: option
+          name: Deutschland
+      - type: fill
+        target:
+          id: travelFormReason
+        value: Seminar Projektplanung
+  - title: Zeitraum angeben
+    instruction: Wähle den Tag der Abreise und den Tag der Rückkehr.
+    actions:
+      - type: fillDate
+        target:
+          id: startDateInput
+        daysAhead: 14
+      - type: fillDate
+        target:
+          id: endDateInput
+        daysAhead: 15
+  - title: Projekt auswählen
+    instruction: Wähle das Projekt, dem die Reise zugeordnet werden soll.
+    actions:
+      - type: click
+        target:
+          placeholder: Projekt
+      - type: click
+        target:
+          role: option
+          name: 001 Büroorganisation
+  - title: Antrag absenden
+    instruction: Wähle „Reise beantragen“. Auf „Home“ erscheint die Reise mit dem Status „Beantragt“.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Reise beantragen
+        closesDialog: true
+      - type: expectVisible
+        target:
+          text: Beantragt
+result: Nach der Genehmigung kannst du die Reise öffnen und Etappen eintragen.
+next: reise-genehmigen

@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../process.schema.json
+id: auslage-erfassen
+title: Auslage mit Beleg erfassen
+description: Du hast Kopierpapier für 24,90 € gekauft. So ordnest du den Bon deiner Abrechnung zu.
+category: Auslagenabrechnungen
+order: 20
+fixture: expense-empty
+startPath: /user
+prerequisites:
+  - Deine Abrechnung ist in Arbeit. Du hast ein Foto oder eine PDF des Belegs.
+steps:
+  - title: Abrechnung öffnen
+    instruction: Öffne auf „Home“ die Abrechnung „Büromaterial Dezember“.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Büromaterial Dezember
+  - title: Beleg hochladen
+    instruction: Wähle „Auslage hinzufügen“ und lade den Kassenbon für das Kopierpapier hoch.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Auslage hinzufügen
+      - type: upload
+        target:
+          id: expenseFormFile
+        receipt: paper
+  - title: Rechnung beschreiben
+    instruction: Trage „Kopierpapier“ und das Datum auf dem Kassenbon ein.
+    actions:
+      - type: fill
+        target:
+          role: textbox
+          name: Beschreibung
+        value: Kopierpapier
+      - type: fill
+        target:
+          id: invoiceDateInput
+        value: "2025-12-03"
+  - title: Betrag eintragen
+    instruction: Gib 24,90 € ein. Prüfe Währung, Projekt und Kategorie.
+    actions:
+      - type: fill
+        target:
+          role: spinbutton
+          name: Betrag
+        value: "24.90"
+  - title: Ausgabe speichern
+    instruction: Wähle „Auslage hinzufügen“. Prüfe den Eintrag in der Übersicht.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Auslage hinzufügen
+        closesDialog: true
+      - type: expectVisible
+        target:
+          text: Kopierpapier
+result: Der Bon gehört jetzt zur Ausgabe. Weitere Einkäufe kannst du genauso erfassen.
+next: auslagen-einreichen

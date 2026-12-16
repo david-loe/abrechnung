@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../process.schema.json
+id: projektpruefung-einrichten
+title: Eine Projektprüfperson zuweisen
+description: Lege fest, wer die Ausgaben eines Projekts zuerst fachlich prüft.
+category: Administration
+order: 190
+fixture: admin
+startPath: /admin/projects
+prerequisites:
+  - Du hast Administrationsrechte. Das Projekt und das Konto der Prüfperson sind vorhanden.
+steps:
+  - title: Projekt bearbeiten
+    instruction: Öffne unter „Projekte“ mit dem Stift das Projekt „Büroorganisation“.
+    actions:
+      - type: click
+        target:
+          editRow: Büroorganisation
+  - title: Prüfperson suchen
+    instruction: Öffne „Projektprüfperson“ und suche nach Nina.
+    actions:
+      - type: fill
+        target:
+          id: projectReviewer
+        value: Nina
+  - title: Person auswählen
+    instruction: Wähle Nina Beispiel aus und prüfe den angezeigten Namen.
+    actions:
+      - type: click
+        target:
+          text: Nina Beispiel
+  - title: Zuordnung speichern
+    instruction: Wähle „Speichern“. Öffne das Projekt erneut und kontrolliere die Zuordnung.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Speichern
+      - type: expectVisible
+        target:
+          role: button
+          name: Projekt hinzufügen
+      - type: click
+        target:
+          editRow: Büroorganisation
+      - type: expectVisible
+        target:
+          text: Nina Beispiel
+result: Neue Abrechnungen des Projekts erscheinen bei Nina unter „Fachlich zu prüfen“.
+next: fachlich-pruefen

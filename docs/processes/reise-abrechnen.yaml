@@ -1,0 +1,181 @@
+# yaml-language-server: $schema=../process.schema.json
+id: reise-abrechnen
+title: Hin- und Rückfahrt abrechnen
+description: Mara war zwei Tage in Berlin. Erfasse beide Bahnfahrten und reiche die Reise ein.
+category: Reisekosten
+order: 70
+fixture: travel-approved
+startPath: /user
+prerequisites:
+  - Die Reise ist genehmigt. Für dieses Beispiel hat der Verein die Fahrkarten gekauft. Es gab keine gestellten Mahlzeiten.
+steps:
+  - title: Reise öffnen
+    instruction: Öffne unter „Home“ die genehmigte Reise „Fortbildung Berlin“.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Fortbildung Berlin
+  - title: Hinfahrt eintragen
+    instruction: Wähle „Etappe hinzufügen“ und gib Abfahrt und Ankunft der Hinfahrt ein.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Etappe hinzufügen
+      - type: fill
+        target:
+          id: startDateInput
+        value: 2025-12-03T08:00
+      - type: fill
+        target:
+          id: endDateInput
+        value: 2025-12-03T10:00
+  - title: Strecke festlegen
+    instruction: Trage die Strecke von Leipzig nach Berlin ein. Wähle für beide Orte das Land.
+    actions:
+      - type: fill
+        target:
+          placeholder: Ort
+        value: Leipzig
+        occurrence: 1
+      - type: click
+        target:
+          placeholder: Land
+        occurrence: 1
+      - type: click
+        target:
+          role: option
+          name: Deutschland
+        occurrence: 1
+      - type: fill
+        target:
+          placeholder: Ort
+        value: Berlin
+        occurrence: 2
+      - type: click
+        target:
+          placeholder: Land
+        occurrence: 1
+      - type: click
+        target:
+          role: option
+          name: Deutschland
+        occurrence: 1
+  - title: Hinfahrt speichern
+    instruction: Prüfe das Verkehrsmittel. Der Verein hat die Fahrkarten bezahlt. Speichere die Etappe ohne eigene Kosten.
+    actions:
+      - type: selectOption
+        target:
+          id: stageFormTransport
+        value: otherTransport
+      - type: fill
+        target:
+          role: textbox
+          name: Beschreibung
+        value: Bahnfahrt
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Etappe hinzufügen
+        closesDialog: true
+      - type: expectVisible
+        target:
+          id: travel-stage-0
+  - title: Rückfahrt eintragen
+    instruction: Wähle „Etappe hinzufügen“ und gib Abfahrt und Ankunft der Rückfahrt ein.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Etappe hinzufügen
+      - type: fill
+        target:
+          id: startDateInput
+        value: 2025-12-04T16:00
+      - type: fill
+        target:
+          id: endDateInput
+        value: 2025-12-04T18:00
+  - title: Rückweg festlegen
+    instruction: Trage die Strecke von Berlin nach Leipzig ein. Wähle für beide Orte das Land.
+    actions:
+      - type: fill
+        target:
+          placeholder: Ort
+        value: Berlin
+        occurrence: 1
+      - type: click
+        target:
+          placeholder: Land
+        occurrence: 1
+      - type: click
+        target:
+          role: option
+          name: Deutschland
+        occurrence: 1
+      - type: fill
+        target:
+          placeholder: Ort
+        value: Leipzig
+        occurrence: 2
+      - type: click
+        target:
+          placeholder: Land
+        occurrence: 1
+      - type: click
+        target:
+          role: option
+          name: Deutschland
+        occurrence: 1
+  - title: Rückfahrt speichern
+    instruction: Prüfe das Verkehrsmittel. Der Verein hat die Fahrkarten bezahlt. Speichere die Etappe ohne eigene Kosten.
+    actions:
+      - type: selectOption
+        target:
+          id: stageFormTransport
+        value: otherTransport
+      - type: fill
+        target:
+          role: textbox
+          name: Beschreibung
+        value: Bahnfahrt
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Etappe hinzufügen
+        closesDialog: true
+      - type: expectVisible
+        target:
+          id: travel-stage-1
+  - title: Pauschalen prüfen
+    instruction: Öffne „Pauschalen bearbeiten“. Prüfe die Angaben pro Tag und speichere sie.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Pauschalen bearbeiten
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Speichern
+        closesDialog: true
+  - title: Zur Prüfung schicken
+    instruction: Prüfe die Zusammenfassung und wähle „Zum Prüfen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Zum Prüfen
+  - title: Status prüfen
+    instruction: Auf „Home“ siehst du, ob deine Abrechnung schon in der Prüfung ist.
+    actions:
+      - type: expectVisible
+        target:
+          role: row
+          name: Wird Geprüft
+result: Du findest die eingereichte Reise auf „Home“.
+next: pauschalen-bearbeiten

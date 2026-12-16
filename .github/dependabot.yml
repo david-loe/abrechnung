@@ -33,6 +33,7 @@ updates:
       - "/backend"
       - "/common"
       - "/frontend"
+      - "/docs"
     patterns:
       - "*"
     multi-ecosystem-group: "all-dependencies"

@@ -1,0 +1,422 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "#/definitions/__schema0"
+    },
+    "title": {
+      "$ref": "#/definitions/__schema1"
+    },
+    "description": {
+      "$ref": "#/definitions/__schema1"
+    },
+    "category": {
+      "$ref": "#/definitions/__schema1"
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "fixture": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "travel-user",
+        "travel-approver",
+        "travel-approved",
+        "travel-stages",
+        "advance-user",
+        "advance-approver",
+        "advance-approved",
+        "health-user",
+        "expense-report-user",
+        "expense-empty",
+        "expense-ready",
+        "expense-returned",
+        "project-review",
+        "expense-review",
+        "expense-booking"
+      ]
+    },
+    "startPath": {
+      "$ref": "#/definitions/__schema2"
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema1"
+      }
+    },
+    "steps": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/__schema3"
+      }
+    },
+    "next": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/__schema0"
+        }
+      ]
+    },
+    "result": {
+      "$ref": "#/definitions/__schema1"
+    }
+  },
+  "required": ["id", "title", "description", "category", "order", "fixture", "startPath", "prerequisites", "steps", "result"],
+  "additionalProperties": false,
+  "definitions": {
+    "__schema0": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "__schema1": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema2": {
+      "type": "string",
+      "pattern": "^\\/(?!\\/)[a-zA-Z0-9/_-]*$"
+    },
+    "__schema3": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/definitions/__schema1"
+        },
+        "instruction": {
+          "$ref": "#/definitions/__schema1"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 30000
+        },
+        "actions": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/__schema4"
+          }
+        },
+        "verifyDraft": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "$ref": "#/definitions/__schema1"
+            },
+            "project": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["name", "project"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["title", "instruction", "actions"],
+      "additionalProperties": false
+    },
+    "__schema4": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "click"
+            },
+            "target": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema6"
+            },
+            "occurrence": {
+              "$ref": "#/definitions/__schema7"
+            },
+            "closesDialog": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": ["type", "target"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["check", "expectVisible"]
+            },
+            "target": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema6"
+            },
+            "occurrence": {
+              "$ref": "#/definitions/__schema7"
+            }
+          },
+          "required": ["type", "target"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["fill", "press", "selectOption"]
+            },
+            "target": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema6"
+            },
+            "occurrence": {
+              "$ref": "#/definitions/__schema7"
+            },
+            "value": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["type", "target", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "upload"
+            },
+            "target": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema6"
+            },
+            "occurrence": {
+              "$ref": "#/definitions/__schema7"
+            },
+            "receipt": {
+              "type": "string",
+              "enum": ["paper", "health"]
+            }
+          },
+          "required": ["type", "target", "receipt"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "fillDate"
+            },
+            "target": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema6"
+            },
+            "occurrence": {
+              "$ref": "#/definitions/__schema7"
+            },
+            "daysAhead": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 365
+            }
+          },
+          "required": ["type", "target", "daysAhead"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "confirmClick"
+            },
+            "target": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema6"
+            },
+            "occurrence": {
+              "$ref": "#/definitions/__schema7"
+            },
+            "message": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["type", "target", "message"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "download"
+            },
+            "target": {
+              "$ref": "#/definitions/__schema5"
+            },
+            "scope": {
+              "$ref": "#/definitions/__schema6"
+            },
+            "occurrence": {
+              "$ref": "#/definitions/__schema7"
+            }
+          },
+          "required": ["type", "target"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "expectURL"
+            },
+            "path": {
+              "$ref": "#/definitions/__schema2"
+            }
+          },
+          "required": ["type", "path"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema5": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "enum": ["button", "heading", "link", "option", "checkbox", "textbox", "combobox", "row", "tab", "menuitem", "spinbutton"]
+            },
+            "name": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["role", "name"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-zA-Z][a-zA-Z0-9._:/-]*$"
+            }
+          },
+          "required": ["id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "checkbox": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["checkbox"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "editRow": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["editRow"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "selectRow": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["selectRow"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "columnFilter": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["columnFilter"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "const": "spinbutton"
+            }
+          },
+          "required": ["role"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "label": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["label"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "placeholder": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["placeholder"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "text": {
+              "$ref": "#/definitions/__schema1"
+            }
+          },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "__schema6": {
+      "type": "string",
+      "const": "dialog"
+    },
+    "__schema7": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    }
+  }
+}

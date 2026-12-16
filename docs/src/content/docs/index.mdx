@@ -1,0 +1,42 @@
+---
+title: Handbuch für abrechnung
+description: Von der ersten Anmeldung bis zur Buchung. Anleitungen für alle, die Ausgaben einreichen, Anträge prüfen oder abrechnung verwalten.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components'
+import { readProcesses } from '../../../scripts/schema.ts'
+
+Mit **abrechnung** beantragst du Reisen und Vorschüsse, reichst Belege ein und verfolgst deine Abrechnung bis zur Buchung.
+
+<CardGrid>
+  <LinkCard title="Ich möchte etwas abrechnen" description="Konto einrichten, die passende Abrechnung wählen und Belege einreichen." href="./erste-schritte/" />
+  <LinkCard title="Ich prüfe Abrechnungen" description="Ausgaben fachlich freigeben, Belege prüfen und Rückfragen klären." href="./pruefung/" />
+  <LinkCard title="Ich arbeite in der Buchhaltung" description="Buchungen kontrollieren, Zahlungsdateien exportieren und Vorgänge abschließen." href="./buchhaltung/" />
+  <LinkCard title="Ich verwalte abrechnung" description="Organisation, Projekte und Zugriffsrechte einrichten und testen." href="./einrichtung/" />
+</CardGrid>
+
+## Welche Aufgabe steht an?
+
+- Du hast etwas für dein Team bezahlt? [Auslagen abrechnen](./auslagen/)
+- Du fährst zu einer Fortbildung? [Reise beantragen und abrechnen](./reisekosten/)
+- Du brauchst das Geld vor der Reise? [Vorschuss beantragen](./vorschuesse/)
+- Du hast eine Rechnung für eine Behandlung? [Krankenkosten einreichen](./krankenkosten/)
+- Du wartest auf eine Rückmeldung? [Status nachsehen](./status/)
+- Bei dir liegt ein Antrag zur Entscheidung? [Reisen und Vorschüsse genehmigen](./genehmigung/)
+
+## Schritt für Schritt
+
+Die Anleitungen zeigen fiktive Beispiele. Du kannst jeden Schritt in deinem eigenen Tempo nachlesen.
+
+<div class="guides">
+  {Array.from(Map.groupBy(readProcesses(), (guide) => guide.category), ([category, guides]) => (
+    <section>
+      <h3>{category}</h3>
+      <ul>{guides.map(({id, title}) => <li><a href={`${import.meta.env.BASE_URL}anleitungen/${id}/`}>{title}</a></li>)}</ul>
+    </section>
+  ))}
+</div>
+
+## Betrieb und Schnittstellen
+
+[Demo und Hosting](./hosting/) · [Installation](./production-setup/) · [Updates und Sicherungen](./betrieb/) · [REST-API mit Swagger UI](./api/)

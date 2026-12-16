@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../process.schema.json
+id: vorschuss-genehmigen
+title: Einen Vorschuss genehmigen
+description: Prüfe den beantragten Betrag und gib den Vorschuss frei.
+category: Vorschüsse
+order: 110
+fixture: advance-approver
+startPath: /approve/advance
+prerequisites:
+  - Du darfst Anträge für dieses Projekt genehmigen. Der Antrag liegt vor.
+steps:
+  - title: Antrag öffnen
+    instruction: Öffne „Fortbildung Berlin“ in der Liste der offenen Anträge.
+    actions:
+      - type: click
+        target:
+          text: Fortbildung Berlin
+  - title: Angaben prüfen
+    instruction: Prüfe, für wen der Vorschuss bestimmt ist, und vergleiche Betrag, Zweck und Projekt.
+    actions:
+      - type: expectVisible
+        target:
+          text: Fahrkarte und Hotel
+  - title: Genehmigen
+    instruction: Ergänze bei Bedarf einen Kommentar und wähle „Genehmigen“.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Genehmigen
+        closesDialog: true
+  - title: Genehmigung prüfen
+    instruction: Blende die genehmigten Anträge ein. Dort findest du „Fortbildung Berlin“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Anzeigen Genehmigt
+      - type: expectVisible
+        target:
+          text: Fortbildung Berlin
+result: Die Buchhaltung kann den Vorschuss jetzt bearbeiten. Mara bestätigt den Erhalt, sobald das Geld da ist.
+next: vorschuss-erhalt

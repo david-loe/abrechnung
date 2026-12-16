@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../process.schema.json
+id: vorschuss-beantragen
+title: Einen Vorschuss beantragen
+description: Beantrage vor der Reise 200 € für Fahrkarte und Hotel.
+category: Vorschüsse
+order: 100
+fixture: advance-user
+startPath: /user
+prerequisites:
+  - Du darfst Vorschüsse beantragen und kennst das Projekt.
+steps:
+  - title: Antrag öffnen
+    instruction: Wähle auf „Home“ die Schaltfläche „Vorschuss beantragen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Vorschuss beantragen
+  - title: Zweck angeben
+    instruction: Gib dem Vorschuss einen Namen und beschreibe, wofür du das Geld brauchst.
+    actions:
+      - type: fill
+        target:
+          id: advanceFormName
+        value: Fortbildung Berlin
+      - type: fill
+        target:
+          id: advanceFormReason
+        value: Fahrkarte und Hotel
+  - title: Betrag und Projekt wählen
+    instruction: Gib 200 ein, prüfe die Währung und wähle das Projekt.
+    actions:
+      - type: fill
+        target:
+          role: spinbutton
+        value: "200"
+      - type: click
+        target:
+          placeholder: Projekt
+      - type: click
+        target:
+          role: option
+          name: 001 Büroorganisation
+  - title: Antrag absenden
+    instruction: Wähle „Vorschuss hinzufügen“. Prüfe auf „Home“ den Status „Beantragt“.
+    actions:
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Vorschuss hinzufügen
+        closesDialog: true
+      - type: expectVisible
+        target:
+          text: Beantragt
+result: Du findest den Antrag unter „Vorschuss“. Dort kannst du später den Erhalt bestätigen.
+next: vorschuss-genehmigen

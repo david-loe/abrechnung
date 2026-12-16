@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../process.schema.json
+id: auslagen-einreichen
+title: Auslagenabrechnung einreichen
+description: Kontrolliere die Ausgaben und gib deine Abrechnung zur Prüfung weiter.
+category: Auslagenabrechnungen
+order: 30
+fixture: expense-ready
+startPath: /user
+prerequisites:
+  - Du hast alle Ausgaben mit Belegen erfasst.
+steps:
+  - title: Abrechnung öffnen
+    instruction: Öffne auf „Home“ die Abrechnung „Büromaterial Dezember“.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Büromaterial Dezember
+  - title: Ausgaben abgleichen
+    instruction: Vergleiche die aufgeführten Ausgaben mit deinen Belegen. Im Beispiel gibt es nur einen Einkauf.
+    actions:
+      - type: expectVisible
+        target:
+          text: Kopierpapier
+  - title: Zur Prüfung schicken
+    instruction: Prüfe die Zusammenfassung und wähle „Zum Prüfen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Zum Prüfen
+  - title: Status prüfen
+    instruction: Auf „Home“ siehst du, ob deine Abrechnung schon in der Prüfung ist.
+    actions:
+      - type: expectVisible
+        target:
+          role: row
+          name: Wird Geprüft
+result: Je nach Projekt prüft zuerst die Projektprüfperson oder direkt die zuständige Prüfstelle.
+next: fachlich-pruefen

@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../process.schema.json
+id: benutzer-anlegen
+title: Ein Konto für die Prüfung einrichten
+description: Lege ein Konto für Lea an und gib ihr das Recht, Auslagen zu prüfen.
+category: Administration
+order: 180
+fixture: admin
+startPath: /admin/users
+prerequisites:
+  - Du hast Administrationsrechte. Im Beispiel ist die Anmeldung per E-Mail eingerichtet.
+steps:
+  - title: Konto anlegen
+    instruction: Wähle unter „Benutzer“ die Schaltfläche „Benutzer hinzufügen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Benutzer hinzufügen
+  - title: Kontaktdaten eintragen
+    instruction: Gib Vorname, Nachname und E-Mail-Adresse ein.
+    actions:
+      - type: fill
+        target:
+          id: name.givenName
+        value: Lea
+      - type: fill
+        target:
+          id: name.familyName
+        value: Beispiel
+      - type: fill
+        target:
+          id: email
+        value: lea@example.org
+  - title: Anmeldung prüfen
+    instruction: Öffne „Login & Zugriffsrechte“. Prüfe, ob die Adresse für „Magic Login Email“ stimmt.
+    actions:
+      - type: click
+        target:
+          role: tab
+          name: Login & Zugriffsrechte
+      - type: expectVisible
+        target:
+          id: fk.magiclogin
+  - title: Prüfrecht vergeben
+    instruction: Aktiviere „Auslagen prüfen“. Im Beispiel soll Lea in allen Projekten prüfen dürfen.
+    actions:
+      - type: click
+        target:
+          text: Auslagen prüfen
+  - title: Konto speichern
+    instruction: Wähle „Speichern“. Filtere die Benutzerliste nach der E-Mail-Adresse.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Speichern
+      - type: expectVisible
+        target:
+          role: button
+          name: Benutzer hinzufügen
+      - type: click
+        target:
+          role: button
+          name: Filter
+        occurrence: 2
+      - type: fill
+        target:
+          columnFilter: E-Mail
+        value: lea@example.org
+      - type: expectVisible
+        target:
+          text: lea@example.org
+result: Lea kann Auslagen prüfen. Für eine Beschränkung auf einzelne Projekte pflegst du „Betreute Projekte“.
+next: projektpruefung-einrichten

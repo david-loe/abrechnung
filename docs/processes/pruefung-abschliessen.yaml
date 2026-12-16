@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../process.schema.json
+id: pruefung-abschliessen
+title: Eine Prüfung abschließen
+description: Kontrolliere die Ausgabe und gib die Abrechnung an die Buchhaltung weiter.
+category: Prüfung und Buchung
+order: 150
+fixture: expense-review
+startPath: /examine/expenseReport
+prerequisites:
+  - Du darfst Auslagen für das Projekt prüfen. Alle Rückfragen sind geklärt.
+steps:
+  - title: Abrechnung öffnen
+    instruction: Öffne „Büromaterial Dezember“ in der Liste.
+    actions:
+      - type: click
+        target:
+          role: link
+          name: Büromaterial Dezember
+  - title: Angaben vergleichen
+    instruction: Öffne „Kopierpapier“. Vergleiche Datum, Betrag und Zuordnung mit dem Beleg. Schließe die Ansicht.
+    actions:
+      - type: click
+        target:
+          text: Kopierpapier
+      - type: click
+        scope: dialog
+        target:
+          role: button
+          name: Abbrechen
+        closesDialog: true
+  - title: Prüfung abschließen
+    instruction: Kontrolliere die Zusammenfassung. Wähle „Prüfung abschließen“ und bestätige die Rückfrage.
+    actions:
+      - type: confirmClick
+        target:
+          role: button
+          name: Prüfung abschließen
+        message: Bist du dir sicher, dass du die Prüfung abschließen möchtest?
+  - title: Ergebnis prüfen
+    instruction: Über „Bericht anzeigen“ kannst du jetzt den fertigen Bericht aufrufen.
+    actions:
+      - type: expectVisible
+        target:
+          role: button
+          name: Bericht anzeigen
+result: Die Buchhaltung kann die geprüfte Abrechnung nun übernehmen.
+next: buchungen-exportieren

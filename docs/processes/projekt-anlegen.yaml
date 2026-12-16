@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=../process.schema.json
+id: projekt-anlegen
+title: Ein Projekt anlegen
+description: Richte für den Beispielverein das Projekt „Seminare“ ein.
+category: Administration
+order: 170
+fixture: admin
+startPath: /admin/projects
+prerequisites:
+  - Du verwaltest Projekte. Die Organisation ist angelegt.
+steps:
+  - title: Projekt beginnen
+    instruction: Wähle unter „Projekte“ die Schaltfläche „Projekt hinzufügen“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Projekt hinzufügen
+  - title: Kennung und Organisation wählen
+    instruction: Gib dem Projekt eine eindeutige Kennung, hier 002. Wähle den Beispielverein.
+    actions:
+      - type: fill
+        target:
+          id: identifier
+        value: "002"
+      - type: fill
+        target:
+          id: organisation
+        value: Beispiel
+      - type: click
+        target:
+          role: option
+          name: Beispielverein
+  - title: Projekt benennen
+    instruction: Trage einen Namen ein, den dein Team bei der Auswahl wiedererkennt.
+    actions:
+      - type: fill
+        target:
+          id: name
+        value: Seminare
+  - title: Projekt speichern
+    instruction: Wähle „Speichern“. Filtere die Projektliste nach dem Namen „Seminare“.
+    actions:
+      - type: click
+        target:
+          role: button
+          name: Speichern
+      - type: expectVisible
+        target:
+          role: button
+          name: Projekt hinzufügen
+      - type: click
+        target:
+          role: button
+          name: Filter
+        occurrence: 2
+      - type: fill
+        target:
+          columnFilter: Name
+        value: Seminare
+      - type: expectVisible
+        target:
+          text: Seminare
+result: Das Projekt ist angelegt. Ordne im nächsten Schritt die zuständigen Personen zu.
+next: benutzer-anlegen
