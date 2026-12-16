@@ -1,17 +1,17 @@
 {
   "name": "abrechnung-backend",
-  "version": "3.2.3",
+  "version": "3.3.0",
   "private": true,
   "engines": {
     "node": ">=26"
   },
   "type": "module",
   "dependencies": {
-    "@simplewebauthn/server": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@tsoa/runtime": "7.0.0-rc.0",
     "abrechnung-common": "file:../common",
     "axios": "^1.22.0",
-    "bullmq": "^6.7.13",
+    "bullmq": "^6.7.15",
     "connect-mongo": "^6.0.0",
     "cors": "^2.8.6",
     "ejs": "^7.0.2",
@@ -19,13 +19,13 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "express-session": "^1.19.0",
-    "i18next": "^27.2.11",
-    "ioredis": "^6.1.1",
-    "isolated-vm": "^7.0.2",
+    "i18next": "^27.2.13",
+    "ioredis": "^6.2.0",
+    "isolated-vm": "^7.0.3",
     "mongodb": "~7.9.1",
-    "mongoose": "^9.13.4",
+    "mongoose": "^9.13.6",
     "multer": "^2.5.0",
-    "nodemailer": "^10.6.6",
+    "nodemailer": "^10.6.7",
     "openid-client": "^6.9.1",
     "passport": "^0.7.0",
     "passport-http-bearer": "^1.0.1",
@@ -41,7 +41,7 @@
     "ldapjs": "^3.0.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@types/cors": "^2.8.19",
     "@types/ejs": "^3.1.5",
     "@types/escape-html": "^1.0.4",
