@@ -1,6 +1,6 @@
 {
   "name": "abrechnung-frontend",
-  "version": "3.2.3",
+  "version": "3.3.0",
   "private": true,
   "engines": {
     "node": ">=26"
@@ -31,8 +31,8 @@
     "qs": "^6.17.2",
     "simple-code-editor": "^2.1.0",
     "vue": "^3.5.47",
-    "vue-i18n": "^11.4.28",
-    "vue-router": "^5.6.1",
+    "vue-i18n": "^11.5.2",
+    "vue-router": "^5.7.1",
     "vue-select": "^4.0.0-beta.6",
     "vue-to-print": "^1.5.1",
     "vue3-easy-data-table": "^1.5.47"
@@ -46,10 +46,10 @@
     "@vitejs/plugin-vue": "^6.1.1",
     "fake-indexeddb": "^6.2.9",
     "typescript": "~6.0.3",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.2"
   },
   "browserslist": ["> 1%", "last 2 versions", "not dead"]
 }
