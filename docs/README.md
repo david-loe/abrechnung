@@ -75,8 +75,10 @@ Die erste Kommentarzeile im Beispiel verbindet YAML-Editoren mit `process.schema
 
 ## Veröffentlichung
 
-Vor der ersten Veröffentlichung unter **Settings → Pages → Build and deployment** die Quelle **GitHub Actions** wählen. In **Settings → Environments → github-pages** die Freigabe für Versions-Tags einrichten. Die Workflow-Prüfung akzeptiert ausschließlich Tag-Pushes im Format `vX.Y.Z`, zum Beispiel `v3.2.4`.
+Wähle unter **Settings → Pages → Build and deployment** die Quelle **GitHub Actions**. Erlaube unter **Settings → Environments → github-pages → Deployment branches and tags** den Branch `main` und füge eine eigene Regel vom Typ **Tag** mit dem Muster `v*.*.*` hinzu. Der Workflow veröffentlicht automatisch nur bei Tag-Pushes im Format `vX.Y.Z`, zum Beispiel `v3.3.0`.
+
+Um die Docs ohne neuen Tag zu veröffentlichen, wähle unter **Actions → Build, Test & Migrate → Run workflow** den Branch `main` und aktiviere **Publish live docs from main and skip publishing Docker images**. Nach erfolgreicher CI ersetzt dieser Lauf die öffentliche Website. Die Produktionsimages werden für die Tests gebaut, aber nicht in die Registries hochgeladen.
 
 Die CI prüft die YAML-Dateien und die Starlight-Metadaten schon während der Pakettests. Nach dem Bau der Produktionsimages laufen die Frontend-Migration und alle Anleitungen parallel. Bei Pull Requests entfällt die Aufnahme. Auf `main`, bei Tags und bei manuellen Läufen entstehen alle Videos. Fehler blockieren auch die Veröffentlichung der Docker-Images.
 
-Nur bei einem stabilen Versions-Tag ergänzt die CI Swagger und lädt die Website für GitHub Pages hoch. Die CI testet weder die Videowiedergabe noch Swagger. Starlight liegt unter `/abrechnung/`, Swagger unter `/abrechnung/api/` und die OpenAPI-Datei unter `/abrechnung/api/swagger.json`. Der nächste stabile Release ersetzt die gesamte Website.
+Bei beiden Veröffentlichungswegen ergänzt die CI Swagger und lädt die Website für GitHub Pages hoch. Die CI testet weder die Videowiedergabe noch Swagger. Starlight liegt unter `/abrechnung/`, Swagger unter `/abrechnung/api/` und die OpenAPI-Datei unter `/abrechnung/api/swagger.json`. Der nächste stabile Release ersetzt die gesamte Website.

@@ -3,7 +3,7 @@ name: Build Documentation
 on:
   workflow_call:
     inputs:
-      release:
+      publish:
         required: true
         type: boolean
 
@@ -44,13 +44,13 @@ jobs:
       - name: Check navigation to one guide
         run: npm --prefix docs run check:site
       - name: Extract OpenAPI spec from the production image
-        if: inputs.release
+        if: inputs.publish
         run: |
           container_id="$(docker create abrechnung-backend)"
           trap 'docker rm "$container_id" >/dev/null' EXIT
           docker cp "$container_id:/build/dist/swagger.json" swagger.json
       - name: Generate Swagger UI
-        if: inputs.release
+        if: inputs.publish
         uses: Legion2/swagger-ui-action@eff65dc3f193f0a749872be82f74baa35be0797d # v1.3.0
         with:
           output: docs/dist/api
@@ -65,6 +65,6 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: inputs.release
+        if: inputs.publish
         with:
           path: docs/dist

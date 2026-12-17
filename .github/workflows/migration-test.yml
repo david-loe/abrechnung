@@ -7,6 +7,11 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      publish_docs:
+        description: Publish live docs from main and skip publishing Docker images
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,8 +45,13 @@ jobs:
     name: Validate documentation
     runs-on: ubuntu-24.04
     outputs:
-      release: ${{ steps.version.outputs.release }}
+      publish: ${{ steps.version.outputs.release == 'true' || inputs.publish_docs == true }}
     steps:
+      - name: Require main for manual Pages deployments
+        if: inputs.publish_docs && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Select the main branch to publish documentation manually."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -89,14 +99,14 @@ jobs:
     needs: [ production, validate-docs ]
     uses: ./.github/workflows/build-docs.yml
     with:
-      release: ${{ needs.validate-docs.outputs.release == 'true' }}
+      publish: ${{ needs.validate-docs.outputs.publish == 'true' }}
 
   ci-success:
     name: CI successful
     if: ${{ always() }}
     needs: [ code-quality, tests, production, validate-docs, frontend-migration, documentation ]
     outputs:
-      release: ${{ needs.validate-docs.outputs.release }}
+      publish-docs: ${{ needs.validate-docs.outputs.publish }}
     runs-on: ubuntu-24.04
     steps:
       - name: Require every check to succeed
@@ -107,7 +117,7 @@ jobs:
 
   publish-images:
     needs: [ ci-success ]
-    if: ${{ github.event_name != 'pull_request' }}
+    if: ${{ github.event_name != 'pull_request' && !inputs.publish_docs }}
     permissions:
       contents: read
       packages: write
@@ -118,7 +128,7 @@ jobs:
 
   publish-docs:
     needs: [ ci-success ]
-    if: needs.ci-success.outputs.release == 'true'
+    if: needs.ci-success.outputs.publish-docs == 'true'
     permissions:
       pages: write
       id-token: write
