@@ -1,7 +1,7 @@
 import {
   BookingExportRow,
-  baseCurrency,
   Category,
+  euro,
   idDocumentToId,
   Stage,
   Travel,
@@ -756,7 +756,7 @@ test.serial('given a business trip, application, correction, review and booking 
     const expense = storedReport.expenses[0]
     const position = expense.cost.positions[0]
     const cost = {
-      currency: baseCurrency,
+      currency: euro,
       receipts: [],
       positions: [{ kind: 'manual' as const, grossAmount: 100, vatRate: 0, project: position.project, category: position.category }]
     }

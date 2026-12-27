@@ -23,7 +23,13 @@ export class OrganisationController extends Controller {
   public async get(@QueryParams() query: GetterQuery<IOrganisation>) {
     return await this.getter(Organisation, {
       query,
-      projection: { name: 1, 'accountingSettings.vatAccountingEnabled': 1, 'accountingSettings.vatRates.rate': 1 }
+      projection: {
+        name: 1,
+        baseCountry: 1,
+        baseCurrency: 1,
+        'accountingSettings.vatAccountingEnabled': 1,
+        'accountingSettings.vatRates.rate': 1
+      }
     })
   }
 }

@@ -1,5 +1,6 @@
 import { loadLocales } from 'abrechnung-common/locales/load.js'
 import { TravelCalculator } from 'abrechnung-common/travel/calculator.js'
+import type { SpecialLumpSums } from 'abrechnung-common/travel/lumpSums.js'
 import {
   Category,
   Country,
@@ -88,7 +89,7 @@ export class TRAVEL_APP_DATA extends LOGIN_APP_DATA {
   printerSettings: PrinterSettings<string>
   private _travelSettings!: TravelSettings<string>
   private _categories!: Category<string>[]
-  specialLumpSums!: Record<string, string[]>
+  specialLumpSums!: SpecialLumpSums
 
   organisations = [] as OrganisationWithVatSettings<string>[]
   projects?: ProjectSimpleWithName<string>[]
@@ -116,7 +117,7 @@ export class TRAVEL_APP_DATA extends LOGIN_APP_DATA {
       categories: Category<string>[]
       printerSettings: PrinterSettings<string>
 
-      specialLumpSums: Record<string, string[]>
+      specialLumpSums: SpecialLumpSums
     },
     i18n: Composer<{}, {}, {}, Locale>,
     formatter: Formatter,
@@ -137,17 +138,11 @@ export class TRAVEL_APP_DATA extends LOGIN_APP_DATA {
   }
   set travelSettings(travelSettings: TravelSettings<string>) {
     this._travelSettings = travelSettings
-    if (this.travelCalculator) {
-      this.travelCalculator.updateSettings(travelSettings)
-    } else {
-      this.travelCalculator = new TravelCalculator(async (code: CountryCode) => {
-        const country = getById(code, this.countries)
-        if (!country) {
-          throw new Error(`No Country found for code ${code}`)
-        }
-        return country
-      }, travelSettings)
-    }
+    this.travelCalculator = new TravelCalculator(async (code: CountryCode) => {
+      const country = getById(code, this.countries)
+      if (!country) throw new Error(`No country found for code ${code}`)
+      return country
+    }, travelSettings)
   }
 
   get categories() {
@@ -189,7 +184,7 @@ export class APP_DATA extends TRAVEL_APP_DATA {
       categories: Category<string>[]
       printerSettings: PrinterSettings<string>
 
-      specialLumpSums: Record<string, string[]>
+      specialLumpSums: SpecialLumpSums
       projects?: ProjectSimpleWithName<string>[]
       users?: UserSimpleWithProject<string>[]
       ledgerAccounts?: LedgerAccount<string>[]

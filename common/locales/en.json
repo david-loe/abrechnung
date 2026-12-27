@@ -69,7 +69,7 @@
     "rateLimitExceeded": "Rate Limit Exceeded!",
     "reloadRequired": "Reload required",
     "reportCurrencyConflict": "All expenses and advances must use the selected expense report currency.",
-    "reportExchangeRatePending": "The EUR total will appear once the report exchange rate is set.",
+    "reportExchangeRatePending": "The {currency} total will appear once the report exchange rate is set.",
     "reviewBlockedByConflictsX": "Blocking conflicts: {X}.",
     "reviewBlockedByValidationErrorsX": "Resolve all {X} validation errors to submit.",
     "reviewRequirementsNotMet": "The report cannot be submitted for review yet.",
@@ -94,6 +94,7 @@
     "XHasUnusedAdvance": "{X} still has an advance that is currently not being offset."
   },
   "csv": {
+    "baseCurrencyAmount": "Converted {currency} amount",
     "cateringAmount": "Calculated meal allowance",
     "destinationCountry": "Destination - country",
     "destinationPlace": "Destination - place",
@@ -103,7 +104,6 @@
     "endCountry": "Destination country",
     "endPlace": "Destination place",
     "endSpecial": "Destination - special location",
-    "euroAmount": "Converted EUR amount",
     "exchangeRate": "Exchange rate",
     "exchangeRateDate": "Exchange rate date",
     "lastPlaceOfWorkCountry": "Last place of work - country",
@@ -326,7 +326,7 @@
     "autoSelectAvailableAdvances": "Automatically select matching advances",
     "backToApplicant": "Back to applicant",
     "balance": "Balance",
-    "balanceInBaseCurrency": "Balance in EUR",
+    "balanceInBaseCurrency": "Balance in {currency}",
     "bankAccount": "Bank account",
     "bankDetails": "Bank details",
     "bic": "BIC",

@@ -94,7 +94,7 @@ schema.methods.calculateExchangeRates = async function () {
   const { currencyConverter } = createOperationServices()
   const promiseList = []
   for (const expense of this.expenses) {
-    promiseList.push(currencyConverter.addCostExchangeRate(expense.cost, expense.cost.date as Date))
+    promiseList.push(currencyConverter.addCostExchangeRate(expense.cost, expense.cost.date as Date, this.project.baseCurrency))
   }
   await Promise.all(promiseList)
 }
@@ -109,25 +109,26 @@ schema.methods.addComment = function () {
   }
 }
 
-schema.pre('validate', function () {
+schema.pre('validate', async function () {
+  const validatePositions = this.isNew || this.isModified('expenses') || this.isModified('project')
   this.addComment()
-})
-
-schema.pre('validate', async function () {
-  if (!this.isNew && !this.isModified('expenses')) return
-  const issues = await getCostPositionValidationIssues(
-    this.expenses.map(({ cost }) => cost),
-    'ExpenseReport',
-    true,
-    false
-  )
-  for (const issue of issues) {
-    this.invalidate(`expenses.${issue.path.replace(/^(\d+)\./, '$1.cost.')}`, issue.message)
-  }
-})
-
-schema.pre('validate', async function () {
   await populateAll(this, populates)
+  if (!this.project) {
+    this.invalidate('project', 'invalidProject')
+    return
+  }
+  if (validatePositions) {
+    const issues = await getCostPositionValidationIssues(
+      this.expenses.map(({ cost }) => cost),
+      this.project.baseCurrency,
+      'ExpenseReport',
+      true,
+      false
+    )
+    for (const issue of issues) {
+      this.invalidate(`expenses.${issue.path.replace(/^(\d+)\./, '$1.cost.')}`, issue.message)
+    }
+  }
   await this.calculateExchangeRates()
   if (!this.historic && this.state >= HealthCareCostState.REVIEW_COMPLETED) {
     invalidateMissingCostExchangeRates(

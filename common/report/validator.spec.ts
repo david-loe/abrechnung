@@ -1,5 +1,5 @@
 import test from 'ava'
-import { baseCurrency, Category, ProjectSimple } from '../types.js'
+import { Category, euro, ProjectSimple } from '../types.js'
 import { getCostExchangeRateValidationResults, Validator } from './validator.js'
 
 const project = { _id: 'project', name: 'Project', identifier: 'project', organisation: 'organisation' } as ProjectSimple<string>
@@ -11,7 +11,7 @@ test('expense validation requires receipts for review', (t) => {
     description: 'Taxi',
     cost: {
       positions: [{ _id: 'position', kind: 'manual', grossAmount: 12, vatRate: 0, project, category }],
-      currency: baseCurrency,
+      currency: euro,
       date: new Date('2024-01-01'),
       receipts: []
     }
@@ -23,7 +23,7 @@ test('expense validation requires receipts for review', (t) => {
 })
 
 const foreignExpenseReport = {
-  currency: { ...baseCurrency, _id: 'USD' },
+  currency: { ...euro, _id: 'USD' },
   exchangeRateDate: new Date('2024-01-01'),
   exchangeRate: null,
   advances: [],
@@ -32,7 +32,7 @@ const foreignExpenseReport = {
       description: 'Taxi',
       cost: {
         positions: [{ _id: 'position', kind: 'manual' as const, grossAmount: 12, vatRate: 0, project, category }],
-        currency: { ...baseCurrency, _id: 'USD' },
+        currency: { ...euro, _id: 'USD' },
         date: new Date('2024-01-01'),
         receipts: []
       },
@@ -56,7 +56,7 @@ test('foreign expense report completion validation requires the shared exchange 
 
 test('foreign expense report completion validation requires an exchange rate date without duplicating the error', (t) => {
   const validator = new Validator({ requireExchangeRate: true, requireReceipts: false })
-  const USD = { ...baseCurrency, _id: 'USD' }
+  const USD = { ...euro, _id: 'USD' }
   const results = validator.getValidationResults({
     currency: USD,
     exchangeRateDate: null,
@@ -82,19 +82,22 @@ test('foreign expense report completion validation requires an exchange rate dat
 test('completion requires conversions for foreign costs, including offsetting positions', (t) => {
   const cost = foreignExpenseReport.expenses[0].cost
   const path = 'expenses.0.cost'
-  t.deepEqual(getCostExchangeRateValidationResults(cost, path), [
+  t.deepEqual(getCostExchangeRateValidationResults(cost, path, 'EUR'), [
     { code: 'exchangeRateUnavailable', severity: 'error', path: `${path}.exchangeRate` }
   ])
-  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, currency: baseCurrency }, path), [])
-  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, positions: [] }, path), [])
-  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, positions: [{ ...cost.positions[0], grossAmount: 0 }] }, path), [])
+  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, currency: euro }, path, 'EUR'), [])
+  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, positions: [] }, path, 'EUR'), [])
+  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, positions: [{ ...cost.positions[0], grossAmount: 0 }] }, path, 'EUR'), [])
   t.is(
-    getCostExchangeRateValidationResults({ ...cost, positions: [cost.positions[0], { ...cost.positions[0], grossAmount: -12 }] }, path)
-      .length,
+    getCostExchangeRateValidationResults(
+      { ...cost, positions: [cost.positions[0], { ...cost.positions[0], grossAmount: -12 }] },
+      path,
+      'EUR'
+    ).length,
     1
   )
   for (const rate of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-    t.is(getCostExchangeRateValidationResults({ ...cost, exchangeRate: { date: new Date(), rate } }, path).length, 1)
+    t.is(getCostExchangeRateValidationResults({ ...cost, exchangeRate: { date: new Date(), rate } }, path, 'EUR').length, 1)
   }
-  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, exchangeRate: { date: new Date(), rate: 0.9 } }, path), [])
+  t.deepEqual(getCostExchangeRateValidationResults({ ...cost, exchangeRate: { date: new Date(), rate: 0.9 } }, path, 'EUR'), [])
 })

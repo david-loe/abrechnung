@@ -229,7 +229,9 @@
                 {{ formatter.dateWithYearIfNotCurrent(cost.date || '') }}
               </template>
               <template #item-cost="{ cost }: Expense">
-                <div class="text-end tnum">{{ formatter.money(cost, { useExchangeRate: !expenseReport.currency }) }}</div>
+                <div class="text-end tnum">
+                  {{ formatter.money(cost, expenseReport.project.baseCurrency, { useExchangeRate: !expenseReport.currency }) }}
+                </div>
               </template>
               <template #item-note="{ note }: Expense">
                 <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: Only stops clicks from bubbling to the enclosing row; child controls handle keyboard interaction. -->

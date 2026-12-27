@@ -39,7 +39,7 @@
           id="expenseReportFormCurrency"
           :model-value="formExpenseReport.currency || undefined"
           @update:model-value="(currency) => (formExpenseReport.currency = currency)"
-          :exclude="[baseCurrency._id]" />
+          :exclude="[formExpenseReport.project?.baseCurrency ?? defaultSettlementSettings.baseCurrency]" />
       </template>
       <button v-else type="button" class="btn btn-sm btn-link px-0" @click="showCurrencySelector = true">
         {{ t('labels.useForeignCurrency') }}
@@ -75,7 +75,7 @@
 </template>
 
 <script lang="ts" setup>
-import { baseCurrency, ExpenseReport, ExpenseReportSimple, idDocumentToId, UserSimple } from 'abrechnung-common/types.js'
+import { defaultSettlementSettings, ExpenseReport, ExpenseReportSimple, idDocumentToId, UserSimple } from 'abrechnung-common/types.js'
 import { computed, PropType, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdvanceSelector from '@/components/elements/AdvanceSelector.vue'

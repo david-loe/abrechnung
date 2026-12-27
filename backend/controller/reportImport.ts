@@ -1,4 +1,4 @@
-import { AdvanceState, baseCurrency, Advance as IAdvance, idDocumentToId, refStringRegexLax } from 'abrechnung-common/types.js'
+import { AdvanceState, Advance as IAdvance, idDocumentToId, refStringRegexLax } from 'abrechnung-common/types.js'
 import { refStringToNumber } from 'abrechnung-common/utils/scripts.js'
 import { HydratedDocument, Model, QueryFilter, Types } from 'mongoose'
 import { BACKEND_CACHE } from '../db.js'
@@ -45,10 +45,6 @@ function normalizeAdvanceSelection(advances: string[] | undefined) {
   return advances?.length === 1 && advances[0].trim() === '' ? [] : advances
 }
 
-function getImportCurrency(row: ImportReferenceRow) {
-  return row.currency?.trim() || baseCurrency._id
-}
-
 export async function resolveImportReferences(rows: ImportReferenceRow[], resolveAdvances = true) {
   if (rows.length === 0) {
     throw new ValidationClientError('The CSV import does not contain any data rows.')
@@ -63,7 +59,7 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
 
   const [users, projects, referencedAdvances] = await Promise.all([
     User.find({ email: { $in: ownerEmails } }, { email: 1 }).lean(),
-    Project.find({ identifier: { $in: projectIdentifiers } }, { identifier: 1 }).lean(),
+    Project.find({ identifier: { $in: projectIdentifiers } }, { identifier: 1, baseCurrency: 1 }).lean(),
     Advance.find({ reference: { $in: parsedReferences }, historic: false }).lean()
   ])
   const usersByEmail = new Map(users.map((user) => [user.email, user]))
@@ -77,6 +73,7 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
     if (!owner) addIssue(issues, rowIndex, 'owner', `No user found for email '${row.owner ?? ''}'.`)
     if (!project) addIssue(issues, rowIndex, 'project', `No project found for identifier '${row.project ?? ''}'.`)
 
+    const currency = row.currency?.trim() || project?.baseCurrency
     const advances: Types.ObjectId[] = []
     if (resolveAdvances && row.advances) {
       for (const [advanceIndex, referenceString] of row.advances.entries()) {
@@ -98,14 +95,14 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
           addIssue(issues, rowIndex, `advances.${advanceIndex}`, `Advance '${referenceString}' belongs to another project.`)
           continue
         }
-        if (idDocumentToId(advance.budget.currency).toString() !== getImportCurrency(row)) {
+        if (idDocumentToId(advance.budget.currency).toString() !== currency) {
           addIssue(issues, rowIndex, `advances.${advanceIndex}`, `Advance '${referenceString}' uses another currency.`)
           continue
         }
         advances.push(advance._id)
       }
     }
-    return { owner: owner?._id, project: project?._id, advances }
+    return { owner: owner?._id, project: project?._id, advances, currency }
   })
 
   throwImportValidationIssues(issues)
@@ -129,15 +126,14 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
         }
       } as unknown as QueryFilter<IAdvance<Types.ObjectId>>
       const availableAdvances = await Advance.find(filter).lean()
-      for (const { row, resolved } of rowsWithoutAdvanceSelection) {
-        const currency = getImportCurrency(row)
+      for (const { resolved } of rowsWithoutAdvanceSelection) {
         resolved.advances.push(
           ...availableAdvances
             .filter(
               (advance) =>
                 idDocumentToId(advance.owner).toString() === resolved.owner?.toString() &&
                 idDocumentToId(advance.project).toString() === resolved.project?.toString() &&
-                idDocumentToId(advance.budget.currency).toString() === currency
+                idDocumentToId(advance.budget.currency).toString() === resolved.currency
             )
             .map(({ _id }) => _id)
         )
@@ -145,7 +141,7 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
     }
   }
 
-  return partiallyResolved as unknown as ResolvedImportReferences[]
+  return partiallyResolved.map(({ owner, project, advances }) => ({ owner, project, advances })) as ResolvedImportReferences[]
 }
 
 export function validateImportValues(

@@ -1,16 +1,7 @@
 import { ApprovedTravelsPrinter } from 'abrechnung-common/print/approvedTravelsPrinter.js'
 import { ReportPrinter } from 'abrechnung-common/print/reportPrinter.js'
 import { TravelCalculator } from 'abrechnung-common/travel/calculator.js'
-import {
-  _id,
-  CountryCode,
-  DisplaySettings,
-  Country as ICountry,
-  Locale,
-  NameDisplayFormat,
-  PrinterSettings,
-  TravelSettings
-} from 'abrechnung-common/types.js'
+import { _id, DisplaySettings, Locale, NameDisplayFormat, PrinterSettings, TravelSettings } from 'abrechnung-common/types.js'
 import { CurrencyConverter, ExchangeRateProviderWithLocalStorage } from 'abrechnung-common/utils/currencyConverter.js'
 import Formatter from 'abrechnung-common/utils/formatter.js'
 import { Types } from 'mongoose'
@@ -167,10 +158,7 @@ export function createOperationServices(snapshot = BACKEND_CACHE.getSnapshot()) 
       snapshot.displaySettings.nameDisplayFormat,
       snapshot.travelSettings.allowSpouseRefund
     ),
-    travelCalculator: new TravelCalculator(
-      (id: CountryCode) => Country.findOne({ _id: id }).lean() as Promise<ICountry>,
-      snapshot.travelSettings
-    ),
+    travelCalculator: new TravelCalculator((id) => Country.findById(id).lean().orFail().exec(), snapshot.travelSettings),
     currencyConverter: createCurrencyConverter(snapshot)
   }
 }

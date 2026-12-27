@@ -10,7 +10,7 @@
           <small
             v-if="(row.data as TravelDay).purpose === 'private'"
             :title="t('labels.private')"
-            style="margin-left: -1.25rem; margin-right: 0.156rem">
+            style="margin-left: -1.25rem; margin-right: 0.156rem;">
             <i class="bi bi-file-person"></i>
           </small>
           {{ formatter.dateWithYearIfNotCurrent((row.data as TravelDay).date) }}
@@ -23,27 +23,27 @@
           <div
             class="col-auto text-secondary"
             :title="
-                          (travel.claimSpouseRefund ? '2x ' : '') +
-                          t('lumpSums.' + row.data.lumpSums.catering.type) +
-                          ' ' +
-                          (row.data as TravelDay).country.flag +
-                          ((row.data as TravelDay).special ? ' (' + (row.data as TravelDay).special + ')' : '')
-                        ">
+              (travel.claimSpouseRefund ? '2x ' : '') +
+              t('lumpSums.' + row.data.lumpSums.catering.type) +
+              ' ' +
+              (row.data as TravelDay).country.flag +
+              ((row.data as TravelDay).special ? ' (' + (row.data as TravelDay).special + ')' : '')
+            ">
             <i class="bi bi-sun"></i>
-            {{ formatter.money(row.data.lumpSums.catering.refund) }}
+            {{ formatter.money(row.data.lumpSums.catering.refund, travel.project.baseCurrency) }}
           </div>
           <!-- overnight -->
           <div
             class="col-auto text-secondary"
             :title="
-                          (travel.claimSpouseRefund ? '2x ' : '') +
-                          t('lumpSums.overnight') +
-                          ' ' +
-                          (row.data as TravelDay).country.flag +
-                          ((row.data as TravelDay).special ? ' (' + (row.data as TravelDay).special + ')' : '')
-                        ">
+              (travel.claimSpouseRefund ? '2x ' : '') +
+              t('lumpSums.overnight') +
+              ' ' +
+              (row.data as TravelDay).country.flag +
+              ((row.data as TravelDay).special ? ' (' + (row.data as TravelDay).special + ')' : '')
+            ">
             <i class="bi bi-moon"></i>
-            {{ formatter.money(row.data.lumpSums.overnight.refund) }}
+            {{ formatter.money(row.data.lumpSums.overnight.refund, travel.project.baseCurrency) }}
           </div>
         </div>
       </div>
@@ -69,13 +69,13 @@
         <i class="bi bi-arrow-right mx-2"></i>
         <div v-if="getCostGrossAmount((row.data as Stage).cost)" class="ms-3 text-secondary d-inline d-md-none">
           <i class="bi bi-coin"></i>
-          {{ formatter.money((row.data as Stage).cost) }}
+          {{ formatter.money((row.data as Stage).cost, travel.project.baseCurrency) }}
         </div>
         <PlaceElement :place="(row.data as Stage).endLocation" />
       </div>
       <div v-if="getCostGrossAmount((row.data as Stage).cost)" class="col-auto text-secondary d-none d-md-block">
         <i class="bi bi-coin"></i>
-        {{ formatter.money((row.data as Stage).cost) }}
+        {{ formatter.money((row.data as Stage).cost, travel.project.baseCurrency) }}
       </div>
     </div>
     <!-- expense -->
@@ -92,9 +92,13 @@
       <div class="col-auto">
         <i class="bi bi-coin d-md-none me-1"></i>
         {{ (row.data as TravelExpense).description }}
-        <div class="text-secondary d-inline d-md-none ms-1">{{ formatter.money((row.data as TravelExpense).cost) }}</div>
+        <div class="text-secondary d-inline d-md-none ms-1">
+          {{ formatter.money((row.data as TravelExpense).cost, travel.project.baseCurrency) }}
+        </div>
       </div>
-      <div class="col-auto text-secondary d-none d-md-block">{{ formatter.money((row.data as TravelExpense).cost) }}</div>
+      <div class="col-auto text-secondary d-none d-md-block">
+        {{ formatter.money((row.data as TravelExpense).cost, travel.project.baseCurrency) }}
+      </div>
     </div>
     <!-- gap -->
     <div v-else-if="row.type === 'gap'" class="row ps-5">
@@ -103,7 +107,7 @@
           type="button"
           class="btn btn-sm btn-light"
           @click="emit('showModal', 'add', 'stage', row.data as Gap)"
-          style="border-radius: 50%">
+          style="border-radius: 50%;">
           <i class="bi bi-plus-lg"></i>
         </button>
       </div>

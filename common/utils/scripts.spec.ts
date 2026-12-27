@@ -5,11 +5,12 @@ import {
   type AddUpTravel,
   type AdvanceBase,
   AdvanceState,
-  baseCurrency,
   type Category,
   type Cost,
   type CountrySimple,
+  defaultSettlementSettings,
   type ExpenseReport,
+  euro,
   type FlatAddUp,
   type Place,
   type Project,
@@ -225,7 +226,7 @@ test('cost position helpers use a manual VAT amount override', (t) => {
 
   t.is(getCostPositionVatAmount(position, true), 1.87)
   t.is(getCostPositionNetAmount(position, true), 9.89)
-  t.is(getCostPositionBaseCurrencyVatAmount(cost, position, true), 1.87)
+  t.is(getCostPositionBaseCurrencyVatAmount(cost, position, true, 'EUR'), 1.87)
   t.is(getCostPositionVatAmount(position, false), 0)
   t.is(getCostPositionNetAmount(position, false), 11.76)
 
@@ -244,7 +245,7 @@ test('base currency VAT helper converts a manual override', (t) => {
   position.vatRate = 19
   position.vatAmountOverride = 1.87
 
-  t.is(getCostPositionBaseCurrencyVatAmount(cost, position, true), 1.72)
+  t.is(getCostPositionBaseCurrencyVatAmount(cost, position, true, 'EUR'), 1.72)
 })
 
 const resolveProjectId = (entry: FlatAddUp<Id>['project']) => (typeof entry === 'string' ? entry : entry._id)
@@ -252,6 +253,7 @@ const resolveProjectId = (entry: FlatAddUp<Id>['project']) => (typeof entry === 
 const createProject = (id: string): Project<Id> => ({
   _id: id,
   identifier: `PRJ-${id}`,
+  ...defaultSettlementSettings,
   organisation: `ORG-${id}`,
   name: `Project ${id}`,
   balance: { amount: 0 }
@@ -268,13 +270,13 @@ const category: Category<Id> = {
 
 const createCost = (amount: number, project: Project<Id>): Cost<Id> => ({
   positions: [{ _id: `position-${amount}`, kind: 'manual', description: 'Expense', grossAmount: amount, vatRate: 0, project, category }],
-  currency: baseCurrency,
+  currency: euro,
   exchangeRate: null,
   receipts: [],
   date: new Date('2024-01-01').toISOString()
 })
 
-const createAdvance = (id: string, project: Project<Id>, amount: number, currency = baseCurrency): AdvanceBase<Id> => ({
+const createAdvance = (id: string, project: Project<Id>, amount: number, currency = euro): AdvanceBase<Id> => ({
   _id: id,
   name: `Advance ${id}`,
   project,
@@ -341,7 +343,7 @@ test('addUp aggregates expenses and advances per project for expense reports', (
 
 test('addUp keeps a configured expense report in its currency and converts only the final balance', (t) => {
   const project = createProject('A')
-  const USD = { ...baseCurrency, _id: 'USD', symbol: '$' }
+  const USD = { ...euro, _id: 'USD', symbol: '$' }
   const firstCost = createCost(100.01, project)
   firstCost.currency = USD
   const secondCost = createCost(0.01, project)

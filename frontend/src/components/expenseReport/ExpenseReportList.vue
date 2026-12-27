@@ -280,7 +280,7 @@ function formatReportBalance(report: ExpenseReportSimple<string>) {
   if (report.currency && typeof report.exchangeRate !== 'number') {
     return formatReportAmount(getTotalBalance(report.addUp), report)
   }
-  return formatter.baseCurrency(getTotalBaseCurrencyBalance(report))
+  return formatter.currency(getTotalBaseCurrencyBalance(report), report.project.baseCurrency)
 }
 
 const headers: Header[] = [

@@ -128,7 +128,7 @@ export async function browserFixture(browser) {
       organisation: [],
       project: [],
       'admin/ledgerAccount': [],
-      specialLumpSums: {},
+      specialLumpSums: { DE: {} },
       'user/actionCounts': {},
       'user/passkeys': [],
       settings: { version: '3.1.0', isReadOnly: false, disableReportType: {} },

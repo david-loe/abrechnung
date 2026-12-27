@@ -77,7 +77,7 @@ function displayKey(key: (typeof keys)[number]): string {
         return props.travel.advances
           .map(
             (a) =>
-              `${a.name} - ${formatter.money(a.balance)} ${a.budget.amount !== a.balance.amount ? `(${formatter.money(a.budget)})` : ''}`
+              `${a.name} - ${formatter.money(a.balance, a.project.baseCurrency)} ${a.budget.amount !== a.balance.amount ? `(${formatter.money(a.budget, a.project.baseCurrency)})` : ''}`
           )
           .join('\n')
       }
@@ -96,5 +96,3 @@ function displayKey(key: (typeof keys)[number]): string {
   }
 }
 </script>
-
-<style></style>

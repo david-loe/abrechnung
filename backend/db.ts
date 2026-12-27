@@ -31,7 +31,7 @@ import ENV from './env.js'
 import { genAuthenticatedLink } from './helper.js'
 import { syncLumpSums } from './integrations/lumpSums/sync.js'
 import { logger } from './logger.js'
-import { assertSupportedMigration } from './migrations.js'
+import { assertSupportedMigration, initializeSettlementSettings } from './migrations.js'
 import Category from './models/category.js'
 import Country from './models/country.js'
 import Currency from './models/currency.js'
@@ -148,6 +148,7 @@ export async function initDB() {
     }
   }
 
+  await initializeSettlementSettings()
   await initer(Currency, 'currencies', currencies)
   await initer(Country, 'countries', countries)
   await syncLumpSums()

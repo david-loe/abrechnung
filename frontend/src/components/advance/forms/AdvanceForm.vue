@@ -84,7 +84,7 @@
 </template>
 
 <script lang="ts" setup>
-import { AdvanceSimple, baseCurrency, idDocumentToId } from 'abrechnung-common/types.js'
+import { AdvanceSimple, baseCurrencyByCode, defaultSettlementSettings, idDocumentToId } from 'abrechnung-common/types.js'
 import { computed, PropType, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CurrencySelector from '@/components/elements/CurrencySelector.vue'
@@ -117,7 +117,7 @@ function defaultAdvance() {
   return {
     name: undefined,
     reason: undefined,
-    budget: { amount: null, currency: baseCurrency },
+    budget: { amount: null, currency: baseCurrencyByCode[props.advance.project?.baseCurrency ?? defaultSettlementSettings.baseCurrency] },
     exchangeRateDate: undefined as Date | string | null | undefined,
     owner: undefined,
     project: undefined,
@@ -128,7 +128,10 @@ function defaultAdvance() {
 
 function input() {
   const advance = { ...defaultAdvance(), ...props.advance }
-  if (idDocumentToId(advance.budget.currency) !== baseCurrency._id && !advance.exchangeRateDate) {
+  if (
+    idDocumentToId(advance.budget.currency) !== (advance.project?.baseCurrency ?? defaultSettlementSettings.baseCurrency) &&
+    !advance.exchangeRateDate
+  ) {
     advance.exchangeRateDate = new Date()
   }
   return advance
@@ -145,16 +148,17 @@ watch(
   }
 )
 
-const isForeignCurrency = computed(() => idDocumentToId(formAdvance.value.budget.currency) !== baseCurrency._id)
-
-watch(
-  () => formAdvance.value.budget.currency,
-  (currency) => {
-    if (idDocumentToId(currency) === baseCurrency._id) {
-      formAdvance.value.exchangeRateDate = undefined
-    } else if (!formAdvance.value.exchangeRateDate) {
-      formAdvance.value.exchangeRateDate = new Date()
-    }
-  }
+const isForeignCurrency = computed(
+  () =>
+    idDocumentToId(formAdvance.value.budget.currency) !==
+    (formAdvance.value.project?.baseCurrency ?? defaultSettlementSettings.baseCurrency)
 )
+
+watch(isForeignCurrency, (foreign) => {
+  if (!foreign) {
+    formAdvance.value.exchangeRateDate = undefined
+  } else if (!formAdvance.value.exchangeRateDate) {
+    formAdvance.value.exchangeRateDate = new Date()
+  }
+})
 </script>

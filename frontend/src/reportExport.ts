@@ -1,4 +1,5 @@
 import {
+  type BaseCurrency,
   type Cost,
   type CostPosition,
   type CountrySimple,
@@ -36,7 +37,7 @@ import { formatter } from '@/formatter.js'
 type CsvCell = string | number | null | undefined
 type CsvRow = CsvCell[]
 type ExportReport = Travel<string> | ExpenseReport<string> | HealthCareCost<string>
-type Translate = (key: string) => string
+type Translate = (key: string, interpolation?: Record<string, string>) => string
 
 function countryName(country: CountrySimple | undefined, locale: Locale) {
   return country?.name[locale] || country?._id || ''
@@ -66,6 +67,7 @@ function vatAccountingEnabled(position: CostPosition<string>, organisations: Org
 function costCells(
   cost: Cost<string>,
   position: CostPosition<string>,
+  baseCurrency: BaseCurrency,
   organisations: OrganisationWithVatSettings<string>[],
   useReportCurrency = false
 ): CsvCell[] {
@@ -78,7 +80,7 @@ function costCells(
     cost.currency._id,
     useReportCurrency ? '' : date(cost.exchangeRate?.date),
     useReportCurrency ? '' : cost.exchangeRate?.rate,
-    useReportCurrency ? '' : getCostPositionBaseCurrencyAmount(cost, position)
+    useReportCurrency ? '' : getCostPositionBaseCurrencyAmount(cost, position, baseCurrency)
   ]
 }
 
@@ -131,6 +133,7 @@ function placeDetailRows(prefix: string, place: Omit<Place, 'place'> | Place | n
 
 function expenseRows(
   expenses: Expense<string>[],
+  baseCurrency: BaseCurrency,
   organisations: OrganisationWithVatSettings<string>[],
   t: Translate,
   includePurpose = false,
@@ -147,7 +150,7 @@ function expenseRows(
     t('labels.currency'),
     t('csv.exchangeRateDate'),
     t('csv.exchangeRate'),
-    t('csv.euroAmount'),
+    t('csv.baseCurrencyAmount', { currency: baseCurrency }),
     t('csv.differentProject'),
     t('labels.category'),
     t('labels.note')
@@ -164,7 +167,7 @@ function expenseRows(
           expense.description,
           position.kind === 'ownCar' ? t('labels.ownCar') : position.description,
           date(expense.cost.date),
-          ...costCells(expense.cost, position, organisations, useReportCurrency),
+          ...costCells(expense.cost, position, baseCurrency, organisations, useReportCurrency),
           projectIdentifier(position.project),
           position.category.name,
           expense.note
@@ -182,7 +185,13 @@ function midnightCountries(stage: Stage<string>, locale: Locale) {
   return stage.midnightCountries?.map((entry) => `${date(entry.date)}: ${countryName(entry.country, locale)}`).join(', ') || ''
 }
 
-function stageRows(stages: Stage<string>[], organisations: OrganisationWithVatSettings<string>[], locale: Locale, t: Translate): CsvRow[] {
+function stageRows(
+  stages: Stage<string>[],
+  baseCurrency: BaseCurrency,
+  organisations: OrganisationWithVatSettings<string>[],
+  locale: Locale,
+  t: Translate
+): CsvRow[] {
   return [
     [
       t('labels.departure'),
@@ -206,7 +215,7 @@ function stageRows(stages: Stage<string>[], organisations: OrganisationWithVatSe
       t('labels.currency'),
       t('csv.exchangeRateDate'),
       t('csv.exchangeRate'),
-      t('csv.euroAmount'),
+      t('csv.baseCurrencyAmount', { currency: baseCurrency }),
       t('csv.differentProject'),
       t('labels.category'),
       t('labels.note')
@@ -227,7 +236,9 @@ function stageRows(stages: Stage<string>[], organisations: OrganisationWithVatSe
         stage.transport.type === 'ownCar' ? stage.transport.distance : '',
         t(`labels.${stage.purpose}`),
         position ? (position.kind === 'ownCar' ? t('labels.ownCar') : position.description) : '',
-        ...(position ? costCells(stage.cost, position, organisations) : ['', '', '', '', stage.cost.currency?._id, '', '', '']),
+        ...(position
+          ? costCells(stage.cost, position, baseCurrency, organisations)
+          : ['', '', '', '', stage.cost.currency?._id, '', '', '']),
         projectIdentifier(position?.project),
         position?.category.name,
         stage.note
@@ -296,7 +307,14 @@ export function reportToCSV(report: ExportReport, organisations: OrganisationWit
   addSection(
     rows,
     t('csv.sections.expenses'),
-    expenseRows(report.expenses, organisations, t, reportIsTravel(report), reportIsExpenseReport(report) && Boolean(report.currency))
+    expenseRows(
+      report.expenses,
+      report.project.baseCurrency,
+      organisations,
+      t,
+      reportIsTravel(report),
+      reportIsExpenseReport(report) && Boolean(report.currency)
+    )
   )
 
   if (reportIsExpenseReport(report) && report.currency && typeof report.exchangeRate === 'number') {
@@ -307,7 +325,7 @@ export function reportToCSV(report: ExportReport, organisations: OrganisationWit
         t('labels.advance'),
         t('labels.balance'),
         t('labels.currency'),
-        t('labels.balanceInBaseCurrency')
+        t('labels.balanceInBaseCurrency', { currency: report.project.baseCurrency })
       ],
       ...report.addUp.map((addUp) => [
         addUp.project.identifier,
@@ -321,7 +339,7 @@ export function reportToCSV(report: ExportReport, organisations: OrganisationWit
   }
 
   if (reportIsTravel(report)) {
-    addSection(rows, t('csv.sections.stages'), stageRows(report.stages, organisations, locale, t))
+    addSection(rows, t('csv.sections.stages'), stageRows(report.stages, report.project.baseCurrency, organisations, locale, t))
     addSection(rows, t('csv.sections.lumpSums'), lumpSumRows(report.days, locale, t))
   }
 

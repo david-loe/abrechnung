@@ -1,9 +1,9 @@
 import { TextAlignment } from 'pdf-lib'
+import { travelRules } from '../travel/rules.js'
 import {
   _id,
   Advance,
   AdvanceState,
-  baseCurrency,
   Comment,
   Cost,
   CountrySimple,
@@ -302,7 +302,7 @@ class ReportPrint<idType extends _id> {
       ownerLine = `${this.t('labels.advanceRecipient')}: ${this.drawer.formatter.name(this.report.owner.name)}`
       metaInformation = [
         `${this.t('labels.reason')}: ${this.report.reason}`,
-        idDocumentToId(this.report.budget.currency) !== baseCurrency._id && this.report.exchangeRateDate
+        idDocumentToId(this.report.budget.currency) !== this.report.project.baseCurrency && this.report.exchangeRateDate
           ? `${this.t('labels.exchangeRateDate')}: ${this.drawer.formatter.date(this.report.exchangeRateDate)}${typeof this.report.budget.exchangeRate?.rate === 'number' ? ` - ${this.drawer.formatter.float(this.report.budget.exchangeRate.rate)}` : ''}`
           : ''
       ].filter((line) => line !== '')
@@ -360,7 +360,13 @@ class ReportPrint<idType extends _id> {
 
   async drawSummary(options: Options) {
     const columns: Column[] = []
-    columns.push({ key: '0', width: 100, alignment: TextAlignment.Left, title: 'title', fn: (l: string) => this.t(l) })
+    columns.push({
+      key: '0',
+      width: 100,
+      alignment: TextAlignment.Left,
+      title: 'title',
+      fn: (l: string) => this.t(l, { currency: this.report.project.baseCurrency })
+    })
     const moneyColumn = (key: string, width = 75) => ({ key, width, alignment: TextAlignment.Right, title: 'title' })
     let summary = []
     if (reportIsAdvance(this.report)) {
@@ -374,6 +380,7 @@ class ReportPrint<idType extends _id> {
       const tableData = getAddUpTableData(
         this.drawer.formatter,
         this.report.addUp,
+        this.report.project.baseCurrency,
         reportIsTravel(this.report),
         reportIsExpenseReport(this.report) ? this.report.exchangeRate : undefined
       )
@@ -388,8 +395,9 @@ class ReportPrint<idType extends _id> {
     if (!reportIsAdvance(this.report) && this.report.addUp.length > 1) {
       options.yStart = y - 4
       y = this.drawer.drawMultilineText(
-        `${this.t('labels.totalBalance')}: ${this.drawer.formatter.baseCurrency(
-          reportIsExpenseReport(this.report) ? getTotalBaseCurrencyBalance(this.report) : getTotalBalance(this.report.addUp)
+        `${this.t('labels.totalBalance')}: ${this.drawer.formatter.currency(
+          reportIsExpenseReport(this.report) ? getTotalBaseCurrencyBalance(this.report) : getTotalBalance(this.report.addUp),
+          this.report.project.baseCurrency
         )}`,
         options
       )
@@ -549,7 +557,7 @@ class ReportPrint<idType extends _id> {
       title: this.t('labels.transport'),
       fn: (t: Transport) =>
         t.type === 'ownCar'
-          ? `${this.t(`distanceRefundTypes.${t.distanceRefundType}`)} (${this.travelSettings.distanceRefunds[t.distanceRefundType]} ${baseCurrency.symbol}/km)`
+          ? `${this.t(`distanceRefundTypes.${t.distanceRefundType}`)} (${this.travelSettings.distanceRefunds[t.distanceRefundType]} ${travelRules[this.report.project.baseCountry].currency.symbol}/km)`
           : this.t(`labels.${t.type}`)
     })
     columns.push({
@@ -573,7 +581,7 @@ class ReportPrint<idType extends _id> {
       width: 75,
       alignment: TextAlignment.Right,
       title: this.t('labels.cost'),
-      fn: (m: Cost) => this.drawer.formatter.detailedMoney(m)
+      fn: (m: Cost) => this.drawer.formatter.detailedMoney(m, this.report.project.baseCurrency)
     })
     if (drawNotes) {
       columns.push({ key: 'note', width: 55, alignment: TextAlignment.Left, title: this.t('labels.note') })
@@ -621,7 +629,7 @@ class ReportPrint<idType extends _id> {
           positionDetails: separateColumns ? '' : `${name} · ${position.category.name} · ${position.vatRate} %`,
           category: position.category.name,
           vat: showVat ? `${formatter.float(position.vatRate)} %` : '',
-          amount: formatter.detailedMoney({ ...cost, positions: [position] }),
+          amount: formatter.detailedMoney({ ...cost, positions: [position] }, this.report.project.baseCurrency),
           date: grouped ? '' : date,
           note: grouped ? '' : expense.note,
           receipts: grouped ? [] : receipts
@@ -728,14 +736,16 @@ class ReportPrint<idType extends _id> {
       width: 80,
       alignment: TextAlignment.Right,
       title: this.t('lumpSums.catering24/'),
-      fn: (lumpSums: TravelDay['lumpSums']) => this.drawer.formatter.detailedMoney(lumpSums.catering.refund)
+      fn: (lumpSums: TravelDay['lumpSums']) =>
+        this.drawer.formatter.detailedMoney(lumpSums.catering.refund, this.report.project.baseCurrency)
     })
     columns.push({
       key: 'lumpSums',
       width: 80,
       alignment: TextAlignment.Right,
       title: this.t('lumpSums.overnight/'),
-      fn: (lumpSums: TravelDay['lumpSums']) => this.drawer.formatter.detailedMoney(lumpSums.overnight.refund)
+      fn: (lumpSums: TravelDay['lumpSums']) =>
+        this.drawer.formatter.detailedMoney(lumpSums.overnight.refund, this.report.project.baseCurrency)
     })
 
     const fontSize = options.fontSize + 2
@@ -779,7 +789,7 @@ class ReportPrint<idType extends _id> {
   }
 
   formatConvertedMoney(money: Money) {
-    const parts = this.drawer.formatter.moneyDisplayParts(money)
+    const parts = this.drawer.formatter.moneyDisplayParts(money, this.report.project.baseCurrency)
     return parts.secondary ? `${parts.primary} - ${parts.secondary}` : parts.primary
   }
   t(textIdentifier: string, interpolation: Record<string, string> = {}) {

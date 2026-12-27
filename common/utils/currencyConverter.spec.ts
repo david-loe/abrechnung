@@ -1,5 +1,5 @@
 import test from 'ava'
-import { baseCurrency } from '../types.js'
+import { euro } from '../types.js'
 import { CurrencyConverter, ExchangeRateProvider, ExchangeRateProviderWithLocalStorage, GetRateFn, Rates } from './currencyConverter.js'
 
 function providerWithRate(rate: number | null) {
@@ -9,7 +9,7 @@ function providerWithRate(rate: number | null) {
 test('CurrencyConverter.convert rounds exact half cents up with decimal multiplication', async (t) => {
   const converter = new CurrencyConverter('InforEuro', [providerWithRate(0.5)])
 
-  const result = await converter.convert(new Date('2024-01-01'), 2.01, 'USD', baseCurrency._id)
+  const result = await converter.convert(new Date('2024-01-01'), 2.01, 'USD', euro._id)
 
   t.truthy(result)
   if (!result) return
@@ -20,7 +20,7 @@ test('CurrencyConverter.convert rounds exact half cents up with decimal multipli
 test('CurrencyConverter.convert does not push sub-half-cent products up', async (t) => {
   const converter = new CurrencyConverter('InforEuro', [providerWithRate(1.0049999999999997)])
 
-  const result = await converter.convert(new Date('2024-01-01'), 1, 'USD', baseCurrency._id)
+  const result = await converter.convert(new Date('2024-01-01'), 1, 'USD', euro._id)
 
   t.truthy(result)
   if (!result) return
@@ -34,7 +34,7 @@ test('CurrencyConverter.convert uses the selected provider', async (t) => {
   ])
 
   converter.setProvider('Frankfurter')
-  const result = await converter.convert(new Date('2024-01-01'), 4, 'USD', baseCurrency._id)
+  const result = await converter.convert(new Date('2024-01-01'), 4, 'USD', euro._id)
 
   t.truthy(result)
   if (!result) return

@@ -1,4 +1,4 @@
-import { baseCurrency, Cost, CurrencyCode, ExchangeRateProviderName, IdDocument, idDocumentToId } from '../types.js'
+import { BaseCurrency, Cost, CurrencyCode, ExchangeRateProviderName, IdDocument, idDocumentToId } from '../types.js'
 import { multiplyAmountAndRound } from './scripts.js'
 
 export type Rates = { currency: CurrencyCode; rate: number }[]
@@ -63,7 +63,7 @@ export class CurrencyConverter {
     date: Date | string | number,
     amount: number,
     from: string,
-    to: string = baseCurrency._id
+    to: CurrencyCode
   ): Promise<{ date: Date; rate: number; amount: number } | null> {
     const FROM = from.toUpperCase()
     const TO = to.toUpperCase()
@@ -91,18 +91,22 @@ export class CurrencyConverter {
       currency: IdDocument<CurrencyCode>
       exchangeRate?: { date: Date | string; rate: number; amount: number } | null | undefined
     }
-  >(costObject: M, date: string | number | Date) {
+  >(costObject: M, date: string | number | Date, baseCurrency: BaseCurrency) {
     let exchangeRate = null
 
     if (costObject.amount !== null && costObject.amount !== 0) {
-      exchangeRate = await this.convert(date, costObject.amount, idDocumentToId(costObject.currency))
+      exchangeRate = await this.convert(date, costObject.amount, idDocumentToId(costObject.currency), baseCurrency)
     }
     costObject.exchangeRate = exchangeRate
     return costObject
   }
 
-  async addCostExchangeRate<M extends Pick<Cost, 'currency' | 'exchangeRate'>>(cost: M, date: string | number | Date) {
-    const conversion = await this.convert(date, 1, idDocumentToId(cost.currency))
+  async addCostExchangeRate<M extends Pick<Cost, 'currency' | 'exchangeRate'>>(
+    cost: M,
+    date: string | number | Date,
+    baseCurrency: BaseCurrency
+  ) {
+    const conversion = await this.convert(date, 1, idDocumentToId(cost.currency), baseCurrency)
     cost.exchangeRate = conversion ? { date: conversion.date, rate: conversion.rate } : null
     return cost
   }

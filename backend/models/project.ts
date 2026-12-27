@@ -1,7 +1,8 @@
-import { _id, Project, ProjectSimple, ProjectUsers } from 'abrechnung-common/types.js'
+import { _id, baseCountries, baseCurrencies, Project, ProjectSimple, ProjectUsers } from 'abrechnung-common/types.js'
 import { sumAmounts } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { HydratedDocument, InferSchemaType, Model, model, Schema, Types } from 'mongoose'
 import { costObject } from './helper.js'
+import Organisation from './organisation.js'
 
 interface Methods {
   addToBalance(reportTotal: number, session?: mongoose.ClientSession | null): Promise<void>
@@ -11,6 +12,8 @@ export const projectSchema = () =>
   new Schema<Project<Types.ObjectId>, Model<Project<Types.ObjectId>>, Methods>({
     identifier: { type: String, trim: true, required: true, unique: true, index: true },
     organisation: { type: Schema.Types.ObjectId, ref: 'Organisation', required: true, index: true },
+    baseCountry: { type: String, enum: baseCountries, required: true, immutable: true, hide: true },
+    baseCurrency: { type: String, enum: baseCurrencies, required: true, immutable: true, hide: true },
     name: { type: String, trim: true },
     parentProject: { type: Schema.Types.ObjectId, ref: 'Project', index: true },
     projectReviewer: { type: Schema.Types.ObjectId, ref: 'User', index: true },
@@ -21,6 +24,20 @@ export const projectSchema = () =>
 const schema = projectSchema()
 
 schema.pre('validate', async function () {
+  // Project budgets, balances and existing reports must keep their original units.
+  if (this.isNew || this.isModified('organisation')) {
+    const organisation = await Organisation.findById(this.organisation, { baseCountry: 1, baseCurrency: 1 }).lean()
+    if (!organisation) {
+      this.invalidate('organisation', 'invalidOrganisation')
+      return
+    }
+    if (this.isNew) {
+      this.baseCountry = organisation.baseCountry
+      this.baseCurrency = organisation.baseCurrency
+    } else if (this.baseCountry !== organisation.baseCountry || this.baseCurrency !== organisation.baseCurrency) {
+      this.invalidate('organisation', 'incompatibleSettlementSettings')
+    }
+  }
   if (this.isModified('projectReviewer') && this.projectReviewer && !(await model('User').exists({ _id: this.projectReviewer }))) {
     this.invalidate('projectReviewer', 'invalidProjectReviewer')
   }

@@ -1,5 +1,5 @@
 import test from 'ava'
-import { AddUpTravel, baseCurrency, Category, Country, CountryCode, DocumentFile } from '../types.js'
+import { AddUpTravel, Category, Country, CountryCode, DocumentFile, defaultSettlementSettings, euro } from '../types.js'
 import { addUp } from '../utils/scripts.js'
 import { TravelCalculator } from './calculator.js'
 import travelSettings from './travelSettings.js'
@@ -9,24 +9,28 @@ const DE: Country = {
   name: { de: 'Deutschland', en: '', fr: '', es: '', ru: '', kk: '' },
   currency: 'EUR',
 
-  lumpSums: [
-    {
-      validFrom: '2024-01-01',
-      validUntil: '2024-12-31',
-      overnight: 18,
-      catering8: 12,
-      catering24: 24,
-      specials: [{ city: 'Berlin', overnight: 22, catering8: 13, catering24: 26 }]
-    },
-    {
-      validFrom: '2025-01-01',
-      validUntil: null,
-      overnight: 20,
-      catering8: 14,
-      catering24: 28,
-      specials: [{ city: 'Berlin', overnight: 25, catering8: 15, catering24: 30 }]
+  lumpSums: {
+    DE: {
+      rates: [
+        {
+          validFrom: '2024-01-01',
+          validUntil: '2024-12-31',
+          overnight: 18,
+          catering8: 12,
+          catering24: 24,
+          specials: [{ city: 'Berlin', overnight: 22, catering8: 13, catering24: 26 }]
+        },
+        {
+          validFrom: '2025-01-01',
+          validUntil: null,
+          overnight: 20,
+          catering8: 14,
+          catering24: 28,
+          specials: [{ city: 'Berlin', overnight: 25, catering8: 15, catering24: 30 }]
+        }
+      ]
     }
-  ]
+  }
 }
 
 const FR: Country = {
@@ -35,24 +39,28 @@ const FR: Country = {
   currency: 'EUR',
   needsA1Certificate: true,
 
-  lumpSums: [
-    {
-      validFrom: '2024-01-01',
-      validUntil: '2024-12-31',
-      overnight: 55,
-      catering8: 16,
-      catering24: 32,
-      specials: [{ city: 'Paris', overnight: 58, catering8: 16, catering24: 36 }]
-    },
-    {
-      validFrom: '2025-01-01',
-      validUntil: null,
-      overnight: 45,
-      catering8: 17,
-      catering24: 34,
-      specials: [{ city: 'Paris', overnight: 60, catering8: 17, catering24: 40 }]
+  lumpSums: {
+    DE: {
+      rates: [
+        {
+          validFrom: '2024-01-01',
+          validUntil: '2024-12-31',
+          overnight: 55,
+          catering8: 16,
+          catering24: 32,
+          specials: [{ city: 'Paris', overnight: 58, catering8: 16, catering24: 36 }]
+        },
+        {
+          validFrom: '2025-01-01',
+          validUntil: null,
+          overnight: 45,
+          catering8: 17,
+          catering24: 34,
+          specials: [{ city: 'Paris', overnight: 60, catering8: 17, catering24: 40 }]
+        }
+      ]
     }
-  ]
+  }
 }
 
 const AT: Country = {
@@ -60,10 +68,14 @@ const AT: Country = {
   name: { de: 'Österreich', en: '', fr: '', es: '', ru: '', kk: '' },
   currency: 'EUR',
 
-  lumpSums: [
-    { validFrom: '2024-01-01', validUntil: '2024-12-31', overnight: 32, catering8: 14, catering24: 28 },
-    { validFrom: '2025-01-01', validUntil: null, overnight: 35, catering8: 15, catering24: 30 }
-  ]
+  lumpSums: {
+    DE: {
+      rates: [
+        { validFrom: '2024-01-01', validUntil: '2024-12-31', overnight: 32, catering8: 14, catering24: 28 },
+        { validFrom: '2025-01-01', validUntil: null, overnight: 35, catering8: 15, catering24: 30 }
+      ]
+    }
+  }
 }
 
 const LU: Country = {
@@ -71,18 +83,22 @@ const LU: Country = {
   name: { de: 'Luxemburg', en: '', fr: '', es: '', ru: '', kk: '' },
   currency: 'EUR',
 
-  lumpSums: [
-    { validFrom: '2024-01-01', validUntil: '2024-12-31', overnight: 36, catering8: 14, catering24: 28 },
-    { validFrom: '2025-01-01', validUntil: null, overnight: 38, catering8: 16, catering24: 32 }
-  ]
+  lumpSums: {
+    DE: {
+      rates: [
+        { validFrom: '2024-01-01', validUntil: '2024-12-31', overnight: 36, catering8: 14, catering24: 28 },
+        { validFrom: '2025-01-01', validUntil: null, overnight: 38, catering8: 16, catering24: 32 }
+      ]
+    }
+  }
 }
 
-const EUR = baseCurrency
+const EUR = euro
 
 const userSimple1 = { _id: 'u1', name: { familyName: '1', givenName: 'User' }, email: 'user1@email.com' }
 // const userSimple2 = { _id: 'u2', name: { familyName: '2', givenName: 'User' }, email: 'user2@email.com' }
-const projectSimple1 = { _id: 'p1', name: 'P1', identifier: '1', organisation: 'o1', balance: { amount: 0 } }
-const projectSimple2 = { _id: 'p2', name: 'P2', identifier: '2', organisation: 'o1', balance: { amount: 0 } }
+const projectSimple1 = { _id: 'p1', name: 'P1', identifier: '1', ...defaultSettlementSettings, organisation: 'o1', balance: { amount: 0 } }
+const projectSimple2 = { _id: 'p2', name: 'P2', identifier: '2', ...defaultSettlementSettings, organisation: 'o1', balance: { amount: 0 } }
 const category = {
   _id: 'category',
   name: 'Travel',

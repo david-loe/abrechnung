@@ -1,11 +1,13 @@
 import { Body, Delete, Get, Post, QueryParam, QueryParams, Route, Security, Tags } from '@tsoa/runtime'
-import { CurrencyCode, Currency as ICurrency, locales } from 'abrechnung-common/types.js'
+import { BaseCurrency, CurrencyCode, defaultSettlementSettings, Currency as ICurrency, locales } from 'abrechnung-common/types.js'
 import { createCurrencyConverter } from '../factory.js'
 import Advance from '../models/advance.js'
 import Country from '../models/country.js'
 import Currency, { currencySchema } from '../models/currency.js'
 import ExpenseReport from '../models/expenseReport.js'
 import HealthCareCost from '../models/healthCareCost.js'
+import Organisation from '../models/organisation.js'
+import Project from '../models/project.js'
 import Travel from '../models/travel.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
 import { Controller, GetterQuery, SetterBody } from './controller.js'
@@ -21,8 +23,12 @@ export class CurrencyController extends Controller {
   }
 
   @Get('exchangeRate')
-  public async getExchangeRate(@QueryParam() currency: CurrencyCode, @QueryParam() date: Date) {
-    const conversion = await createCurrencyConverter().convert(date, 1, currency)
+  public async getExchangeRate(
+    @QueryParam() currency: CurrencyCode,
+    @QueryParam() date: Date,
+    @QueryParam() baseCurrency: BaseCurrency = defaultSettlementSettings.baseCurrency
+  ) {
+    const conversion = await createCurrencyConverter().convert(date, 1, currency, baseCurrency)
     return { data: conversion?.rate ?? null }
   }
 }
@@ -45,6 +51,8 @@ export class CurrencyAdminController extends Controller {
     return await this.deleter(Currency, {
       _id: _id,
       referenceChecks: [
+        { model: Organisation, paths: ['baseCurrency'] },
+        { model: Project, paths: ['baseCurrency'] },
         { model: Country, paths: ['currency'] },
         { model: Travel, paths: ['stages.cost.currency', 'expenses.cost.currency', 'addUp.currency'], conditions: { historic: false } },
         { model: ExpenseReport, paths: ['currency', 'expenses.cost.currency', 'addUp.currency'], conditions: { historic: false } },

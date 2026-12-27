@@ -3,8 +3,8 @@ import {
   AdvanceBase,
   AdvanceState,
   advanceStates,
-  baseCurrency,
   Comment,
+  defaultSettlementSettings,
   idDocumentToId,
   MoneyNotNull,
   ReportModelNameWithoutAdvance,
@@ -36,12 +36,24 @@ const advanceSchema = () =>
   new Schema<Advance<Types.ObjectId>, Model<Advance<Types.ObjectId>>, Methods>(
     Object.assign(requestBaseSchema(advanceStates, AdvanceState.APPLIED_FOR, 'Advance', false), {
       reason: { type: String, required: true },
-      budget: costObject({ exchangeRate: true, receipts: false, required: true, min: 0, defaultCurrency: baseCurrency._id }),
+      budget: costObject({
+        exchangeRate: true,
+        receipts: false,
+        required: true,
+        min: 0,
+        defaultCurrency: defaultSettlementSettings.baseCurrency
+      }),
       exchangeRateDate: {
         type: Date,
         validate: { validator: (value: Date | string | number) => Date.now() >= new Date(value).valueOf(), message: 'futureNotAllowed' }
       },
-      balance: costObject({ exchangeRate: true, receipts: false, required: true, min: 0, defaultCurrency: baseCurrency._id }),
+      balance: costObject({
+        exchangeRate: true,
+        receipts: false,
+        required: true,
+        min: 0,
+        defaultCurrency: defaultSettlementSettings.baseCurrency
+      }),
       offsetAgainst: {
         type: [
           {
@@ -49,7 +61,7 @@ const advanceSchema = () =>
             reportId: { type: Schema.Types.ObjectId, refPath: 'offsetAgainst.type' },
             subject: { type: String },
             amount: { type: Number, min: 0, required: true },
-            currency: { type: String, ref: 'Currency', required: true, default: baseCurrency._id },
+            currency: { type: String, ref: 'Currency', required: true },
             exchangeRate: { type: { date: { type: Date }, rate: { type: Number, min: 0 }, amount: { type: Number, min: 0 } } }
           }
         ]
@@ -96,7 +108,7 @@ schema.methods.saveToHistory = async function (save = true, session: mongoose.Cl
 
 schema.methods.calculateExchangeRates = async function () {
   const currency = idDocumentToId(this.budget.currency).toString()
-  if (currency === baseCurrency._id) {
+  if (currency === this.project.baseCurrency) {
     this.exchangeRateDate = undefined
     this.budget.exchangeRate = null
     return
@@ -105,7 +117,7 @@ schema.methods.calculateExchangeRates = async function () {
     this.budget.exchangeRate = null
     return
   }
-  await createOperationServices().currencyConverter.addExchangeRate(this.budget, this.exchangeRateDate)
+  await createOperationServices().currencyConverter.addExchangeRate(this.budget, this.exchangeRateDate, this.project.baseCurrency)
 }
 
 async function recalcAllAssociatedReports(advanceId: Types.ObjectId, session: mongoose.ClientSession | null = null) {
@@ -158,8 +170,8 @@ schema.methods.offset = async function (
   let availableInReportCurrency: number
   if (advanceCurrency === reportCurrency) {
     availableInReportCurrency = doc.balance.amount
-  } else if (reportCurrency === baseCurrency._id) {
-    availableInReportCurrency = getBaseCurrencyAmount(doc.balance)
+  } else if (reportCurrency === doc.project.baseCurrency) {
+    availableInReportCurrency = getBaseCurrencyAmount(doc.balance, doc.project.baseCurrency)
   } else {
     throw new Error(`Cannot offset ${advanceCurrency} advance with ${reportCurrency}`)
   }
@@ -184,7 +196,7 @@ schema.methods.offset = async function (
   }
 
   const offsetExchangeRate =
-    advanceCurrency !== baseCurrency._id && originalRate && doc.balance.exchangeRate
+    advanceCurrency !== doc.project.baseCurrency && originalRate && doc.balance.exchangeRate
       ? { date: doc.balance.exchangeRate.date, rate: originalRate, amount: multiplyAmountAndRound(amountInAdvanceCurrency, originalRate) }
       : null
   doc.offsetAgainst.push({
@@ -220,8 +232,13 @@ schema.methods.addComment = function () {
 
 schema.pre('validate', async function () {
   this.addComment()
+  if (!this.populated('project')) await this.populate('project')
+  if (!this.project) {
+    this.invalidate('project', 'invalidProject')
+    return
+  }
   await this.calculateExchangeRates()
-  const isForeignCurrency = idDocumentToId(this.budget.currency).toString() !== baseCurrency._id
+  const isForeignCurrency = idDocumentToId(this.budget.currency).toString() !== this.project.baseCurrency
   if (!this.historic && this.state === AdvanceState.APPROVED && isForeignCurrency) {
     if (!this.exchangeRateDate) {
       this.invalidate('exchangeRateDate', 'required')

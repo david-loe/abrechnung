@@ -69,7 +69,7 @@
     "rateLimitExceeded": "Сұраңыз шектен асты!",
     "reloadRequired": "Қайта жүктеу қажет",
     "reportCurrencyConflict": "Барлық шығындар мен аванстар таңдалған есеп валютасын пайдалануы керек.",
-    "reportExchangeRatePending": "Есептің айырбас бағамы белгіленгеннен кейін жалпы сома еуромен көрсетіледі.",
+    "reportExchangeRatePending": "Есептің айырбас бағамы белгіленгеннен кейін жалпы сома {currency} валютасымен көрсетіледі.",
     "reviewBlockedByConflictsX": "Бұғаттайтын қайшылықтар: {X}.",
     "reviewBlockedByValidationErrorsX": "Жіберу үшін барлық {X} валидация қателерін түзетіңіз.",
     "reviewRequirementsNotMet": "Есепті әзірге тексеруге жіберу мүмкін емес.",
@@ -94,6 +94,7 @@
     "XHasUnusedAdvance": "{X}-те қазіргі уақытта есепке алынбай тұрған аванс бар."
   },
   "csv": {
+    "baseCurrencyAmount": "{currency}-ға айналдырылған сома",
     "cateringAmount": "Есептелген тамақтану төлемі",
     "destinationCountry": "Межелі орын - ел",
     "destinationPlace": "Межелі орын - орын",
@@ -103,7 +104,6 @@
     "endCountry": "Межелі ел",
     "endPlace": "Межелі орын",
     "endSpecial": "Межелі орын - арнайы орын",
-    "euroAmount": "EUR-ға айналдырылған сома",
     "exchangeRate": "Айырбас бағамы",
     "exchangeRateDate": "Айырбас бағамының күні",
     "lastPlaceOfWorkCountry": "Соңғы жұмыс орны - ел",
@@ -326,7 +326,7 @@
     "autoSelectAvailableAdvances": "Жылжымалы алғыларды автоматты түрде таңдау",
     "backToApplicant": "Өтініш шығарушыға оралу",
     "balance": "Баланс",
-    "balanceInBaseCurrency": "EUR-дегі баланс",
+    "balanceInBaseCurrency": "{currency}-дегі баланс",
     "bankAccount": "Банк шоты",
     "bankDetails": "Банк сипаттары",
     "bic": "BIC",

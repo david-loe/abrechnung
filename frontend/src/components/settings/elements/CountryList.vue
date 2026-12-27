@@ -34,7 +34,11 @@
           </button>
           <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: Only stops clicks from bubbling to the enclosing row; child controls handle keyboard interaction. -->
           <div v-if="showFilter._id" @click.stop>
-            <input type="text" class="form-control" v-model="(filter._id as { $regex: string | undefined }).$regex" style="max-width: 80px">
+            <input
+              type="text"
+              class="form-control"
+              v-model="(filter._id as { $regex: string | undefined }).$regex"
+              style="max-width: 80px;">
           </div>
         </div>
       </template>
@@ -126,6 +130,7 @@ async function postCountry(country: Country) {
     countryToEdit.value = undefined
     loadFromServer()
     APP_LOADER.loadRequired('country')
+    APP_LOADER.loadRequired('specialLumpSums')
   }
 }
 async function deleteCountry(country: Country) {
@@ -133,6 +138,7 @@ async function deleteCountry(country: Country) {
   if (result) {
     loadFromServer()
     APP_LOADER.loadRequired('country')
+    APP_LOADER.loadRequired('specialLumpSums')
   }
 }
 const schema = Object.assign({}, (await API.getter<{ [key: string]: VueformSchema }>('admin/country/form')).ok?.data, {
@@ -145,5 +151,3 @@ const schema = Object.assign({}, (await API.getter<{ [key: string]: VueformSchem
   }
 })
 </script>
-
-<style></style>

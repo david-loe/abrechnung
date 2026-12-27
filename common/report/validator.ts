@@ -1,4 +1,4 @@
-import { baseCurrency, Cost, Expense, ExpenseReport, HealthCareCost, idDocumentToId } from '../types.js'
+import { BaseCurrency, Cost, Expense, ExpenseReport, HealthCareCost, idDocumentToId } from '../types.js'
 
 export type ValidationSeverity = 'info' | 'warning' | 'error'
 
@@ -33,9 +33,13 @@ type ReportValidatorFn<TReport extends ReportLike, TSettings extends ValidatorSe
 ) => ValidationResult[]
 type ExpenseValidatorFn = (expense: Partial<Expense>, settings: ExpenseValidatorRuntimeSettings) => ValidationResult[]
 
-export function getCostExchangeRateValidationResults(cost: Pick<Cost, 'positions' | 'currency' | 'exchangeRate'>, path: string) {
+export function getCostExchangeRateValidationResults(
+  cost: Pick<Cost, 'positions' | 'currency' | 'exchangeRate'>,
+  path: string,
+  baseCurrency: BaseCurrency
+) {
   if (
-    idDocumentToId(cost.currency) === baseCurrency._id ||
+    idDocumentToId(cost.currency) === baseCurrency ||
     !cost.positions.some(({ grossAmount }) => grossAmount !== 0) ||
     (typeof cost.exchangeRate?.rate === 'number' && Number.isFinite(cost.exchangeRate.rate) && cost.exchangeRate.rate > 0)
   ) {
