@@ -21,7 +21,11 @@ export default defineConfig({
         { label: 'Einreichen', items: ['auslagen', 'belege', 'reisekosten', 'vorschuesse', 'krankenkosten'] },
         { label: 'Genehmigen und prüfen', items: ['genehmigung', 'pruefung'] },
         { label: 'Buchhaltung', items: ['buchhaltung'] },
-        { label: 'Administration', items: ['einrichtung', 'berechtigungen', 'stammdaten', 'einstellungen', 'integrationen'] },
+        {
+          label: 'Administration',
+          items: ['einrichtung', 'berechtigungen', 'stammdaten', 'einstellungen', 'reiseeinstellungen', 'druckeinstellungen']
+        },
+        { label: 'Integrationen und Wartung', items: ['integrationen', 'webhooks', 'aufbewahrung'] },
         {
           label: 'Schritt für Schritt',
           items: Array.from(groups, ([label, items]) => ({ label, collapsed: true, items: items.map(({ id }) => `anleitungen/${id}`) }))
