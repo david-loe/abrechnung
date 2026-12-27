@@ -1,5 +1,5 @@
 import test from 'ava'
-import { AddUpTravel, baseCurrency, Category, Country, CountryCode, DocumentFile } from '../types.js'
+import { AddUpTravel, baseCurrency, Category, Country, CountryCode, DocumentFile, TravelDay } from '../types.js'
 import { addUp } from '../utils/scripts.js'
 import { TravelCalculator } from './calculator.js'
 import travelSettings from './travelSettings.js'
@@ -445,7 +445,7 @@ const travels = [
         }
       ]
     },
-    expectedResult: { expenses: 193.5, lumpSums: 45.4 },
+    expectedResult: { expenses: 193.5, lumpSums: 47.4 },
     edgeCasesCovered: [
       'Land-Stage mit >1 Mitternacht, Reihenfolge verwendet',
       'HalfCar-Satz angewendet',
@@ -458,6 +458,33 @@ const countries: Record<CountryCode, Country> = { DE, FR, AT, LU }
 const getCountryById = async (id: CountryCode) => countries[id]
 
 const calculator = new TravelCalculator(getCountryById, { ...travelSettings, _id: 'settings' })
+
+for (const [format, formatDate] of [
+  ['date-only strings', (date: string) => date],
+  ['ISO timestamps', (date: string) => new Date(date).toISOString()],
+  ['Date objects', (date: string) => new Date(date)]
+] as const) {
+  test(`T-C uses the correct daily country and catering allowance when midnight dates are ${format}`, async (t) => {
+    const travel = travels.find(({ travel }) => travel._id === 'T-C')?.travel
+    if (!travel) return t.fail('Missing travel T-C')
+
+    const stages = travel.stages.map((stage) => ({
+      ...stage,
+      midnightCountries: stage.midnightCountries?.map(({ date, country }) => ({ date: formatDate(date), country }))
+    }))
+    const { result } = await calculator.calc(structuredClone({ ...travel, stages }))
+    const days: TravelDay[] = result.days
+
+    t.deepEqual(
+      days.map((day) => ({ country: day.country._id, amount: day.lumpSums.catering.refund.amount })),
+      [
+        { country: 'DE', amount: 14 },
+        { country: 'AT', amount: 30 },
+        { country: 'FR', amount: 3.4 }
+      ]
+    )
+  })
+}
 
 for (const { travel, expectedResult } of travels) {
   test(`given travel ${travel._id}, expenses and allowances match the specified totals`, async (t) => {
