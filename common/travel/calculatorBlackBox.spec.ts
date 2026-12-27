@@ -473,7 +473,7 @@ const travels = [
 const countries: Record<CountryCode, Country> = { DE, FR, AT, LU }
 const getCountryById = async (id: CountryCode) => countries[id]
 
-const calculator = new TravelCalculator(getCountryById, { ...travelSettings, _id: 'settings' })
+const calculator = new TravelCalculator(getCountryById, travelSettings)
 
 for (const { travel, expectedResult } of travels) {
   test(`given travel ${travel._id}, expenses and allowances match the specified totals`, async (t) => {

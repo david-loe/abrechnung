@@ -621,7 +621,7 @@ try {
 
 let mailToInsuranceLink = ''
 if (props.endpointPrefix === 'examine/') {
-  const result = await API.getter<Organisation>('examine/healthCareCost/organisation', { _id: healthCareCost.value.project.organisation })
+  const result = await API.getter<Organisation>('examine/healthCareCost/organisation', { _id: healthCareCost.value.organisation })
   if (result.ok) {
     const orga = result.ok.data
     const subject = t('mail.toInsurance.subject', { companyNumber: orga.companyNumber })

@@ -35,7 +35,6 @@ const referenceCases: ReferenceCase[] = [
     field: 'lumpSums.DE.lumpSumsFrom',
     reference: (id) => ({ lumpSums: { DE: { lumpSumsFrom: id } } })
   },
-  { target: 'country', source: 'travels', field: 'days.country', reference: (id) => ({ historic: false, days: [{ country: id }] }) },
   { target: 'currency', source: 'countries', field: 'currency', reference: (id) => ({ currency: id }) },
   { target: 'currency', source: 'expensereports', field: 'currency', reference: (id) => ({ historic: false, currency: id }) },
   {
@@ -53,16 +52,39 @@ const referenceCases: ReferenceCase[] = [
 ]
 
 for (const source of ['organisations', 'projects']) {
-  referenceCases.push(
-    { target: 'country', source, field: 'baseCountry', reference: (id) => ({ baseCountry: id }) },
-    { target: 'currency', source, field: 'baseCurrency', reference: (id) => ({ baseCurrency: id }) }
-  )
+  referenceCases.push({ target: 'currency', source, field: 'baseCurrency', reference: (id) => ({ baseCurrency: id }) })
 }
 for (const field of ['factorCateringLumpSumExceptions', 'factorOvernightLumpSumExceptions']) {
-  referenceCases.push({ target: 'country', source: 'travelsettings', field, reference: (id) => ({ [field]: [id] }) })
+  referenceCases.push({
+    target: 'country',
+    source: 'organisations',
+    field: `travelSettings.${field}`,
+    reference: (id) => ({ travelSettings: { [field]: [id] } })
+  })
 }
-for (const field of ['fallbackLumpSumCountry', 'secondNightOnAirplaneLumpSumCountry', 'secondNightOnShipOrFerryLumpSumCountry']) {
-  referenceCases.push({ target: 'country', source: 'travelsettings', field, reference: (id) => ({ [field]: id }) })
+for (const source of ['travels', 'expensereports', 'healthcarecosts', 'advances']) {
+  referenceCases.push({ target: 'organisation', source, field: 'organisation', reference: (id) => ({ organisation: id }) })
+}
+for (const field of ['overnight', 'catering']) {
+  referenceCases.push({
+    target: 'country',
+    source: 'travels',
+    field: `days.lumpSums.${field}.country`,
+    reference: (id) => ({ historic: false, days: [{ lumpSums: { [field]: field === 'overnight' ? { country: id } : [{ country: id }] } }] })
+  })
+}
+for (const field of [
+  'baseCountry',
+  'fallbackLumpSumCountry',
+  'secondNightOnAirplaneLumpSumCountry',
+  'secondNightOnShipOrFerryLumpSumCountry'
+]) {
+  referenceCases.push({
+    target: 'country',
+    source: 'organisations',
+    field: `travelSettings.${field}`,
+    reference: (id) => ({ travelSettings: { [field]: id } })
+  })
 }
 for (const source of ['travels', 'expensereports', 'healthcarecosts']) {
   referenceCases.push(

@@ -3,9 +3,7 @@ import { getSpecialLumpSumsList } from 'abrechnung-common/travel/lumpSums.js'
 import { baseCountries, CountryCode, Country as ICountry, locales } from 'abrechnung-common/types.js'
 import Country, { countrySchema } from '../models/country.js'
 import Organisation from '../models/organisation.js'
-import Project from '../models/project.js'
 import Travel from '../models/travel.js'
-import TravelSettings from '../models/travelSettings.js'
 import { mongooseSchemaToVueformSchema } from '../models/vueformGenerator.js'
 import { Controller, GetterQuery, SetterBody } from './controller.js'
 
@@ -44,17 +42,16 @@ export class CountryAdminController extends Controller {
     return await this.deleter(Country, {
       _id: _id,
       referenceChecks: [
-        { model: Organisation, paths: ['baseCountry'] },
-        { model: Project, paths: ['baseCountry'] },
         { model: Country, paths: baseCountries.map((code) => `lumpSums.${code}.lumpSumsFrom`), conditions: { _id: { $ne: _id } } },
         {
-          model: TravelSettings,
+          model: Organisation,
           paths: [
-            'factorCateringLumpSumExceptions',
-            'factorOvernightLumpSumExceptions',
-            'fallbackLumpSumCountry',
-            'secondNightOnAirplaneLumpSumCountry',
-            'secondNightOnShipOrFerryLumpSumCountry'
+            'travelSettings.baseCountry',
+            'travelSettings.factorCateringLumpSumExceptions',
+            'travelSettings.factorOvernightLumpSumExceptions',
+            'travelSettings.fallbackLumpSumCountry',
+            'travelSettings.secondNightOnAirplaneLumpSumCountry',
+            'travelSettings.secondNightOnShipOrFerryLumpSumCountry'
           ]
         },
         {
@@ -65,7 +62,8 @@ export class CountryAdminController extends Controller {
             'stages.startLocation.country',
             'stages.endLocation.country',
             'stages.midnightCountries.country',
-            'days.country'
+            'days.lumpSums.overnight.country',
+            'days.lumpSums.catering.country'
           ],
           conditions: { historic: false }
         }

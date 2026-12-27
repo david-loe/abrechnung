@@ -28,7 +28,11 @@ Wähle unter **Anzeigeeinstellungen** aus, welche Anmeldemöglichkeiten auf der 
 
 ## Reiseregeln festlegen
 
-Öffne **Reisekostenabrechnungseinstellungen**. Kläre vorab, ob nachträgliche Anträge erlaubt sind, wie weit Fahrtzeiten vom beantragten Zeitraum abweichen dürfen und bei welchen Fahrten ihr einen Fahrzeugschein verlangt. Prüfe die Kilometersätze und die Kürzungen für gestellte Mahlzeiten.
+Öffne **Reisekostenabrechnungseinstellungen** und wähle bei mehreren Organisationen zuerst die gewünschte Organisation. Das angezeigte Basisland bestimmt die Reiseregeln. Kläre vorab, ob nachträgliche Anträge erlaubt sind, wie weit Fahrtzeiten vom beantragten Zeitraum abweichen dürfen und bei welchen Fahrten ihr einen Fahrzeugschein verlangt. Prüfe die Kilometersätze und die Kürzungen für gestellte Mahlzeiten.
+
+Ändert sich ein Kilometersatz zum 1. Januar, setze **Gültig bis** für die bisherigen Sätze auf den 31. Dezember. Lege einen weiteren Zeitraum mit **Gültig ab** 1. Januar an. Das Enddatum kann offenbleiben. Für jede Etappe zählt der Abfahrtstag. Die Zeiträume dürfen sich nicht überschneiden.
+
+Beim Anlegen einer Abrechnung legt das Hauptprojekt die Organisation dauerhaft fest. Innerhalb dieser Organisation kannst du das Hauptprojekt wechseln. Kostenpositionen und Vorschüsse kannst du wie bisher über mehrere Organisationen verteilen.
 
 Kontrolliere unter **Länder** die Einträge für eure Reiseziele. Für die Aktualisierung der Pauschalen gibt es den [Pauschalen-Sync](../integrationen/). Teste die Einstellungen mit einer bekannten Reise und vergleiche die Tagesbeträge und die Gesamtsumme.
 

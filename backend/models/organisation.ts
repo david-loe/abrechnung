@@ -1,5 +1,6 @@
+import travelSettings from 'abrechnung-common/travel/travelSettings.js'
 import {
-  baseCountries,
+  _id,
   baseCurrencies,
   defaultSettlementSettings,
   emailRegex,
@@ -10,6 +11,7 @@ import {
 import { model, mongo, Query, Schema, Types } from 'mongoose'
 import { bankAccountSchema } from './bankAccount.js'
 import { populateSelected } from './helper.js'
+import { travelSettingsSchema } from './travelSettings.js'
 
 export const organisationSchema = () => {
   const accountMapping = {} as { [key in TravelExpenseItem]: { type: typeof Schema.Types.ObjectId; required: true; ref: 'LedgerAccount' } }
@@ -19,13 +21,7 @@ export const organisationSchema = () => {
 
   return new Schema<Organisation<Types.ObjectId, mongo.Binary>>({
     name: { type: String, trim: true, required: true },
-    baseCountry: {
-      type: String,
-      enum: baseCountries,
-      required: true,
-      default: defaultSettlementSettings.baseCountry,
-      hide: baseCountries.length === 1
-    },
+    travelSettings: { type: travelSettingsSchema(), required: true, default: () => structuredClone(travelSettings), hide: true },
     baseCurrency: {
       type: String,
       enum: baseCurrencies,
@@ -108,4 +104,11 @@ schema.pre(
   }
 )
 
-export default model<Organisation<Types.ObjectId, mongo.Binary>>('Organisation', schema)
+const OrganisationModel = model<Organisation<Types.ObjectId, mongo.Binary>>('Organisation', schema)
+
+export async function getTravelSettings(organisation: _id) {
+  const org = await OrganisationModel.findById(organisation, { travelSettings: 1 }).lean().orFail()
+  return org.travelSettings
+}
+
+export default OrganisationModel

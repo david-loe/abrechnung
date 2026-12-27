@@ -5,7 +5,7 @@ import { GermanTravelRules } from './rules/de.js'
 import travelSettings from './travelSettings.js'
 import { combineTravelValidationResults, TravelValidator } from './validator.js'
 
-function createSetup(overrides: Partial<TravelSettings<string>> = {}) {
+function createSetup(overrides: Partial<TravelSettings> = {}) {
   const project = { _id: 'p1', name: 'P', identifier: '1', ...defaultSettlementSettings, organisation: 'o1', balance: { amount: 0 } }
   const category = {
     _id: 'c1',
@@ -50,7 +50,7 @@ function createSetup(overrides: Partial<TravelSettings<string>> = {}) {
   const countries: Record<CountryCode, Country> = { DE: countryDE, FR: countryFR }
   const getCountryById = async (id: CountryCode) => countries[id]
 
-  const settings = { ...travelSettings, ...overrides, _id: 'settings' }
+  const settings = { ...travelSettings, ...overrides }
   const tc = new TravelCalculator(getCountryById, settings)
   const validator = new TravelValidator(settings)
 
@@ -153,7 +153,7 @@ test('calculateDays assigns countries per day', async (t) => {
   const { tc, travel } = createSetup()
   const res = await tc.calculateDays(travel)
   t.deepEqual(
-    res.map((d) => d.country._id),
+    res.map((d) => d.lumpSums.overnight.country._id),
     ['FR', 'FR']
   )
 })
@@ -164,8 +164,8 @@ test('calc computes refunds and costs', async (t) => {
   t.is(conflicts.length, 0)
   t.is(result?.stages[0].cost.positions[0].grossAmount, 30)
   t.is(result?.stages[1].cost.positions[0].grossAmount, 60)
-  t.is(result?.days[0].lumpSums.catering.refund.amount, 2.4)
-  t.is(result?.days[1].lumpSums.catering.refund.amount, 0)
+  t.is(result?.days[0].lumpSums.catering[0].refund.amount, 2.4)
+  t.deepEqual(result?.days[1].lumpSums.catering, [])
   t.is(result?.days[0].lumpSums.overnight.refund.amount, 40)
   t.is(result?.progress, 100)
 })
@@ -189,7 +189,7 @@ test('calc rounds catering refunds after decimal subtraction before factor appli
   const { result, conflicts } = await tc.calc(travel)
 
   t.is(conflicts.length, 0)
-  t.is(result?.days[0].lumpSums.catering.refund.amount, 0.51)
+  t.is(result?.days[0].lumpSums.catering[0].refund.amount, 0.51)
 })
 
 test('calc reports conflicts for overlapping stages', async (t) => {
@@ -203,7 +203,7 @@ test('calc reports conflicts for overlapping stages', async (t) => {
   t.true(conflicts.length > 0)
   t.truthy(result)
   t.true((result?.progress ?? 0) > 0)
-  t.is(result?.days[0].lumpSums.catering.refund.amount, 0)
+  t.deepEqual(result?.days[0].lumpSums.catering, [])
   t.is(result?.days[0].lumpSums.overnight.refund.amount, 0)
 })
 
@@ -240,7 +240,7 @@ test('validator requires receipts for non-own-car travel stages with a cost amou
 
 test('validator requires own car proof when vehicle registration is required and missing', (t) => {
   const { validator, stages, travel } = createSetup()
-  validator.updateSettings({ ...travelSettings, _id: 'settings', vehicleRegistrationWhenUsingOwnCar: 'required' })
+  validator.updateSettings({ ...travelSettings, vehicleRegistrationWhenUsingOwnCar: 'required' })
 
   const results = validator.getValidationResults({
     ...travel,
@@ -255,7 +255,7 @@ test('validator requires own car proof when vehicle registration is required and
 
 test('validator accepts vehicle registration context for own car when required', (t) => {
   const { validator, stages, travel } = createSetup()
-  validator.updateSettings({ ...travelSettings, _id: 'settings', vehicleRegistrationWhenUsingOwnCar: 'required' })
+  validator.updateSettings({ ...travelSettings, vehicleRegistrationWhenUsingOwnCar: 'required' })
   const vehicleRegistration: DocumentFile<string>[] = [
     { _id: 'vr1', owner: 'u1', name: 'registration.pdf', type: 'application/pdf', data: new Blob([]) }
   ]
@@ -276,7 +276,7 @@ test('validator accepts vehicle registration context for own car when required',
 
 test('validator does not require own car receipts when vehicle registration is optional', (t) => {
   const { validator, stages, travel } = createSetup()
-  validator.updateSettings({ ...travelSettings, _id: 'settings', vehicleRegistrationWhenUsingOwnCar: 'optional' })
+  validator.updateSettings({ ...travelSettings, vehicleRegistrationWhenUsingOwnCar: 'optional' })
 
   const results = validator.getValidationResults({
     ...travel,
@@ -291,7 +291,7 @@ test('validator does not require own car receipts when vehicle registration is o
 
 test('validator does not require own car receipts when vehicle registration is disabled', (t) => {
   const { validator, stages, travel } = createSetup()
-  validator.updateSettings({ ...travelSettings, _id: 'settings', vehicleRegistrationWhenUsingOwnCar: 'none' })
+  validator.updateSettings({ ...travelSettings, vehicleRegistrationWhenUsingOwnCar: 'none' })
 
   const results = validator.getValidationResults({
     ...travel,
@@ -394,7 +394,7 @@ test('German rules use the destination city rate through its last day in both pr
   const preview = await tc.calculateDays(trip)
   const { result, conflicts } = await tc.calc(trip)
   t.deepEqual(conflicts, [])
-  t.is(preview[0].lumpSums.catering.refund.amount, 9)
+  t.is(preview[0].lumpSums.catering[0].refund.amount, 9)
   t.is(preview[0].lumpSums.overnight.refund.amount, 75)
   t.deepEqual(result.days, preview)
 })
@@ -403,9 +403,37 @@ test('German destination references stay in the German table and reject cycles',
   const { tc, travel } = createSetup()
   travel.destinationPlace.country.lumpSums.DE.lumpSumsFrom = 'DE'
   const days = await tc.calculateDays(travel)
-  t.is(days[0].country._id, 'FR')
-  t.is(days[0].lumpSums.catering.refund.amount, 2)
+  t.is(days[0].lumpSums.overnight.country._id, 'FR')
+  t.is(days[0].lumpSums.catering[0].refund.amount, 2)
   t.is(days[0].lumpSums.overnight.refund.amount, 30)
   travel.destinationPlace.country.lumpSums.DE.lumpSumsFrom = 'FR'
   await t.throwsAsync(tc.calculateDays(travel), { message: /No valid lumpSum/ })
+})
+
+test('own-car costs use the departure day, including the last day of the previous rate', async (t) => {
+  const { tc, travel } = createSetup({
+    distanceRefunds: [
+      { validFrom: '2023-01-02', validUntil: null, car: 0.41, motorcycle: 0.26, halfCar: 0.205 },
+      { validFrom: '2022-01-01', validUntil: '2023-01-01', car: 0.33, motorcycle: 0.22, halfCar: 0.165 }
+    ]
+  })
+  travel.stages[0].departure = '2023-01-01T23:59:59Z'
+  travel.stages[0].arrival = '2023-01-02T00:15:00Z'
+  travel.stages[0].cost.date = '2023-01-02'
+  const { result, conflicts } = await tc.calc(travel)
+  t.deepEqual(conflicts, [])
+  t.deepEqual(
+    result.stages.map((stage) => stage.cost.positions[0].grossAmount),
+    [33, 82]
+  )
+})
+
+test('an uncovered departure day is a calculation error, while a configured zero rate is valid', async (t) => {
+  const { tc, travel } = createSetup({
+    distanceRefunds: [{ validFrom: '2023-01-02', validUntil: null, car: 0, motorcycle: 0, halfCar: 0 }]
+  })
+  travel.stages[1].cost.positions[0].grossAmount = 100
+  const { result, conflicts } = await tc.calc(travel)
+  t.like(conflicts, [{ code: 'missingDistanceRate', severity: 'error', path: 'stages.0.departure' }])
+  t.is(result.stages[1].cost.positions[0].grossAmount, 0)
 })

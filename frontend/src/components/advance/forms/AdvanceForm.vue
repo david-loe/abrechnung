@@ -52,7 +52,13 @@
         <span class="text-danger">*</span>
       </label>
       <InfoPoint :text="t('info.project')" />
-      <ProjectSelector id="advanceFormProject" v-model="formAdvance.project" :update-user-org="!askOwner" :disabled="disabled" required />
+      <ProjectSelector
+        id="advanceFormProject"
+        v-model="formAdvance.project"
+        :fixed-organisation="advance.organisation"
+        :update-user-org="!askOwner"
+        :disabled="disabled"
+        required />
     </div>
 
     <div class="mb-3" v-if="!disabled">

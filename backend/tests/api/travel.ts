@@ -72,10 +72,13 @@ test.serial('given a business trip, application, correction, review and booking 
 
   async function setVehicleRegistrationRequirement(vehicleRegistrationWhenUsingOwnCar: 'required' | 'optional' | 'none') {
     await loginUser(agent, 'admin')
-    const settingsResponse = await agent.get('/travelSettings')
-    const settings = settingsResponse.body.data
-    originalVehicleRegistrationSetting ??= settings.vehicleRegistrationWhenUsingOwnCar
-    await agent.post('/admin/travelSettings').send({ _id: settings._id, vehicleRegistrationWhenUsingOwnCar })
+    const organisation = travel.project.organisation
+    const { travelSettings } = (await agent.get('/organisation').query({ _id: organisation }).expect(200)).body.data
+    originalVehicleRegistrationSetting ??= travelSettings.vehicleRegistrationWhenUsingOwnCar
+    await agent
+      .post('/admin/travelSettings')
+      .send({ organisation, travelSettings: { ...travelSettings, vehicleRegistrationWhenUsingOwnCar } })
+      .expect(200)
   }
 
   await step(t, 'GET /project', async (t) => {
@@ -798,6 +801,27 @@ test.serial('given a business trip, application, correction, review and booking 
     t.deepEqual(actual, expected)
   })
 
+  await step(t, 'travel bookings include each catering share and one overnight allowance', async (t) => {
+    const stored = await TravelModel.findById(travel._id).lean().orFail()
+    const day = stored.days[0]
+    const overnight = { ...day.lumpSums.overnight, refund: { amount: 47 } }
+    const catering = [
+      { country: stored.destinationPlace.country, rate: 'daily', fraction: { numerator: 4, denominator: 12 }, refund: { amount: 10 } },
+      {
+        country: stored.stages[0].startLocation.country,
+        rate: 'daily',
+        fraction: { numerator: 3, denominator: 12 },
+        refund: { amount: 8.25 }
+      }
+    ]
+    const report = { ...stored, expenses: [], stages: [], advances: [], addUp: [], days: [{ ...day, lumpSums: { catering, overnight } }] }
+    const bookings = await calculateBookings(report, 'Travel')
+    for (const side of ['debit', 'credit']) {
+      const total = bookings.filter((booking) => booking.side === side).reduce((sum, booking) => sum + booking.amount, 0)
+      t.is(total, 65.25, side)
+    }
+  })
+
   await step(t, 'POST /book/travel/bookingExportPackage cumulatively allocates mixed cent amounts and VAT overrides', async (t) => {
     const projectId = new Types.ObjectId(idDocumentToId(travel.project).toString())
     await TravelModel.collection.updateOne(
@@ -807,7 +831,7 @@ test.serial('given a business trip, application, correction, review and booking 
           professionalShare: 0.5,
           stages: [],
           days: [],
-          addUp: [{ project: projectId, advance: { amount: 0 } }],
+          addUp: [{ project: projectId, currency: 'EUR', advance: { amount: 0 } }],
           expenses: [
             {
               _id: new Types.ObjectId(),

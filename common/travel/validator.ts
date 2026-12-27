@@ -1,10 +1,11 @@
 import { type ValidationReference, type ValidationResult, Validator, type ValidatorSettings } from '../report/validator.js'
 import { _id, binary, Travel, TravelSettings } from '../types.js'
 import { getCostGrossAmount } from '../utils/scripts.js'
+import { rateForDate } from './lumpSums.js'
 import { getStagesOutOfBounds } from './utils.js'
 
 type ValidatableTravel = Pick<Travel<_id, binary>, 'stages' | 'expenses' | 'startDate' | 'endDate' | 'professionalShare'>
-type TravelValidatorSettings = ValidatorSettings & { travelSettings: TravelSettings<_id> }
+type TravelValidatorSettings = ValidatorSettings & { travelSettings: TravelSettings }
 type TravelConflictCode = 'stagesOverlapping' | 'countryChangeBetweenStages'
 export interface TravelValidationContext {
   vehicleRegistration?: Travel<_id, binary>['stages'][number]['cost']['receipts'] | null
@@ -63,8 +64,7 @@ export class TravelValidator extends Validator<ValidatableTravel, TravelValidato
       )
     },
     (travel) => (travel.stages.length < 1 ? [{ code: 'noData.stage', severity: 'error' }] : []),
-    (travel) => this.getStageDateResults(travel),
-    (travel) => this.getStageCountryResults(travel),
+    (travel) => this.getCalculationBlockingResults(travel),
     (travel, settings) => {
       if (travel.stages.length < 1) {
         return []
@@ -94,11 +94,11 @@ export class TravelValidator extends Validator<ValidatableTravel, TravelValidato
     }
   ]
 
-  constructor(travelSettings: TravelSettings<_id>) {
+  constructor(travelSettings: TravelSettings) {
     super({ travelSettings } as TravelValidatorSettings)
   }
 
-  updateSettings(travelSettings: TravelSettings<_id>) {
+  updateSettings(travelSettings: TravelSettings) {
     this.settings = { ...this.settings, travelSettings }
   }
 
@@ -126,23 +126,25 @@ export class TravelValidator extends Validator<ValidatableTravel, TravelValidato
     return !context?.vehicleRegistration || context.vehicleRegistration.length < 1
   }
 
-  protected getStageDateResults(travel: ValidatableTravel): ValidationResult[] {
+  protected getStageDateResults(travel: Pick<ValidatableTravel, 'stages'>): ValidationResult[] {
     const conflicts: ValidationResult[] = []
 
-    for (let i = 0; i < travel.stages.length; i++) {
-      for (let j = i + 1; j < travel.stages.length; j++) {
-        const stageA = travel.stages[i]
-        const stageB = travel.stages[j]
-        const firstIndex = stageA.departure.valueOf() <= stageB.departure.valueOf() ? i : j
+    const times = travel.stages.map(({ departure, arrival }) => ({
+      departure: new Date(departure).valueOf(),
+      arrival: new Date(arrival).valueOf()
+    }))
+    for (let i = 0; i < times.length; i++) {
+      for (let j = i + 1; j < times.length; j++) {
+        const firstIndex = times[i].departure <= times[j].departure ? i : j
         const secondIndex = firstIndex === i ? j : i
-        const firstStage = travel.stages[firstIndex]
-        const secondStage = travel.stages[secondIndex]
+        const firstStage = times[firstIndex]
+        const secondStage = times[secondIndex]
 
-        if (firstStage.arrival.valueOf() <= secondStage.departure.valueOf()) {
+        if (firstStage.arrival <= secondStage.departure) {
           continue
         }
 
-        if (firstStage.arrival.valueOf() <= secondStage.arrival.valueOf()) {
+        if (firstStage.arrival <= secondStage.arrival) {
           conflicts.push(...this.createStageConflictResults(firstIndex, 'arrival', secondIndex, 'departure', 'stagesOverlapping', 'error'))
           continue
         }
@@ -159,7 +161,7 @@ export class TravelValidator extends Validator<ValidatableTravel, TravelValidato
     return conflicts
   }
 
-  protected getStageCountryResults(travel: ValidatableTravel): ValidationResult[] {
+  protected getStageCountryResults(travel: Pick<ValidatableTravel, 'stages'>): ValidationResult[] {
     const results: ValidationResult[] = []
 
     for (let i = 1; i < travel.stages.length; i++) {
@@ -206,27 +208,13 @@ export class TravelValidator extends Validator<ValidatableTravel, TravelValidato
     ]
   }
 
-  getCalculationBlockingResults(travel: Pick<Travel<_id, binary>, 'stages'>) {
-    return TravelValidator.getCalculationBlockingResultsFromStages(travel)
-  }
-
-  static hasCalculationBlockingErrors(travel: Pick<Travel<_id, binary>, 'stages'>) {
-    return TravelValidator.getCalculationBlockingResultsFromStages(travel).length > 0
-  }
-
-  private static getCalculationBlockingResultsFromStages(travel: Pick<Travel<_id, binary>, 'stages'>) {
-    const travelContext = TravelValidator.getEmptyTravelContext(travel)
-    const validator = new TravelValidator({} as TravelSettings<_id>)
-    return [...validator.getStageDateResults(travelContext), ...validator.getStageCountryResults(travelContext)]
-  }
-
-  private static getEmptyTravelContext(travel: Pick<Travel<_id, binary>, 'stages'>): ValidatableTravel {
-    return {
-      stages: Array.isArray(travel.stages) ? travel.stages : [],
-      expenses: [],
-      startDate: new Date(0),
-      endDate: new Date(0),
-      professionalShare: null
+  getCalculationBlockingResults(travel: Pick<ValidatableTravel, 'stages'>) {
+    const results = [...this.getStageDateResults(travel), ...this.getStageCountryResults(travel)]
+    for (const [index, stage] of travel.stages.entries()) {
+      if (stage.transport.type === 'ownCar' && !rateForDate(this.settings.travelSettings.distanceRefunds, stage.departure)) {
+        results.push(this.createStageResult(index, 'departure', 'missingDistanceRate', 'error'))
+      }
     }
+    return results
   }
 }

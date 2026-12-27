@@ -28,7 +28,6 @@ const sharedReads = new Set([
   'currency/exchangeRate',
   'country',
   'settings',
-  'travelSettings',
   'healthInsurance',
   'organisation',
   'category',

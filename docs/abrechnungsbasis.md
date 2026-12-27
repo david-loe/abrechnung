@@ -11,29 +11,50 @@
 | Basiswährung der Organisation | EUR               | Bestimmt die Einheit für Projektbudget, Saldo, Erstattungen und Buchungen.       |
 | Belegwährung                  | USD               | Bestimmt zusammen mit dem Datum und der Basiswährung den Wechselkurs.            |
 
-Die Organisation legt die Vorgaben fest. Beim Anlegen eines Projekts liest der Server beide Werte von der Organisation und speichert sie unveränderlich am Projekt. Dadurch bleibt die Einheit des bereits gebuchten Saldos eindeutig. Eine spätere Änderung an der Organisation gilt für neue Projekte. Auch neue Abrechnungen in einem bestehenden Projekt verwenden weiterhin dessen bisherige Basis. Ein Wechsel zu einer Organisation mit abweichender Basis ist für dieses Projekt gesperrt.
+Jede Organisation hat eigene [Reisekosteneinstellungen](../common/types.ts) unter `travelSettings`. Das darin enthaltene `baseCountry` wählt das Regelwerk. Beim Anlegen eines Projekts übernimmt der Server die Basiswährung der Organisation unveränderlich für Budget und Saldo.
 
-Eine Abrechnung verwendet das Regelwerk ihres Hauptprojekts. Positionen können auf mehrere Projekte verteilt werden, solange ihre Basiswährungen übereinstimmen. Der Server prüft dies bei der Positionsvalidierung und bei der Buchung. Die Zuordnung zum Projekt fixiert weder die globalen Reiseeinstellungen noch eine bestimmte Version des Programmcodes.
+Reisen, Auslagen, Krankenkosten und Vorschüsse erhalten beim Anlegen die Organisation ihres Hauptprojekts als feste `organisation`. Ein Wechsel des Hauptprojekts ist innerhalb dieser Organisation möglich. Solange ein Projekt als Hauptprojekt verwendet wird, bleibt auch seine Organisation fest. Die Zuordnung bestimmt unter anderem die Reiseregeln, das Berichtslogo und die Berichtsadresse.
+
+Kostenpositionen und Vorschüsse können weiterhin aus anderen Organisationen stammen. Die bisherigen Prüfungen der Basiswährungen und Berechtigungen gelten unverändert. Für eine Fahrt von Organisation A gilt beispielsweise der Kilometersatz von A, auch wenn ein Projekt von B die Kosten trägt.
 
 ## Berechnung und Pauschalen
 
-1. Der [TravelCalculator](../common/travel/calculator.ts) sortiert die Etappen für die Abrechnung, prüft Konflikte und ermittelt Fortschritt und beruflichen Anteil. Vorschau und Server wählen über [travelRules](../common/travel/rules.ts) dieselbe Implementierung für das Basisland des Projekts.
+1. Der [TravelCalculator](../common/travel/calculator.ts) sortiert die Etappen für die Abrechnung, prüft Konflikte und ermittelt Fortschritt und beruflichen Anteil. Vorschau und Server wählen über [travelRules](../common/travel/rules.ts) dieselbe Implementierung für das Basisland in den Reisekosteneinstellungen der Berichtsorganisation.
 2. Das Regelwerk erhält die gesamte Reise mit Etappen, Orten und Eingaben der einzelnen Tage. Es bestimmt die Zuordnung zu Tagen und Ländern, Verpflegung, Übernachtungen und Erstattung für das eigene Fahrzeug. Die [deutsche Implementierung](../common/travel/rules/de.ts) enthält die heutigen Zeitgrenzen und Kürzungen. Ein weiteres Regelwerk kann die Etappen zeitlich anders aufteilen.
 3. Ein Reiseziel enthält pro Basisland einen eigenen [Pauschalenkatalog](../common/types.ts). Für eine Reise nach Österreich mit deutschem Basisland liest die Berechnung im Datensatz `AT` die Tabelle `lumpSums.DE.rates`. Auch der Satz für Deutschland als Reiseziel gehört zum deutschen Katalog. Ein österreichischer Katalog würde für beide Ziele eigene Werte liefern.
 4. Jeder Katalog besitzt eigene Gültigkeitszeiträume, Ortsausnahmen und Verweise auf andere Ziele. `LumpSumTable<Rate>` lässt die Betragsfelder offen. Nur `GermanLumpSum` gibt `catering8`, `catering24` und `overnight` vor. Die deutsche Regel löst Verweise und das konfigurierte Ersatzland ausschließlich innerhalb von `DE` auf. Zyklen führen zu einem Fehler.
 
 Pro Berechnung lädt der Rechner jedes benötigte Land höchstens einmal. Er speichert auch laufende Abfragen bis zum Ende der Berechnung. So können parallele Abrechnungen unterschiedliche Daten verwenden. Der [Import](../backend/integrations/lumpSums/sync.ts) liest die vorhandenen Anfangsdaten in einer Abfrage und ergänzt neuere Zeiträume gesammelt. Er schreibt ausschließlich in `lumpSums.DE.rates` und erhält lokal bearbeitete Sätze.
 
+### Entfernungspauschalen
+
+Jeder Eintrag in `travelSettings.distanceRefunds` enthält die Sätze für alle Fahrzeugarten, ein Anfangsdatum `validFrom` und ein optionales Enddatum `validUntil`. Beide Grenzen gehören zum Zeitraum. Ein offener Zeitraum hat `validUntil: null`. Die Zeiträume dürfen sich nicht überschneiden. Für jede Fahrt zählt der Abfahrtstag der Etappe nach der UTC-Datumslogik der Reise. Fehlt für diesen Tag ein Satz, muss die Lücke vor dem Speichern der Fahrt geschlossen werden. Ein ausdrücklich eingetragener Satz von null ist gültig.
+
+### Mehrere Länderanteile an einem Tag
+
+In [TravelDay](../common/types.ts) gelten der Reisezweck und die Angaben zu gestellten Mahlzeiten für den Tag. `lumpSums.catering` enthält die berechneten Anteile. Jeder Anteil hat sein eigenes Land, gegebenenfalls einen abweichenden Ort (`special`), den Schlüssel des Satzes (`rate`) und den fertigen Betrag (`refund.amount`). Ein optionaler Bruch `fraction` mit ganzzahligem Zähler und Nenner dokumentiert, welcher Anteil des Satzes angesetzt wurde. Summen, Buchungen und Exporte verwenden den fertigen Betrag. Die Übernachtung unter `lumpSums.overnight` hat ein eigenes Land und wird einmal berücksichtigt.
+
+Die deutsche Berechnung liefert höchstens einen Verpflegungsanteil mit `catering8` oder `catering24`. Ein künftiges Regelwerk könnte bei mehr als drei Stunden je angefangener Stunde ein Zwölftel ansetzen. In diesem Beispiel ergäben drei Stunden und eine Minute vier Zwölftel. Für einen Tag mit zwei Ländern könnten die Ergebnisse so aussehen. Die Beträge sind frei gewählt.
+
+| Land | Satz  | Zähler | Nenner | Erstattung |
+| ---- | ----- | -----: | -----: | ---------: |
+| AT   | daily |      4 |     12 |  10,00 EUR |
+| DE   | daily |      3 |     12 |   8,25 EUR |
+
+Die genaue Aufteilung von Reisezeiten, die Behandlung der Mindestdauer und die Rundung gehören in das jeweilige Regelwerk. Eine automatische österreichische Berechnung ist noch offen.
+
 ## Umstieg bestehender Installationen
 
-Die [Initialisierung](../backend/migrations.ts) läuft vor der ersten Synchronisation. Sie ergänzt DE und EUR für bestehende Organisationen und Projekte, verschiebt die bisherigen Listen nach `lumpSums.DE.rates` und die Verweise nach `lumpSums.DE.lumpSumsFrom`. Bereits umgestellte Datensätze bleiben beim nächsten Start unverändert. Abrechnungen und Salden werden dabei nicht neu berechnet.
+Die [Initialisierung](../backend/migrations.ts) läuft vor der ersten Synchronisation. Sie kopiert die bisherigen globalen Einstellungen in jede Organisation. Für die bisherigen Kilometersätze beginnt der offene Zeitraum am 01.01.1900. Die Initialisierung ergänzt fehlende Basiswährungen mit EUR, verschiebt das Basisland in die Reisekosteneinstellungen und entfernt es vom Projekt. Sie übernimmt für alle Berichte einschließlich der Historie die Organisation des Hauptprojekts. Ist eine Zuordnung unmöglich, nennt die Fehlermeldung die betroffene Sammlung und die Berichts-ID.
 
-Die Datenform von `/country` und `/admin/country` ändert sich entsprechend. `/specialLumpSums` gruppiert Orte zuerst nach Basisland und dann nach Reiseziel. Eine Ortsliste für Paris liegt beispielsweise unter `data.DE.FR`. Frontend und Backend deshalb gemeinsam aktualisieren. Die Organisationsfelder bleiben im Formular verborgen, solange jeweils nur ein Wert verfügbar ist.
+Für gespeicherte Reisetage werden Land und Ort den einzelnen Pauschalen zugeordnet. Die bisherigen Ländertabellen liegen anschließend unter `lumpSums.DE.rates`, die Verweise unter `lumpSums.DE.lumpSumsFrom`. Bereits umgestellte Datensätze bleiben beim nächsten Start unverändert. Die Initialisierung erhält berechnete Beträge und Salden.
+
+Frontend und Backend gemeinsam aktualisieren. `GET /organisation` liefert die jeweiligen Reisekosteneinstellungen. Der bisherige globale Abruf entfällt. `POST /admin/travelSettings` erwartet `organisation` als ID und `travelSettings` als vollständige Einstellungen. `/specialLumpSums` gruppiert Orte zuerst nach Basisland und dann nach Reiseziel. Eine Ortsliste für Paris liegt beispielsweise unter `data.DE.FR`.
 
 ## Erweiterung um ein weiteres Basisland
 
 - Einen eigenen Satztyp und eine Tabelle im [Länderschema](../backend/models/country.ts) anlegen. Die Tabelle auch bei vorhandenen Reisezielen initialisieren. Quelle, Aktualisierung und Regeln für fehlende Sätze gehören zum jeweiligen Katalog.
-- Das Regelwerk mit eigener Währung in `common/travel/rules/` implementieren und zusammen mit dem neuen `BaseCountry` registrieren. Länderspezifische Parameter und Prüfungen gezielt ergänzen. Die heutigen `TravelSettings` gelten installationsweit.
+- Das Regelwerk mit eigener Währung in `common/travel/rules/` implementieren und zusammen mit dem neuen `BaseCountry` registrieren. Sobald sich die einstellbaren Parameter unterscheiden, lassen sich die Varianten von `TravelSettings` über `baseCountry` unterscheiden und im Formular gezielt anzeigen.
 - Fehlende Eingaben in Formular, API und Datenmodell ergänzen. Wenn beispielsweise ein genauer Grenzübertritt benötigt wird, muss dessen Zeitpunkt erfasst werden. Etappenende und Mitternachtsland liefern diese Information nicht zuverlässig. Zusätzliche Ergebnisse wie getrennte steuerliche Anteile brauchen eigene Felder bis zur Buchung und zum Export.
 - Für dasselbe Reiseziel mit zwei Basisländern unterschiedliche Zeiträume, Beträge, Ortsausnahmen und fehlende Sätze testen. Zusätzlich Vorschau, gespeicherte Abrechnung, PDF und Buchungen vergleichen.
 

@@ -40,7 +40,7 @@ export class TravelCalculator {
   }
 
   private createRules({ project }: DayCalculation) {
-    const Rules = travelRules[project.baseCountry]
+    const Rules = travelRules[this.settings.baseCountry]
     if (Rules.currency._id !== project.baseCurrency) throw new Error('Travel allowance currency must match the project base currency')
     const countries = new Map<CountryCode, Promise<Country>>()
     return new Rules((code) => {

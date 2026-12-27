@@ -1,3 +1,4 @@
+import { lumpSumRows as dayRows } from 'abrechnung-common/travel/lumpSums.js'
 import {
   type BaseCurrency,
   type Cost,
@@ -259,20 +260,24 @@ function lumpSumRows(days: TravelDay<string>[], locale: Locale, t: Translate): C
       t('labels.dinner'),
       t('labels.overnight'),
       t('csv.cateringAmount'),
-      t('csv.overnightAmount')
+      t('csv.overnightAmount'),
+      t('csv.cateringFraction')
     ],
-    ...days.map((day) => [
-      date(day.date),
-      countryName(day.country, locale),
-      day.special,
-      t(`labels.${day.purpose}`),
-      boolean(day.cateringRefund.breakfast, t),
-      boolean(day.cateringRefund.lunch, t),
-      boolean(day.cateringRefund.dinner, t),
-      boolean(day.overnightRefund, t),
-      day.lumpSums.catering.refund.amount,
-      day.lumpSums.overnight.refund.amount
-    ])
+    ...days.flatMap((day) =>
+      dayRows(day).map((row) => [
+        date(day.date),
+        countryName(row.country, locale),
+        row.special,
+        t(`labels.${day.purpose}`),
+        boolean(day.cateringRefund.breakfast, t),
+        boolean(day.cateringRefund.lunch, t),
+        boolean(day.cateringRefund.dinner, t),
+        boolean(day.overnightRefund, t),
+        row.catering.amount,
+        row.overnight.amount,
+        row.fraction
+      ])
+    )
   ]
 }
 

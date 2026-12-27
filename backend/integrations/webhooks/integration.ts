@@ -78,12 +78,12 @@ export async function processWebhookJob({ webhookId, input }: WebhookJobData) {
     const form = buildFormData(request.body && typeof request.body === 'object' ? request.body : {})
     if (request.pdfFormFieldName && input.state >= State.BOOKABLE) {
       const { snapshot } = createOperationServices()
-      const { connectionSettings, displaySettings, printerSettings, travelSettings } = snapshot
+      const { connectionSettings, displaySettings, printerSettings } = snapshot
       const lng = connectionSettings.PDFReportsViaEmail.locale
 
       form.append(
         request.pdfFormFieldName,
-        new Blob([await renderReportPdf(input, lng, { displaySettings, printerSettings, travelSettings })], { type: 'application/pdf' }),
+        new Blob([await renderReportPdf(input, lng, { displaySettings, printerSettings })], { type: 'application/pdf' }),
         `${refNumberToString(input.reference, getModelNameFromReport(input))}.pdf`
       )
     }

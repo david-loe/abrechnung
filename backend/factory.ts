@@ -11,7 +11,7 @@ import i18n from './i18n.js'
 import Country from './models/country.js'
 import DocumentFile from './models/documentFile.js'
 import ExchangeRate from './models/exchangeRate.js'
-import Organisation from './models/organisation.js'
+import Organisation, { getTravelSettings } from './models/organisation.js'
 
 function translateText(textIdentifier: string, language: Locale, interpolation?: Record<string, string>) {
   return i18n.t(textIdentifier, { lng: language, ...interpolation }) as string
@@ -43,13 +43,12 @@ export function createFormatter(
 
 export function createReportPrinter(
   settings: PrinterSettings = BACKEND_CACHE.printerSettings,
-  travelSettings: TravelSettings = BACKEND_CACHE.travelSettings,
   nameDisplayFormat: NameDisplayFormat = BACKEND_CACHE.displaySettings.nameDisplayFormat,
   reportTypeIcons: DisplaySettings['reportTypeIcons'] = BACKEND_CACHE.displaySettings.reportTypeIcons
 ) {
   return new ReportPrinter<_id>(
     settings,
-    travelSettings,
+    getTravelSettings,
     createFormatter(undefined, nameDisplayFormat),
     translateText,
     getDocumentFileBuffer,
@@ -64,18 +63,15 @@ export function createReportPrinter(
 
 export function createApprovedTravelsPrinter(
   settings: PrinterSettings = BACKEND_CACHE.printerSettings,
-  nameDisplayFormat: NameDisplayFormat = BACKEND_CACHE.displaySettings.nameDisplayFormat,
-  allowSpouseRefund = BACKEND_CACHE.travelSettings.allowSpouseRefund
+  nameDisplayFormat: NameDisplayFormat = BACKEND_CACHE.displaySettings.nameDisplayFormat
 ) {
-  const printer = new ApprovedTravelsPrinter<Types.ObjectId>(
+  return new ApprovedTravelsPrinter<Types.ObjectId>(
     settings,
     createFormatter(undefined, nameDisplayFormat),
     translateText,
     getDocumentFileBuffer,
     getOrganisationLogo
   )
-  printer.setAllowSpouseRefund(allowSpouseRefund)
-  return printer
 }
 
 export function createCurrencyConverter(snapshot = BACKEND_CACHE.getSnapshot()) {
@@ -143,22 +139,20 @@ export function createCurrencyConverter(snapshot = BACKEND_CACHE.getSnapshot()) 
   ])
 }
 
+export function createTravelCalculator(settings: TravelSettings) {
+  return new TravelCalculator((id) => Country.findById(id).lean().orFail().exec(), settings)
+}
+
 export function createOperationServices(snapshot = BACKEND_CACHE.getSnapshot()) {
   return {
     snapshot,
     formatter: createFormatter(snapshot.displaySettings.locale.default, snapshot.displaySettings.nameDisplayFormat),
     reportPrinter: createReportPrinter(
       snapshot.printerSettings,
-      snapshot.travelSettings,
       snapshot.displaySettings.nameDisplayFormat,
       snapshot.displaySettings.reportTypeIcons
     ),
-    approvedTravelsPrinter: createApprovedTravelsPrinter(
-      snapshot.printerSettings,
-      snapshot.displaySettings.nameDisplayFormat,
-      snapshot.travelSettings.allowSpouseRefund
-    ),
-    travelCalculator: new TravelCalculator((id) => Country.findById(id).lean().orFail().exec(), snapshot.travelSettings),
+    approvedTravelsPrinter: createApprovedTravelsPrinter(snapshot.printerSettings, snapshot.displaySettings.nameDisplayFormat),
     currencyConverter: createCurrencyConverter(snapshot)
   }
 }

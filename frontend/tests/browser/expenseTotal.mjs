@@ -10,7 +10,6 @@ export async function testExpenseTotal(browser, origin) {
   const project = {
     _id: '000000000000000000000031',
     identifier: 'Project A',
-    baseCountry: 'DE',
     baseCurrency: 'EUR',
     organisation: '000000000000000000000032'
   }
@@ -21,6 +20,7 @@ export async function testExpenseTotal(browser, origin) {
     state: 10,
     owner: state.user,
     project,
+    organisation: project.organisation,
     addUp: [],
     advances: [],
     comments: [],

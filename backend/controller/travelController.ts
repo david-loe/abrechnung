@@ -29,12 +29,13 @@ import {
 } from 'abrechnung-common/types.js'
 import { mongo, QueryFilter, Types } from 'mongoose'
 import { BACKEND_CACHE } from '../db.js'
-import { createOperationServices } from '../factory.js'
+import { createOperationServices, createTravelCalculator } from '../factory.js'
 import { checkIfUserIsProjectSupervisor, documentFileHandler, fileHandler } from '../helper.js'
 import i18n from '../i18n.js'
 import { emitIntegrationEvent } from '../integrations/dispatcher.js'
 import ApprovedTravel from '../models/approvedTravel.js'
 import Country from '../models/country.js'
+import Organisation, { getTravelSettings } from '../models/organisation.js'
 import Travel, { TravelDoc } from '../models/travel.js'
 import User from '../models/user.js'
 import { submitForReview } from '../projectReview.js'
@@ -46,8 +47,11 @@ import { AuthenticatedExpressRequest, TravelApplication, TravelBulkImportPost, T
 
 async function assertTravelCanEnterReview(report: ITravel<Types.ObjectId, mongo.Binary>, language: string) {
   await assertAdvanceOwnership(report.owner, report.advances)
-  const owner = await User.findOne({ _id: report.owner._id }, { vehicleRegistration: 1 }).lean()
-  const reviewSummary = createOperationServices().travelCalculator.validator.getValidationSummary(report, {
+  const [owner, settings] = await Promise.all([
+    User.findOne({ _id: report.owner._id }, { vehicleRegistration: 1 }).lean(),
+    getTravelSettings(report.organisation)
+  ])
+  const reviewSummary = createTravelCalculator(settings).validator.getValidationSummary(report, {
     vehicleRegistration: owner?.vehicleRegistration
   })
   if (!reviewSummary.canEnterReview) {
@@ -448,11 +452,21 @@ export class TravelApproveController extends Controller {
     )
 
     const countriesById = new Map(countries.map((country) => [country._id, country]))
+    const organisations = await Organisation.find(
+      { _id: { $in: resolvedReferences.map(({ organisation }) => organisation) } },
+      { travelSettings: 1 }
+    ).lean()
+    const settingsByOrganisation = new Map(organisations.map((org) => [org._id.toString(), org.travelSettings]))
     const validationErrors: { path: string; message: string }[] = []
     for (const [index, row] of requestBody.entries()) {
       const startDate = new Date(row.startDate)
       const endDate = new Date(row.endDate)
       const rowLabel = `CSV row ${index + 3}`
+      const settings = settingsByOrganisation.get(resolvedReferences[index].organisation.toString())
+      if (!settings) {
+        validationErrors.push({ path: `${index}.project`, message: `${rowLabel}: Invalid project organisation.` })
+        continue
+      }
       if (Number.isNaN(startDate.valueOf())) {
         validationErrors.push({ path: `${index}.startDate`, message: `${rowLabel}: Invalid start date.` })
       }
@@ -463,11 +477,11 @@ export class TravelApproveController extends Controller {
         const dayCount = (endDate.valueOf() - startDate.valueOf()) / (1_000 * 60 * 60 * 24)
         if (dayCount < 0) {
           validationErrors.push({ path: `${index}.endDate`, message: `${rowLabel}: End date must not be before start date.` })
-        } else if (dayCount > BACKEND_CACHE.travelSettings.maxTravelDayCount) {
+        } else if (dayCount > settings.maxTravelDayCount) {
           validationErrors.push({ path: `${index}.endDate`, message: `${rowLabel}: Travel exceeds the maximum duration.` })
         }
       }
-      if (row.claimSpouseRefund && !BACKEND_CACHE.travelSettings.allowSpouseRefund) {
+      if (row.claimSpouseRefund && !settings.allowSpouseRefund) {
         validationErrors.push({ path: `${index}.claimSpouseRefund`, message: `${rowLabel}: Spouse refund is disabled.` })
       } else if (row.claimSpouseRefund && !row.fellowTravelersNames?.trim()) {
         validationErrors.push({ path: `${index}.fellowTravelersNames`, message: `${rowLabel}: Fellow traveler names are required.` })
@@ -491,7 +505,7 @@ export class TravelApproveController extends Controller {
         const date = new Date(row.startDate)
         name = `${row.destinationPlace?.place} ${i18n.t(`monthsShort.${date.getUTCMonth()}`, { lng: request.user.settings.language })} ${date.getUTCFullYear()}`
       }
-      return new Travel({
+      const travel = new Travel({
         ...row,
         name,
         destinationPlace: { place: row.destinationPlace?.place, country: row.destinationPlace?.country },
@@ -502,6 +516,8 @@ export class TravelApproveController extends Controller {
         editor: request.user._id,
         a1Certificate: row.isCrossBorder ? row.a1Certificate : undefined
       })
+      travel.$locals.settingsByOrganisation = settingsByOrganisation
+      return travel
     })
     const result = await bulkSaveImport(Travel, documents)
     await Promise.all(result.map((travel) => emitIntegrationEvent({ type: 'travel.approved', report: travel })))

@@ -156,7 +156,6 @@ const bootstrapEndpoints = new Set([
   'currency',
   'country',
   'settings',
-  'travelSettings',
   'healthInsurance',
   'organisation',
   'category',

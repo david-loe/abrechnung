@@ -1,24 +1,55 @@
-import type { ExpenseReport } from 'abrechnung-common/types.js'
+import type { ExpenseReport, Travel } from 'abrechnung-common/types.js'
 import { describe, expect, it } from 'vitest'
 import { reportToCSV } from '../src/reportExport.js'
 
 describe('reportToCSV', () => {
+  it('exports country fractions on their own rows and assigns the overnight allowance once', () => {
+    const date = '2026-03-05'
+    const austria = { _id: 'AT', name: { en: 'Austria' } }
+    const germany = { _id: 'DE', name: { en: 'Germany' } }
+    const report = {
+      reference: 1,
+      name: 'Conference',
+      project: { identifier: 'P-1', baseCurrency: 'EUR' },
+      owner: { name: { givenName: 'Test', familyName: 'User' } },
+      startDate: date,
+      endDate: date,
+      destinationPlace: { place: 'Berlin', country: germany },
+      stages: [],
+      expenses: [],
+      advances: [],
+      addUp: [],
+      days: [
+        {
+          date,
+          purpose: 'professional',
+          cateringRefund: { breakfast: true, lunch: true, dinner: true },
+          overnightRefund: true,
+          lumpSums: {
+            catering: [
+              { country: austria, rate: 'daily', fraction: { numerator: 4, denominator: 12 }, refund: { amount: 10 } },
+              { country: germany, rate: 'daily', fraction: { numerator: 3, denominator: 12 }, refund: { amount: 8.25 } }
+            ],
+            overnight: { country: germany, refund: { amount: 47 } }
+          }
+        }
+      ]
+    } as unknown as Travel<string>
+    const csv = reportToCSV(report, [], 'en', (key) => key)
+    expect(csv).toMatch(/2026-03-05;Austria;.*;10;0;4\/12/)
+    expect(csv).toMatch(/2026-03-05;Germany;.*;8.25;47;3\/12/)
+  })
+
   it('keeps foreign expense rows unconverted and adds an EUR summary', () => {
     const currency = { _id: 'USD' }
-    const project = {
-      _id: 'project',
-      identifier: 'P-1',
-      baseCountry: 'DE',
-      baseCurrency: 'EUR',
-      name: 'Project',
-      organisation: 'organisation'
-    }
+    const project = { _id: 'project', identifier: 'P-1', baseCurrency: 'EUR', name: 'Project', organisation: 'organisation' }
     const report = {
       _id: 'report',
       name: 'Foreign expenses',
       reference: 1,
       owner: { name: { givenName: 'Test', familyName: 'User' } },
       project,
+      organisation: project.organisation,
       currency,
       exchangeRateDate: '2026-08-16T00:00:00.000Z',
       exchangeRate: 0.9,

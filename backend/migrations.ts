@@ -1,3 +1,4 @@
+import travelSettings from 'abrechnung-common/travel/travelSettings.js'
 import { euro, ReportModelName, travelExpenseItems } from 'abrechnung-common/types.js'
 import { divideAmount, multiplyAmountAndRound, roundAmount, subtractAmounts, sumAmounts } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { type Types } from 'mongoose'
@@ -14,14 +15,27 @@ const reportCollections: Record<ReportModelName, string> = {
 
 // Run before the first rate synchronization, including on an unversioned development upgrade.
 export async function initializeSettlementSettings(connection = mongoose.connection) {
-  for (const name of ['organisations', 'projects']) {
-    await connection
-      .collection(name)
-      .updateMany(
-        { baseCountry: { $exists: false }, baseCurrency: { $exists: false } },
-        { $set: { baseCountry: 'DE', baseCurrency: 'EUR' } }
-      )
+  const organisations = connection.collection('organisations')
+  const projects = connection.collection('projects')
+  const missingSettings = { travelSettings: { $exists: false } }
+  if (await organisations.findOne(missingSettings, { projection: { _id: 1 } })) {
+    const previous = await connection.collection('travelsettings').findOne({}, { projection: { _id: 0, __v: 0 } })
+    const rates = travelSettings.distanceRefunds[0]
+    const settings = {
+      ...travelSettings,
+      ...previous,
+      baseCountry: { $ifNull: ['$baseCountry', travelSettings.baseCountry] },
+      distanceRefunds: [{ ...rates, ...previous?.distanceRefunds, validFrom: new Date(rates.validFrom) }]
+    }
+    await organisations.updateMany(missingSettings, [{ $set: { travelSettings: settings } }])
   }
+  for (const collection of [organisations, projects]) {
+    await collection.updateMany({ baseCurrency: { $exists: false } }, { $set: { baseCurrency: 'EUR' } })
+    await collection.updateMany({ baseCountry: { $exists: true } }, { $unset: { baseCountry: '' } })
+  }
+
+  await initializeReportOrganisations(connection)
+  await initializeTravelDays(connection)
   await connection.collection('countries').updateMany({ $or: [{ lumpSums: { $type: 'array' } }, { lumpSums: null }] }, [
     // A nested $set would add DE to every element of the old array.
     {
@@ -31,6 +45,47 @@ export async function initializeSettlementSettings(connection = mongoose.connect
     },
     { $unset: 'lumpSumsFrom' }
   ])
+}
+
+async function initializeReportOrganisations(connection: mongoose.Connection) {
+  const projects = connection.collection('projects')
+  for (const name of Object.values(reportCollections)) {
+    const reports = connection.collection(name)
+    const missing = { organisation: null }
+    if (!(await reports.findOne(missing, { projection: { _id: 1 } }))) continue
+    const groups = projects.aggregate<{ _id: Types.ObjectId; projects: Types.ObjectId[] }>([
+      { $group: { _id: '$organisation', projects: { $push: '$_id' } } }
+    ])
+    for await (const group of groups) {
+      await reports.updateMany({ ...missing, project: { $in: group.projects } }, { $set: { organisation: group._id } })
+    }
+    // A project referenced only by a history entry may already have been deleted.
+    if (await reports.findOne({ ...missing, historic: true }, { projection: { _id: 1 } })) {
+      for await (const parent of reports.find(
+        { historic: false, organisation: { $ne: null }, 'history.0': { $exists: true } },
+        { projection: { organisation: 1, history: 1 } }
+      )) {
+        await reports.updateMany(
+          { ...missing, historic: true, _id: { $in: parent.history } },
+          { $set: { organisation: parent.organisation } }
+        )
+      }
+    }
+    const orphan = await reports.findOne(missing, { projection: { _id: 1 } })
+    if (orphan) throw new Error(`Cannot determine organisation for ${name}/${orphan._id}: missing project`)
+  }
+}
+
+async function initializeTravelDays(connection: mongoose.Connection) {
+  const location = { country: '$$day.country', special: '$$day.special' }
+  const lumpSums = {
+    overnight: { ...location, refund: '$$day.lumpSums.overnight.refund' },
+    catering: [{ ...location, rate: '$$day.lumpSums.catering.type', refund: '$$day.lumpSums.catering.refund' }]
+  }
+  const days = { $map: { input: '$days', as: 'day', in: { $mergeObjects: ['$$day', { lumpSums }] } } }
+  await connection
+    .collection('travels')
+    .updateMany({ 'days.country': { $exists: true } }, [{ $set: { days } }, { $unset: ['days.country', 'days.special'] }])
 }
 
 export async function initializeReferenceCounters() {

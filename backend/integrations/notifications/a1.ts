@@ -34,7 +34,7 @@ function escapeNotificationValue(value: string | null | undefined) {
 }
 
 export async function sendA1Notification(report: TravelSimple) {
-  const org = await Organisation.findOne({ _id: report.project.organisation })
+  const org = await Organisation.findOne({ _id: report.organisation })
   if (!org?.a1CertificateEmail) {
     return
   }

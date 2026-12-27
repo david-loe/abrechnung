@@ -279,7 +279,7 @@ export async function calculateBookings(
       const project = projectContext(context.reportProjectId)
       for (const day of travel.days) {
         const lumpSums = [
-          { type: 'cateringLumpSum', amount: day.lumpSums.catering.refund.amount },
+          ...day.lumpSums.catering.map(({ refund }) => ({ type: 'cateringLumpSum', amount: refund.amount })),
           { type: 'overnightLumpSum', amount: day.lumpSums.overnight.refund.amount }
         ]
         for (const lumpSum of lumpSums) {

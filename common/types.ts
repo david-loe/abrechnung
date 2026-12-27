@@ -70,12 +70,20 @@ export interface Settings<idType extends _id = _id> {
   _id: idType
 }
 
-export interface TravelSettings<idType extends _id = _id> {
+export interface ValidityPeriod {
+  validFrom: Date | string
+  validUntil: Date | string | null
+}
+
+export type DistanceRefunds = ValidityPeriod & Record<DistanceRefundType, number>
+
+export interface TravelSettings {
+  baseCountry: BaseCountry
   maxTravelDayCount: number
   allowSpouseRefund: boolean
   allowTravelApplicationForThePast: boolean
   toleranceStageDatesToApprovedTravelDates: number
-  distanceRefunds: { [key in DistanceRefundType]: number }
+  distanceRefunds: DistanceRefunds[]
   vehicleRegistrationWhenUsingOwnCar: 'required' | 'optional' | 'none'
   defaultLastPlaceOfWork: DefaultLastPlaceOfWorkSetting
   lumpSumCut: { [key in Meal]: number }
@@ -88,7 +96,6 @@ export interface TravelSettings<idType extends _id = _id> {
   secondNightOnShipOrFerryLumpSumCountry: CountryCode
   minHoursOfTravel: number
   minProfessionalShare: number
-  _id: idType
 }
 
 export interface ldapauthSettings {
@@ -279,7 +286,7 @@ export type GermanLumpSum = { catering8: number; catering24: number; overnight: 
 
 export type LumpSumWithSpecials<Rate> = Rate & { specials?: (Rate & { city: string })[] }
 
-export type DatedLumpSum<Rate> = LumpSumWithSpecials<Rate> & { validFrom: Date | string; validUntil: Date | string | null }
+export type DatedLumpSum<Rate> = LumpSumWithSpecials<Rate> & ValidityPeriod
 
 export interface LumpSumTable<Rate> {
   rates: DatedLumpSum<Rate>[]
@@ -356,11 +363,10 @@ export type BaseCountry = (typeof baseCountries)[number]
 export type BaseCurrency = (typeof baseCurrencies)[number]
 
 export interface SettlementSettings {
-  baseCountry: BaseCountry
   baseCurrency: BaseCurrency
 }
 
-export const defaultSettlementSettings = { baseCountry: 'DE', baseCurrency: 'EUR' } as const satisfies SettlementSettings
+export const defaultSettlementSettings = { baseCurrency: 'EUR' } as const satisfies SettlementSettings
 
 export interface OrganisationSimple<idType extends _id = _id> {
   name: string
@@ -368,6 +374,7 @@ export interface OrganisationSimple<idType extends _id = _id> {
 }
 
 export interface OrganisationWithVatSettings<idType extends _id = _id> extends OrganisationSimple<idType>, SettlementSettings {
+  travelSettings: TravelSettings
   accountingSettings: { vatAccountingEnabled: boolean; vatRates: Pick<VatRate<idType>, 'rate'>[] }
 }
 
@@ -427,6 +434,7 @@ export interface VatRate<idType extends _id = _id> {
 export interface Organisation<idType extends _id = _id, dataType extends binary = binary>
   extends OrganisationSimple<idType>,
     SettlementSettings {
+  travelSettings: TravelSettings
   subfolderPath: string
   accountingSettings: AccountingSettings<idType>
   reportEmail?: string | null
@@ -568,21 +576,27 @@ export interface Comment<idType extends _id = _id, State extends AnyState = AnyS
 export type Transport =
   { type: (typeof transportTypesButOwnCar)[number] } | { type: 'ownCar'; distance: number; distanceRefundType: DistanceRefundType }
 
-export interface TravelDayFullCountry<idType extends _id = _id> extends Omit<TravelDay<idType>, 'country'> {
-  country: Country
+export interface TravelAllowance {
+  country: CountrySimple
+  special?: string
+  refund: BaseCurrencyMoneyNotNull
+}
+
+export interface CateringPart extends TravelAllowance {
+  /** Key of the rate in the selected country's allowance table. */
+  rate: string
+  fraction?: { numerator: number; denominator: number }
 }
 
 export interface TravelDay<idType extends _id = _id> {
   date: Date | string
-  country: CountrySimple
-  special?: string
   cateringRefund: {
     [key in Meal]: boolean
   }
   overnightRefund: boolean
   purpose: PurposeSimple
-  lumpSums: { overnight: { refund: BaseCurrencyMoneyNotNull }; catering: { refund: BaseCurrencyMoneyNotNull; type: CateringType } }
-  _id: idType
+  lumpSums: { overnight: TravelAllowance; catering: CateringPart[] }
+  _id?: idType
 }
 
 export type Log<idType extends _id = _id, S extends AnyState = AnyState> = {
@@ -595,6 +609,7 @@ interface ReportOwner<idType extends _id = _id> extends UserSimple<idType> {
 export interface ReportSimple<idType extends _id = _id, S extends AnyState = AnyState> {
   name: string
   reference: number
+  organisation: idType
   owner: ReportOwner<idType>
   editor: UserSimple<idType>
   project: Project<idType>
@@ -973,9 +988,6 @@ export const exchangeRateProviderNames = ['InforEuro', 'Frankfurter'] as const
 export type ExchangeRateProviderName = (typeof exchangeRateProviderNames)[number]
 
 export type PageOrientation = 'portrait' | 'landscape'
-
-export const cateringTypes = ['catering8', 'catering24'] as const
-export type CateringType = (typeof cateringTypes)[number]
 
 export const textColors = ['black', 'white'] as const
 export type TextColor = (typeof textColors)[number]

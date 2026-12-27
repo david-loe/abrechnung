@@ -96,18 +96,18 @@
         {{ t(header.text) }}
         <button
           :aria-label="t('labels.filter')"
-          :aria-expanded="showFilter['project.organisation']"
+          :aria-expanded="showFilter.organisation"
           type="button"
           class="button-reset clickable"
-          @click="(e) => clickFilter('project.organisation', e)">
-          <i v-if="showFilter['project.organisation']" class="bi bi-funnel-fill"></i>
+          @click="(e) => clickFilter('organisation', e)">
+          <i v-if="showFilter.organisation" class="bi bi-funnel-fill"></i>
           <i v-else class="bi bi-funnel"></i>
         </button>
         <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: Only stops clicks from bubbling to the enclosing row; child controls handle keyboard interaction. -->
-        <div v-if="showFilter['project.organisation']" @click.stop>
-          <ProjectsOfOrganisationSelector
-            v-model="(filter.project as { $in: InstanceType<typeof ProjectsOfOrganisationSelector>['$props']['modelValue'] }).$in"
-            reduce-to-id />
+        <div v-if="showFilter.organisation" @click.stop>
+          <OrganisationSelector
+            :model-value="filter.organisation as string | undefined"
+            @update:model-value="(org) => (filter.organisation = org._id)" />
         </div>
       </div>
     </template>
@@ -173,8 +173,8 @@
     <template #item-state="{ state }: AdvanceSimple">
       <StateBadge :state="state" :StateEnum="AdvanceState" style="display: inline-block;" />
     </template>
-    <template #item-organisation="{ project }: AdvanceSimple<string>">
-      <span v-if="APP_DATA">{{ getById(project.organisation, APP_DATA.organisations)?.name }}</span>
+    <template #item-organisation="{ organisation }: AdvanceSimple<string>">
+      <span v-if="APP_DATA">{{ getById(organisation, APP_DATA.organisations)?.name }}</span>
     </template>
     <template #item-budget="{ budget, project }: AdvanceSimple"
       ><span class="tnum">{{ formatter.money(budget, project.baseCurrency) }}</span></template
@@ -219,8 +219,8 @@ import { useI18n } from 'vue-i18n'
 import type { Header, SortType } from 'vue3-easy-data-table'
 import DateInput from '@/components/elements/DateInput.vue'
 import ListElement, { Filter } from '@/components/elements/ListElement.vue'
+import OrganisationSelector from '@/components/elements/OrganisationSelector.vue'
 import ProjectSelector from '@/components/elements/ProjectSelector.vue'
-import ProjectsOfOrganisationSelector from '@/components/elements/ProjectsOfOrganisationSelector.vue'
 import RefStringBadge from '@/components/elements/RefStringBadge.vue'
 import StateBadge from '@/components/elements/StateBadge.vue'
 import TooltipElement from '@/components/elements/TooltipElement.vue'
@@ -295,6 +295,7 @@ const getEmptyFilter = () =>
     owner: undefined,
     state: undefined,
     project: { $in: [undefined] },
+    organisation: undefined,
     'log.30.on': { $gt: undefined }
   }) as Filter
 
@@ -310,7 +311,7 @@ const showFilter = ref({
   owner: false,
   state: false,
   project: false,
-  'project.organisation': false,
+  organisation: false,
   'log.30.on': false
 })
 
@@ -323,11 +324,7 @@ function clickFilter(header: keyof typeof showFilter.value, event?: MouseEvent) 
   event?.stopPropagation()
   if (showFilter.value[header]) {
     showFilter.value[header] = false
-    let filterHeader = header
-    if (filterHeader === 'project.organisation') {
-      filterHeader = 'project'
-    }
-    filter.value[filterHeader] = getEmptyFilter()[header]
+    filter.value[header] = getEmptyFilter()[header]
   } else {
     showFilter.value[header] = true
   }

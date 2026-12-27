@@ -1,8 +1,11 @@
+import type { TravelSettings } from '../types.js'
+
 export default {
+  baseCountry: 'DE',
   allowSpouseRefund: false,
   allowTravelApplicationForThePast: false,
   defaultLastPlaceOfWork: 'destinationPlace',
-  distanceRefunds: { car: 0.3, halfCar: 0.15, motorcycle: 0.2 },
+  distanceRefunds: [{ validFrom: '1900-01-01', validUntil: null, car: 0.3, halfCar: 0.15, motorcycle: 0.2 }],
   factorCateringLumpSum: 1,
   factorCateringLumpSumExceptions: [] as string[],
   factorOvernightLumpSum: 1,
@@ -16,4 +19,4 @@ export default {
   secondNightOnShipOrFerryLumpSumCountry: 'LU',
   toleranceStageDatesToApprovedTravelDates: 3,
   vehicleRegistrationWhenUsingOwnCar: 'optional'
-} as const
+} satisfies TravelSettings

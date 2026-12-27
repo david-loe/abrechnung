@@ -19,7 +19,12 @@
         <span class="text-danger">*</span>
       </label>
       <InfoPoint :text="t('info.project')" />
-      <ProjectSelector id="expenseReportFormProject" v-model="formExpenseReport.project" :update-user-org="updateUserOrg" required />
+      <ProjectSelector
+        id="expenseReportFormProject"
+        v-model="formExpenseReport.project"
+        :fixed-organisation="expenseReport.organisation"
+        :update-user-org="updateUserOrg"
+        required />
     </div>
 
     <div class="mb-3">

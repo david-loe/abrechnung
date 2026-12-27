@@ -6,16 +6,9 @@ import { users } from './_users.js'
 export async function snapshotSharedFixtures() {
   const specifications = [
     { name: 'users', filter: { 'fk.ldapauth': { $in: Object.values(users).map(({ username }) => username) } } },
-    ...[
-      'settings',
-      'connectionsettings',
-      'displaysettings',
-      'printersettings',
-      'travelsettings',
-      'integrationsettings',
-      'organisations',
-      'projects'
-    ].map((name) => ({ name, filter: {} }))
+    ...['settings', 'connectionsettings', 'displaysettings', 'printersettings', 'integrationsettings', 'organisations', 'projects'].map(
+      (name) => ({ name, filter: {} })
+    )
   ]
   const snapshots = await Promise.all(
     specifications.map(async ({ name, filter }) => ({ name, documents: await mongoose.connection.collection(name).find(filter).toArray() }))

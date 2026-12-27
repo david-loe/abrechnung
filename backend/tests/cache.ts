@@ -1,7 +1,6 @@
 import displaySettings from 'abrechnung-common/data/displaySettings.js'
 import printerSettings from 'abrechnung-common/print/printerSettings.js'
-import travelSettings from 'abrechnung-common/travel/travelSettings.js'
-import { ConnectionSettings, DisplaySettings, PrinterSettings, Settings, TravelSettings } from 'abrechnung-common/types.js'
+import { ConnectionSettings, DisplaySettings, PrinterSettings, Settings } from 'abrechnung-common/types.js'
 import test from 'ava'
 import { ObjectId } from 'mongodb'
 import { CACHE } from '../data/cache.js'
@@ -17,8 +16,7 @@ function loaders(onSettingsLoad: () => void = () => undefined) {
     },
     loadConnectionSettings: async () => structuredClone(connectionSettings) as unknown as ConnectionSettings,
     loadDisplaySettings: async () => structuredClone(displaySettings) as unknown as DisplaySettings,
-    loadPrinterSettings: async () => structuredClone(printerSettings) as unknown as PrinterSettings,
-    loadTravelSettings: async () => structuredClone(travelSettings) as unknown as TravelSettings
+    loadPrinterSettings: async () => structuredClone(printerSettings) as unknown as PrinterSettings
   }
 }
 

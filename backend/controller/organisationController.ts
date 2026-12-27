@@ -2,6 +2,7 @@ import { Body, Consumes, Delete, Get, Middlewares, Post, QueryParam, QueryParams
 import { Organisation as IOrganisation, locales, OrganisationBankAccount } from 'abrechnung-common/types.js'
 import { mongo, Types } from 'mongoose'
 import { documentFileHandler, fileHandler } from '../helper.js'
+import Advance from '../models/advance.js'
 import ExpenseReport from '../models/expenseReport.js'
 import HealthCareCost from '../models/healthCareCost.js'
 import LedgerAccount from '../models/ledgerAccount.js'
@@ -25,7 +26,7 @@ export class OrganisationController extends Controller {
       query,
       projection: {
         name: 1,
-        baseCountry: 1,
+        travelSettings: 1,
         baseCurrency: 1,
         'accountingSettings.vatAccountingEnabled': 1,
         'accountingSettings.vatRates.rate': 1
@@ -112,6 +113,10 @@ export class OrganisationAdminController extends Controller {
       _id: _id,
       referenceChecks: [
         { model: Project, paths: ['organisation'] },
+        { model: Advance, paths: ['organisation'] },
+        { model: ExpenseReport, paths: ['organisation'] },
+        { model: HealthCareCost, paths: ['organisation'] },
+        { model: Travel, paths: ['organisation'] },
         { model: User, paths: ['settings.organisation'] }
       ],
       minDocumentCount: 1

@@ -1,4 +1,6 @@
+import { validDistancePeriods } from 'abrechnung-common/travel/lumpSums.js'
 import {
+  baseCountries,
   DistanceRefundType,
   defaultLastPlaceOfWorkSettings,
   distanceRefundTypes,
@@ -6,8 +8,7 @@ import {
   meals,
   TravelSettings
 } from 'abrechnung-common/types.js'
-import { model, Schema, Types } from 'mongoose'
-import { BACKEND_CACHE } from '../db.js'
+import { Schema } from 'mongoose'
 
 export const travelSettingsSchema = () => {
   const distanceRefunds = {} as { [key in DistanceRefundType]: { type: NumberConstructor; min: 0; required: true; label: string } }
@@ -20,31 +21,33 @@ export const travelSettingsSchema = () => {
     lumpSumCut[meal] = { type: Number, required: true }
   }
 
-  return new Schema<TravelSettings<Types.ObjectId>>({
-    allowTravelApplicationForThePast: { type: Boolean, required: true },
-    allowSpouseRefund: { type: Boolean, required: true },
-    maxTravelDayCount: { type: Number, min: 0, required: true },
-    toleranceStageDatesToApprovedTravelDates: { type: Number, min: 0, required: true },
-    minHoursOfTravel: { type: Number, min: 0, required: true },
-    minProfessionalShare: { type: Number, min: 0, max: 1, required: true },
-    distanceRefunds: { type: distanceRefunds, required: true },
-    vehicleRegistrationWhenUsingOwnCar: { type: String, enum: ['required', 'optional', 'none'], required: true },
-    defaultLastPlaceOfWork: { type: String, enum: defaultLastPlaceOfWorkSettings, required: true },
-    lumpSumCut: { type: lumpSumCut, required: true },
-    factorCateringLumpSum: { type: Number, min: 0, max: 1, required: true },
-    factorCateringLumpSumExceptions: { type: [{ type: String, ref: 'Country' }], required: true },
-    factorOvernightLumpSum: { type: Number, min: 0, max: 1, required: true },
-    factorOvernightLumpSumExceptions: { type: [{ type: String, ref: 'Country' }], required: true },
-    fallbackLumpSumCountry: { type: String, ref: 'Country', required: true },
-    secondNightOnAirplaneLumpSumCountry: { type: String, ref: 'Country', required: true },
-    secondNightOnShipOrFerryLumpSumCountry: { type: String, ref: 'Country', required: true }
-  })
+  return new Schema<TravelSettings>(
+    {
+      baseCountry: { type: String, enum: baseCountries, required: true, hide: baseCountries.length === 1 },
+      allowTravelApplicationForThePast: { type: Boolean, required: true },
+      allowSpouseRefund: { type: Boolean, required: true },
+      maxTravelDayCount: { type: Number, min: 0, required: true },
+      toleranceStageDatesToApprovedTravelDates: { type: Number, min: 0, required: true },
+      minHoursOfTravel: { type: Number, min: 0, required: true },
+      minProfessionalShare: { type: Number, min: 0, max: 1, required: true },
+      distanceRefunds: {
+        type: [
+          { _id: false, type: { validFrom: { type: Date, required: true }, validUntil: { type: Date, default: null }, ...distanceRefunds } }
+        ],
+        required: true,
+        validate: { validator: validDistancePeriods, message: 'invalidDistancePeriods' }
+      },
+      vehicleRegistrationWhenUsingOwnCar: { type: String, enum: ['required', 'optional', 'none'], required: true },
+      defaultLastPlaceOfWork: { type: String, enum: defaultLastPlaceOfWorkSettings, required: true },
+      lumpSumCut: { type: lumpSumCut, required: true },
+      factorCateringLumpSum: { type: Number, min: 0, max: 1, required: true },
+      factorCateringLumpSumExceptions: { type: [{ type: String, ref: 'Country' }], required: true },
+      factorOvernightLumpSum: { type: Number, min: 0, max: 1, required: true },
+      factorOvernightLumpSumExceptions: { type: [{ type: String, ref: 'Country' }], required: true },
+      fallbackLumpSumCountry: { type: String, ref: 'Country', required: true },
+      secondNightOnAirplaneLumpSumCountry: { type: String, ref: 'Country', required: true },
+      secondNightOnShipOrFerryLumpSumCountry: { type: String, ref: 'Country', required: true }
+    },
+    { _id: false }
+  )
 }
-
-const schema = travelSettingsSchema()
-
-schema.post('save', async () => {
-  if (BACKEND_CACHE.initialized) await BACKEND_CACHE.refreshAndPublish()
-})
-
-export default model('TravelSettings', schema)

@@ -2,7 +2,7 @@
   <div
     v-for="row of table"
     class="mb-2"
-    :key="row.type === 'gap' ? (row.data as Gap).departure.toString() : (row.data as TravelRecord<string> | TravelDay<string>)._id">
+    :key="row.type === 'gap' ? row.data.departure.toString() : row.type === 'day' ? row.data.date.toString() : row.data._id.toString()">
     <!-- day -->
     <div v-if="row.type === 'day'" class="row align-items-center mt-3">
       <div class="col-auto">
@@ -19,29 +19,17 @@
       <div class="col">
         <div class="row align-items-center">
           <!-- lump sums -->
-          <!-- catering -->
           <div
+            v-for="(part, index) in row.data.lumpSums.catering"
+            :key="index"
             class="col-auto text-secondary"
-            :title="
-              (travel.claimSpouseRefund ? '2x ' : '') +
-              t('lumpSums.' + row.data.lumpSums.catering.type) +
-              ' ' +
-              (row.data as TravelDay).country.flag +
-              ((row.data as TravelDay).special ? ' (' + (row.data as TravelDay).special + ')' : '')
-            ">
+            :title="allowanceTitle(part, part.fraction ? t('labels.catering') : t('lumpSums.' + part.rate))">
             <i class="bi bi-sun"></i>
-            {{ formatter.money(row.data.lumpSums.catering.refund, travel.project.baseCurrency) }}
+            <span v-if="row.data.lumpSums.catering.length > 1 || part.fraction">{{ part.country.flag ?? part.country._id }} </span>
+            <span v-if="part.fraction">{{ part.fraction.numerator }}/{{ part.fraction.denominator }} </span>
+            {{ formatter.money(part.refund, travel.project.baseCurrency) }}
           </div>
-          <!-- overnight -->
-          <div
-            class="col-auto text-secondary"
-            :title="
-              (travel.claimSpouseRefund ? '2x ' : '') +
-              t('lumpSums.overnight') +
-              ' ' +
-              (row.data as TravelDay).country.flag +
-              ((row.data as TravelDay).special ? ' (' + (row.data as TravelDay).special + ')' : '')
-            ">
+          <div class="col-auto text-secondary" :title="allowanceTitle(row.data.lumpSums.overnight, t('lumpSums.overnight'))">
             <i class="bi bi-moon"></i>
             {{ formatter.money(row.data.lumpSums.overnight.refund, travel.project.baseCurrency) }}
           </div>
@@ -116,7 +104,7 @@
 </template>
 
 <script lang="ts" setup>
-import { Stage, Travel, TravelDay, TravelExpense, TravelRecord, TravelRecordType } from 'abrechnung-common/types.js'
+import { Stage, Travel, TravelAllowance, TravelDay, TravelExpense, TravelRecord, TravelRecordType } from 'abrechnung-common/types.js'
 import { getCostGrossAmount } from 'abrechnung-common/utils/scripts.js'
 import { PropType, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -143,6 +131,10 @@ const emit = defineEmits<{
   (e: 'showModal', m: 'edit', t: 'stage', d: Stage): void
   (e: 'showModal', m: 'edit', t: 'expense', d: TravelExpense): void
 }>()
+
+function allowanceTitle(part: TravelAllowance, label: string) {
+  return `${props.travel.claimSpouseRefund ? '2x ' : ''}${label} ${part.country.flag ?? part.country._id}${part.special ? ` (${part.special})` : ''}`
+}
 
 const table = ref<Table>([])
 

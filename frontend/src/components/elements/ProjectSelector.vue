@@ -1,19 +1,18 @@
 <template>
   <div :class="APP_DATA && APP_DATA.organisations.length > 1 ? 'input-group' : ''">
-    <ProjectsOfOrganisationSelector
-      v-model="projects"
+    <OrganisationSelector
+      :model-value="fixedOrganisation ?? organisation"
       :class="'col-' + props.orgSelectSplit"
-      :updateUserOrg="props.updateUserOrg"
-      :disabled="props.disabled"
-      load-projects-on-init />
+      :update-user-org="props.updateUserOrg"
+      :disabled="props.disabled || !!fixedOrganisation"
+      @update:model-value="changeOrganisation" />
 
     <v-select
-      v-if="projects"
       :input-id="props.inputId"
       :options="projects"
       :modelValue="props.modelValue === undefined ? null : props.modelValue"
       :placeholder="t('labels.project')"
-      @update:modelValue="(v: ProjectSimple<string>) => emit('update:modelValue', v)"
+      @update:modelValue="selectProject"
       :filter="filter"
       :getOptionKey="(option: ProjectSimple) => option._id"
       :getOptionLabel="(option: ProjectSimple) => option.identifier"
@@ -34,25 +33,25 @@
 
 <script lang="ts" setup>
 import { Project, ProjectSimple } from 'abrechnung-common/types.js'
-import { PropType, ref } from 'vue'
+import { computed, PropType, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import APP_LOADER from '@/dataLoader.js'
-import ProjectsOfOrganisationSelector from './ProjectsOfOrganisationSelector.vue'
+import OrganisationSelector from './OrganisationSelector.vue'
 
 const { t } = useI18n()
 
-const projects = ref([] as ProjectSimple<string>[])
 const APP_DATA = APP_LOADER.data
 
 const props = defineProps({
   modelValue: { type: Object as PropType<ProjectSimple<string> | null> },
   inputId: { type: String },
+  fixedOrganisation: { type: String },
   required: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   updateUserOrg: { type: Boolean, default: false },
   orgSelectSplit: { type: Number as PropType<3 | 4 | 5 | 6>, default: 3 }
 })
-const emit = defineEmits<{ 'update:modelValue': [ProjectSimple<string>] }>()
+const emit = defineEmits<{ 'update:modelValue': [ProjectSimple<string> | null] }>()
 
 function filter(options: (ProjectSimple<string> | Project<string>)[], search: string): ProjectSimple<string>[] {
   return options.filter((option) => {
@@ -66,6 +65,24 @@ function filter(options: (ProjectSimple<string> | Project<string>)[], search: st
 }
 
 await APP_LOADER.loadData()
-</script>
+const organisation = ref(
+  props.modelValue?.organisation ?? (props.updateUserOrg ? APP_DATA.value?.user.settings.organisation?._id : undefined)
+)
+const projects = computed(() => {
+  const orgId = props.fixedOrganisation ?? organisation.value
+  const assigned = APP_DATA.value?.user.projects.assigned ?? []
+  const assignedIds = new Set(assigned.map(({ _id }) => _id))
+  const other = APP_DATA.value?.projects?.filter(({ _id }) => !assignedIds.has(_id)) ?? []
+  return [...assigned, ...other].filter((project) => !orgId || project.organisation === orgId)
+})
 
-<style></style>
+function selectProject(project: ProjectSimple<string> | null) {
+  if (project) organisation.value = project.organisation
+  emit('update:modelValue', project)
+}
+
+function changeOrganisation(selected: { _id: string }) {
+  organisation.value = selected._id
+  if (props.modelValue && props.modelValue.organisation !== selected._id) emit('update:modelValue', null)
+}
+</script>

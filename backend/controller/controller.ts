@@ -122,8 +122,11 @@ export interface DeleterQuery {
 
 // biome-ignore lint/suspicious/noExplicitAny: to complex typing
 export interface DeleterOptions<ModelType, ModelMethods = any> extends DeleterQuery {
-  // biome-ignore lint/suspicious/noExplicitAny: to complex typing
-  referenceChecks?: { paths: string[]; model: Model<any>; conditions?: { [key: string]: any } }[]
+  referenceChecks?: {
+    paths: string[]
+    model: { modelName: string; countDocuments: (filter: QueryFilter<unknown>) => PromiseLike<number> }
+    conditions?: Record<string, unknown>
+  }[]
   minDocumentCount?: number
   cb?: (data: DeleteResult & { deletedObject: ModelType }) => unknown
   checkOldObject?: (oldObject: HydratedDocument<ModelType> & ModelMethods) => Promise<boolean>

@@ -1,7 +1,7 @@
 import {
   _id,
   binary,
-  CateringType,
+  CateringPart,
   Country,
   CountryCode,
   CountrySimple,
@@ -10,7 +10,6 @@ import {
   Stage,
   Travel,
   TravelDay,
-  TravelDayFullCountry,
   TravelSettings
 } from '../../types.js'
 import {
@@ -22,7 +21,10 @@ import {
   subtractAmounts,
   sumAmounts
 } from '../../utils/scripts.js'
+import { rateForDate } from '../lumpSums.js'
 import type { DayInput, GetCountry, TravelRuleInput } from '../rules.js'
+
+type GermanDay = DayInput & { country: Country; special?: string; catering: CateringPart[]; overnight: { amount: number } }
 
 export class GermanTravelRules {
   static readonly currency = euro
@@ -38,7 +40,10 @@ export class GermanTravelRules {
       await this.addCateringRefunds(days, travel.stages, Boolean(travel.claimSpouseRefund))
       await this.addOvernightRefunds(days, travel.stages, Boolean(travel.claimSpouseRefund))
     }
-    return days
+    return days.map(({ country, special, catering, overnight, ...day }) => ({
+      ...day,
+      lumpSums: { catering, overnight: { country, special, refund: overnight } }
+    })) satisfies TravelDay<Id>[]
   }
 
   getDefaultLastPlaceOfWork(stages: Stage<_id, binary>[], destinationPlace: Travel<_id, binary>['destinationPlace']) {
@@ -61,7 +66,8 @@ export class GermanTravelRules {
       const day = previous.get(date.valueOf())
       return {
         date,
-        lumpSums: { overnight: { refund: { amount: 0 } }, catering: { refund: { amount: 0 }, type: 'catering8' as const } },
+        overnight: { amount: 0 },
+        catering: [] as CateringPart[],
         cateringRefund: day?.cateringRefund ?? { breakfast: true, lunch: true, dinner: true },
         overnightRefund: day?.overnightRefund ?? true,
         purpose: day?.purpose ?? 'professional'
@@ -160,13 +166,13 @@ export class GermanTravelRules {
       const country = await this.getCountryById(place.country._id)
       return { ...day, country, special: place.special }
     })
-    return Promise.all(days) as Promise<TravelDayFullCountry<Id>[]>
+    return Promise.all(days)
   }
 
-  private async getCateringRefund(day: TravelDayFullCountry<_id>, type: CateringType, claimSpouseRefund: boolean) {
-    const result: TravelDay<_id>['lumpSums']['catering'] = { type, refund: { amount: 0 } }
+  private async addCateringPart(day: GermanDay, rate: 'catering8' | 'catering24', claimSpouseRefund: boolean) {
+    const result: CateringPart = { country: day.country, special: day.special, rate, refund: { amount: 0 } }
     const lumpSum = await this.getLumpSum(day.country, new Date(day.date), day.special)
-    const amount = lumpSum[result.type]
+    const amount = lumpSum[rate]
     let cut = 0
     if (!day.cateringRefund.breakfast) cut = sumAmounts(cut, this.travelSettings.lumpSumCut.breakfast)
     if (!day.cateringRefund.lunch) cut = sumAmounts(cut, this.travelSettings.lumpSumCut.lunch)
@@ -183,7 +189,7 @@ export class GermanTravelRules {
     if (this.travelSettings.allowSpouseRefund && claimSpouseRefund) {
       result.refund.amount = multiplyAmount(result.refund.amount, 2)
     }
-    return result
+    day.catering.push(result)
   }
 
   getTotalTravelLengthMS(stages: Stage<_id, binary>[]) {
@@ -194,7 +200,7 @@ export class GermanTravelRules {
     return totalTravelLength
   }
 
-  private async addCateringRefunds(days: TravelDayFullCountry<_id>[], stages: Stage<_id, binary>[], claimSpouseRefund: boolean) {
+  private async addCateringRefunds(days: GermanDay[], stages: Stage<_id, binary>[], claimSpouseRefund: boolean) {
     const totalTravelLength = this.getTotalTravelLengthMS(stages)
     const H24 = 86_400_000
     const H8 = 28_800_000
@@ -204,7 +210,7 @@ export class GermanTravelRules {
         const day = days[i]
         if (day.purpose === 'professional') {
           const refundType = i === 0 || i === days.length - 1 ? 'catering8' : 'catering24'
-          day.lumpSums.catering = await this.getCateringRefund(day, refundType, claimSpouseRefund)
+          await this.addCateringPart(day, refundType, claimSpouseRefund)
         }
       }
     } else if (totalTravelLength > H8) {
@@ -214,39 +220,39 @@ export class GermanTravelRules {
         const day2Length = new Date(stages[stages.length - 1].arrival).valueOf() - new Date(days[1].date).valueOf()
         if (day1Length > H8 && day2Length > H8) {
           if (days[0].purpose === 'professional') {
-            days[0].lumpSums.catering = await this.getCateringRefund(days[0], 'catering8', claimSpouseRefund)
+            await this.addCateringPart(days[0], 'catering8', claimSpouseRefund)
           }
           if (days[1].purpose === 'professional') {
-            days[1].lumpSums.catering = await this.getCateringRefund(days[1], 'catering8', claimSpouseRefund)
+            await this.addCateringPart(days[1], 'catering8', claimSpouseRefund)
           }
         } else if (day1Length > H8) {
           if (days[0].purpose === 'professional') {
-            days[0].lumpSums.catering = await this.getCateringRefund(days[0], 'catering8', claimSpouseRefund)
+            await this.addCateringPart(days[0], 'catering8', claimSpouseRefund)
           }
         } else if (day2Length > H8) {
           if (days[1].purpose === 'professional') {
-            days[1].lumpSums.catering = await this.getCateringRefund(days[1], 'catering8', claimSpouseRefund)
+            await this.addCateringPart(days[1], 'catering8', claimSpouseRefund)
           }
         } else {
           if (day1Length >= day2Length) {
             if (days[0].purpose === 'professional') {
-              days[0].lumpSums.catering = await this.getCateringRefund(days[0], 'catering8', claimSpouseRefund)
+              await this.addCateringPart(days[0], 'catering8', claimSpouseRefund)
             }
           } else {
             if (days[1].purpose === 'professional') {
-              days[1].lumpSums.catering = await this.getCateringRefund(days[1], 'catering8', claimSpouseRefund)
+              await this.addCateringPart(days[1], 'catering8', claimSpouseRefund)
             }
           }
         }
       } else if (days.length === 1) {
         if (days[0].purpose === 'professional') {
-          days[0].lumpSums.catering = await this.getCateringRefund(days[0], 'catering8', claimSpouseRefund)
+          await this.addCateringPart(days[0], 'catering8', claimSpouseRefund)
         }
       }
     }
   }
 
-  private async addOvernightRefunds(days: TravelDayFullCountry<_id>[], stages: Stage<_id, binary>[], claimSpouseRefund: boolean) {
+  private async addOvernightRefunds(days: GermanDay[], stages: Stage<_id, binary>[], claimSpouseRefund: boolean) {
     let stageIndex = 0
     for (let i = 0; i < days.length; i++) {
       const day = days[i]
@@ -276,26 +282,23 @@ export class GermanTravelRules {
         if (this.travelSettings.allowSpouseRefund && claimSpouseRefund) {
           refund.amount = multiplyAmount(refund.amount, 2)
         }
-        day.lumpSums.overnight = { refund }
+        day.overnight = refund
       }
     }
   }
 
   addRefundsForOwnCar(stages: Stage<_id, binary>[]) {
     for (const stage of stages) {
-      if (stage.transport.type === 'ownCar') {
-        if (stage.transport.distance && stage.transport.distanceRefundType) {
-          const grossAmount = multiplyAmountAndRound(
-            stage.transport.distance,
-            this.travelSettings.distanceRefunds[stage.transport.distanceRefundType]
-          )
-          stage.cost = Object.assign(stage.cost, { currency: GermanTravelRules.currency })
-          const position = stage.cost.positions.find((position) => position.kind === 'ownCar')
-          if (position) {
-            position.grossAmount = grossAmount
-            position.vatRate = 0
-          }
-        }
+      if (stage.transport.type !== 'ownCar') continue
+      const { distance, distanceRefundType } = stage.transport
+      if (distance == null || !distanceRefundType) continue
+      const rates = rateForDate(this.travelSettings.distanceRefunds, stage.departure)
+      if (!rates) continue
+      stage.cost.currency = GermanTravelRules.currency
+      const position = stage.cost.positions.find((position) => position.kind === 'ownCar')
+      if (position) {
+        position.grossAmount = multiplyAmountAndRound(distance, rates[distanceRefundType])
+        position.vatRate = 0
       }
     }
   }
@@ -306,11 +309,8 @@ export class GermanTravelRules {
       visited.add(country._id)
       const table = country.lumpSums.DE
       if (!table.lumpSumsFrom) {
-        for (const lumpSum of table.rates) {
-          if (date < new Date(lumpSum.validFrom)) continue
-          if (lumpSum.validUntil && date.valueOf() >= datetimeToDate(lumpSum.validUntil).valueOf() + 86_400_000) continue
-          return lumpSum.specials?.find(({ city }) => city === special) ?? lumpSum
-        }
+        const lumpSum = rateForDate(table.rates, date)
+        if (lumpSum) return lumpSum.specials?.find(({ city }) => city === special) ?? lumpSum
         if (country._id === this.travelSettings.fallbackLumpSumCountry) break
       }
       country = await this.getCountryById(table.lumpSumsFrom || this.travelSettings.fallbackLumpSumCountry)

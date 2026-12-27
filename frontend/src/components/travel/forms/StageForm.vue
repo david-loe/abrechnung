@@ -1,5 +1,5 @@
 <template>
-  <form @submit.prevent="disabled ? null : emit(mode as 'add', output())">
+  <form @submit.prevent="disabled || missingDistanceRate ? null : emit(mode as 'add', output())">
     <div class="mb-3">
       <div class="row">
         <div class="col">
@@ -49,7 +49,7 @@
           v-model="formStage.startLocation"
           :disabled="disabled"
           :required="true"
-          :base-country="defaultProject.baseCountry" />
+          :base-country="travelSettings.baseCountry" />
       </div>
       <div class="col">
         <label for="stageFormEndLocation" class="form-label">
@@ -61,7 +61,7 @@
           v-model="formStage.endLocation"
           :disabled="disabled"
           :required="true"
-          :base-country="defaultProject.baseCountry" />
+          :base-country="travelSettings.baseCountry" />
       </div>
     </div>
 
@@ -92,28 +92,23 @@
 
     <template v-if="formStage.transport.type === 'ownCar'">
       <div class="mb-3">
-        <label for="stageFormTransport" class="form-label">
+        <label for="stageFormDistanceRefundType" class="form-label">
           {{ t('labels.distanceRefundType') }}
           <span class="text-danger">*</span>
         </label>
         <select
           class="form-select mb-3"
           v-model="formStage.transport.distanceRefundType"
-          id="stageFormTransport"
+          id="stageFormDistanceRefundType"
           :disabled="disabled"
           required>
           <option v-for="distanceRefundType of distanceRefundTypes" :value="distanceRefundType" :key="distanceRefundType">
-            {{
-              t('distanceRefundTypes.' + distanceRefundType) +
-              ' (' +
-              props.travelSettings.distanceRefunds[distanceRefundType as DistanceRefundType] +
-              ' ' +
-              ruleCurrency.symbol +
-              '/km)'
-            }}
+            {{ t('distanceRefundTypes.' + distanceRefundType) }}
+            <template v-if="distanceRates">({{ distanceRates[distanceRefundType] }} {{ ruleCurrency.symbol }}/km)</template>
           </option>
         </select>
       </div>
+      <div v-if="missingDistanceRate" class="alert alert-danger" role="alert">{{ t('alerts.missingDistanceRate') }}</div>
       <div class="mb-3">
         <label for="stageFormDistance" class="form-label">
           {{ t('labels.distance') }}
@@ -220,7 +215,7 @@
     </div>
 
     <div class="mb-1 d-flex align-items-center">
-      <button type="submit" class="btn btn-primary me-2" v-if="!disabled" :disabled="loading">
+      <button type="submit" class="btn btn-primary me-2" v-if="!disabled" :disabled="loading || missingDistanceRate">
         {{ mode === 'add' ? t('labels.addX', { X: t('labels.stage') }) : t('labels.save') }}
       </button>
       <button
@@ -254,13 +249,13 @@
 </template>
 
 <script lang="ts" setup>
+import { rateForDate } from 'abrechnung-common/travel/lumpSums.js'
 import { travelRules } from 'abrechnung-common/travel/rules.js'
 import {
   baseCurrencyByCode,
   Category,
   CostPosition,
   CountrySimple,
-  DistanceRefundType,
   DocumentFile,
   distanceRefundTypes,
   Place,
@@ -315,8 +310,12 @@ const { t } = useI18n()
 
 const fileUploadRef = useTemplateRef('fileUpload')
 
-const ruleCurrency = computed(() => travelRules[props.defaultProject.baseCountry].currency)
+const ruleCurrency = computed(() => travelRules[props.travelSettings.baseCountry].currency)
 const formStage = ref(input())
+const distanceRates = computed(() => rateForDate(props.travelSettings.distanceRefunds, formStage.value.departure))
+const missingDistanceRate = computed(
+  () => formStage.value.transport.type === 'ownCar' && !!formStage.value.departure && !distanceRates.value
+)
 const { confirmNavigation, resetInitialValueAfterUpdate } = useUnsavedChangesGuard(formStage)
 const hasCostAmount = computed(() =>
   formStage.value.cost.positions.some(({ grossAmount }) => Number.isFinite(grossAmount) && grossAmount !== 0)
@@ -456,9 +455,10 @@ watch(
 )
 watch(
   () => formStage.value.transport.type,
-  (transportType) => {
+  () => {
     calcMidnightCountries()
-    if (transportType === 'ownCar') {
+    if (formStage.value.transport.type === 'ownCar') {
+      formStage.value.transport.distanceRefundType ??= distanceRefundTypes[0]
       const oldPosition = formStage.value.cost.positions[0]
       formStage.value.cost.positions = [
         {
@@ -478,13 +478,13 @@ watch(
 )
 watch(
   [
-    () => (formStage.value.transport.type === 'ownCar' ? formStage.value.transport.distance : 0),
-    () => (formStage.value.transport.type === 'ownCar' ? formStage.value.transport.distanceRefundType : distanceRefundTypes[0])
+    () => (formStage.value.transport.type === 'ownCar' ? formStage.value.transport.distance : null),
+    () => (formStage.value.transport.type === 'ownCar' ? formStage.value.transport.distanceRefundType : null),
+    distanceRates
   ],
-  ([distance, refundType]) => {
+  ([distance, refundType, rates]) => {
     const position = formStage.value.cost.positions.find(({ kind }) => kind === 'ownCar')
-    if (position && refundType)
-      position.grossAmount = multiplyAmountAndRound(distance || 0, props.travelSettings.distanceRefunds[refundType])
+    if (position && refundType) position.grossAmount = rates ? multiplyAmountAndRound(distance || 0, rates[refundType]) : 0
   }
 )
 watch(() => formStage.value.startLocation?.country, calcMidnightCountries)

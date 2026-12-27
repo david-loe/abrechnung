@@ -58,10 +58,12 @@
         </tr>
       </thead>
       <tbody class="table-group-divider">
-        <tr v-for="day of localDays" :key="day._id">
+        <tr v-for="day of localDays" :key="day.date.toString()">
           <th scope="row" class="text-nowrap">
             {{ formatter.dateWithYearIfNotCurrent(day.date) }}
-            <span class="ms-1">{{ day.country.flag || '' }}</span>
+            <span v-for="(row, index) in lumpSumRows(day)" :key="index" class="ms-1"
+              >{{ row.country.flag || row.country._id }} {{ row.fraction }}</span
+            >
           </th>
           <template v-if="day.purpose === 'professional'">
             <td v-for="meal of meals" :key="meal">
@@ -110,6 +112,7 @@
 </template>
 <script lang="ts" setup>
 import { TravelCalculator } from 'abrechnung-common/travel/calculator.js'
+import { lumpSumRows } from 'abrechnung-common/travel/lumpSums.js'
 import { meals, Place, Travel, TravelDay, TravelSettings } from 'abrechnung-common/types.js'
 import { getLumpSumsSum } from 'abrechnung-common/utils/scripts.js'
 import { computed, PropType, ref, useId, watch } from 'vue'
@@ -164,7 +167,7 @@ const dayInputs = computed(() =>
 )
 
 watch(
-  [dayInputs, localLastPlaceOfWork, hasTravelValidationErrors],
+  [dayInputs, localLastPlaceOfWork, hasTravelValidationErrors, () => props.travelCalculator],
   async ([days, lastPlaceOfWork, hasErrors], _, onCleanup) => {
     if (hasErrors) {
       lumpSumsSum.value = { amount: Number.NaN }
@@ -182,8 +185,7 @@ watch(
       if (!current) return
       lumpSumsSum.value = getLumpSumsSum(preview)
       for (const [index, day] of localDays.value.entries()) {
-        const { country, special, lumpSums } = preview[index]
-        Object.assign(day, { country, special, lumpSums })
+        day.lumpSums = preview[index].lumpSums
       }
     } finally {
       if (current) isCalculatingLumpSumsSum.value = false

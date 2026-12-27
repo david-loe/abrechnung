@@ -25,7 +25,7 @@ function convert(report: Report) {
     reportId: report._id,
     reference: report.reference,
     reportModelName: getModelNameFromReport(report),
-    organisationId: report.project.organisation,
+    organisationId: report.organisation,
     projectId: idDocumentToId(report.project)
   }
 }

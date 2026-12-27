@@ -1,4 +1,4 @@
-import { ConnectionSettings, DisplaySettings, PrinterSettings, Settings, TravelSettings } from 'abrechnung-common/types.js'
+import { ConnectionSettings, DisplaySettings, PrinterSettings, Settings } from 'abrechnung-common/types.js'
 import { RedisConnection } from 'bullmq'
 import { updateI18n } from '../i18n.js'
 
@@ -8,7 +8,6 @@ export type CacheLoaders = {
   loadConnectionSettings: CacheLoader<ConnectionSettings>
   loadDisplaySettings: CacheLoader<DisplaySettings>
   loadPrinterSettings: CacheLoader<PrinterSettings>
-  loadTravelSettings: CacheLoader<TravelSettings>
 }
 
 export interface BackendConfigSnapshot {
@@ -16,7 +15,6 @@ export interface BackendConfigSnapshot {
   readonly connectionSettings: ConnectionSettings
   readonly displaySettings: DisplaySettings
   readonly printerSettings: PrinterSettings
-  readonly travelSettings: TravelSettings
 }
 
 type SnapshotListener = (snapshot: BackendConfigSnapshot) => void
@@ -110,14 +108,13 @@ export class CACHE {
   }
 
   async #loadSnapshot(init: boolean) {
-    const [settings, connectionSettings, displaySettings, printerSettings, travelSettings] = await Promise.all([
+    const [settings, connectionSettings, displaySettings, printerSettings] = await Promise.all([
       this.#loaders.loadSettings(init),
       this.#loaders.loadConnectionSettings(init),
       this.#loaders.loadDisplaySettings(init),
-      this.#loaders.loadPrinterSettings(init),
-      this.#loaders.loadTravelSettings(init)
+      this.#loaders.loadPrinterSettings(init)
     ])
-    const snapshot = deepFreeze({ settings, connectionSettings, displaySettings, printerSettings, travelSettings })
+    const snapshot = deepFreeze({ settings, connectionSettings, displaySettings, printerSettings })
     this.#snapshot = snapshot
     updateI18n(snapshot.displaySettings.locale)
     for (const listener of this.#listeners) {
@@ -206,9 +203,5 @@ export class CACHE {
 
   get printerSettings() {
     return this.getSnapshot().printerSettings
-  }
-
-  get travelSettings() {
-    return this.getSnapshot().travelSettings
   }
 }

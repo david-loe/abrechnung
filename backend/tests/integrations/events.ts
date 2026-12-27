@@ -97,7 +97,7 @@ for (const [crossBorder, requiresA1] of [
     t.teardown(async () => {
       await Organisation.deleteOne({ _id: org._id })
     })
-    report.project.organisation = org._id
+    report.organisation = org._id
     report.state = 10
     report.isCrossBorder = crossBorder
     report.destinationPlace.country.needsA1Certificate = requiresA1

@@ -2,7 +2,6 @@ import {
   Advance,
   ExpenseReport,
   HealthCareCost,
-  idDocumentToId,
   reportIsAdvance,
   reportIsExpenseReport,
   reportIsHealthCareCost,
@@ -50,15 +49,15 @@ export async function sendReportViaMail(
   report: Travel<Types.ObjectId> | ExpenseReport<Types.ObjectId> | HealthCareCost<Types.ObjectId> | Advance<Types.ObjectId>
 ) {
   const { snapshot } = createOperationServices()
-  const { connectionSettings, displaySettings, printerSettings, travelSettings } = snapshot
+  const { connectionSettings, displaySettings, printerSettings } = snapshot
   if (connectionSettings.PDFReportsViaEmail.sendPDFReportsToOrganisationEmail) {
-    const org = await Organisation.findOne({ _id: idDocumentToId(report.project.organisation) })
+    const org = await Organisation.findOne({ _id: report.organisation })
     if (org?.reportEmail) {
       const { client: mailClient, senderAddress } = await getMailClient()
       const lng = connectionSettings.PDFReportsViaEmail.locale
       const formatter = createFormatter(lng, displaySettings.nameDisplayFormat)
       let subject = '🧾 '
-      const pdf = await renderReportPdf(report, lng, { displaySettings, printerSettings, travelSettings })
+      const pdf = await renderReportPdf(report, lng, { displaySettings, printerSettings })
       let totalSum = ''
       if (reportIsAdvance(report)) {
         subject = subject + i18n.t('labels.advance', { lng })

@@ -17,6 +17,7 @@ interface ImportReferenceRow {
 interface ResolvedImportReferences {
   owner: Types.ObjectId
   project: Types.ObjectId
+  organisation: Types.ObjectId
   advances: Types.ObjectId[]
 }
 
@@ -59,7 +60,7 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
 
   const [users, projects, referencedAdvances] = await Promise.all([
     User.find({ email: { $in: ownerEmails } }, { email: 1 }).lean(),
-    Project.find({ identifier: { $in: projectIdentifiers } }, { identifier: 1, baseCurrency: 1 }).lean(),
+    Project.find({ identifier: { $in: projectIdentifiers } }, { identifier: 1, baseCurrency: 1, organisation: 1 }).lean(),
     Advance.find({ reference: { $in: parsedReferences }, historic: false }).lean()
   ])
   const usersByEmail = new Map(users.map((user) => [user.email, user]))
@@ -102,7 +103,7 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
         advances.push(advance._id)
       }
     }
-    return { owner: owner?._id, project: project?._id, advances, currency }
+    return { owner: owner?._id, project: project?._id, organisation: project?.organisation, advances, currency }
   })
 
   throwImportValidationIssues(issues)
@@ -141,7 +142,12 @@ export async function resolveImportReferences(rows: ImportReferenceRow[], resolv
     }
   }
 
-  return partiallyResolved.map(({ owner, project, advances }) => ({ owner, project, advances })) as ResolvedImportReferences[]
+  return partiallyResolved.map(({ owner, project, advances, organisation }) => ({
+    owner,
+    project,
+    advances,
+    organisation
+  })) as ResolvedImportReferences[]
 }
 
 export function validateImportValues(

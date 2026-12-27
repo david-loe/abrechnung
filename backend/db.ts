@@ -2,7 +2,6 @@ import countries from 'abrechnung-common/data/countries.json' with { type: 'json
 import currencies from 'abrechnung-common/data/currencies.json' with { type: 'json' }
 import displaySettings from 'abrechnung-common/data/displaySettings.js'
 import printerSettings from 'abrechnung-common/print/printerSettings.js'
-import travelSettings from 'abrechnung-common/travel/travelSettings.js'
 import {
   _id,
   accesses,
@@ -10,7 +9,6 @@ import {
   DisplaySettings as IDisplaySettings,
   PrinterSettings as IPrinterSettings,
   Settings as ISettings,
-  TravelSettings as ITravelSettings,
   User as IUser,
   LumpSumIntegrationSettings,
   RetentionIntegrationSettings,
@@ -104,10 +102,6 @@ export async function initDB() {
   } else {
     await mongoose.connection.collection('settings').insertOne(settings)
     logger.info('Created Settings from Default')
-  }
-
-  if ((await mongoose.connection.collection('travelsettings').countDocuments()) === 0) {
-    await mongoose.connection.collection('travelsettings').insertOne(travelSettings satisfies Omit<ITravelSettings, '_id'>)
   }
 
   if ((await mongoose.connection.collection('printersettings').countDocuments()) === 0) {
@@ -256,15 +250,6 @@ export async function getSettings(init = true): Promise<ISettings> {
   throw Error('Settings not found')
 }
 
-export async function getTravelSettings(init = true): Promise<ITravelSettings> {
-  await connectDB(init)
-  const travelSettings = (await mongoose.connection.collection('travelsettings').findOne()) as ITravelSettings | null
-  if (travelSettings) {
-    return travelSettings
-  }
-  throw Error('Travel Settings not found')
-}
-
 export async function getPrinterSettings(init = true): Promise<IPrinterSettings> {
   await connectDB(init)
   const printerSettings = (await mongoose.connection.collection('printersettings').findOne()) as IPrinterSettings | null
@@ -296,6 +281,5 @@ export const BACKEND_CACHE = new CACHE({
   loadSettings: getSettings,
   loadConnectionSettings: getConnectionSettings,
   loadDisplaySettings: getDisplaySettings,
-  loadPrinterSettings: getPrinterSettings,
-  loadTravelSettings: getTravelSettings
+  loadPrinterSettings: getPrinterSettings
 })

@@ -66,7 +66,7 @@
             :input-id="`${editorId}-${index}-project`"
             :model-value="position.project"
             :disabled="disabled"
-            @update:model-value="(project) => setProject(position, project)" />
+            @update:model-value="(project) => project && setProject(position, project)" />
         </div>
         <div class="col-md-6">
           <label :for="`${editorId}-${index}-category`" class="form-label"

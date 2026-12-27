@@ -204,13 +204,13 @@ export function getLumpSumsSum(days: TravelDay<_id>[]) {
   let sum = 0
   for (const day of days) {
     const overnightAmount = day.lumpSums?.overnight?.refund?.amount
-    const cateringAmount = day.lumpSums?.catering?.refund?.amount
-
-    if (typeof overnightAmount !== 'number' || typeof cateringAmount !== 'number') {
-      return { amount: Number.NaN }
+    const catering = day.lumpSums?.catering
+    if (typeof overnightAmount !== 'number' || !Array.isArray(catering)) return { amount: Number.NaN }
+    sum = sumAmounts(sum, overnightAmount)
+    for (const part of catering) {
+      if (typeof part.refund?.amount !== 'number') return { amount: Number.NaN }
+      sum = sumAmounts(sum, part.refund.amount)
     }
-
-    sum = sumAmounts(sum, overnightAmount, cateringAmount)
   }
   return { amount: roundAmount(sum) }
 }

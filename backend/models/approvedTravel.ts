@@ -21,7 +21,7 @@ function convert(travel: Travel<Types.ObjectId, mongo.Binary>): ApprovedTravel<T
     approvedOn: travel.log[TravelState.APPROVED]?.on as Date,
     appliedForOn: travel.log[TravelState.APPLIED_FOR]?.on || travel.createdAt,
     reportId: travel._id,
-    organisationId: travel.project.organisation
+    organisationId: travel.organisation
   }
 }
 

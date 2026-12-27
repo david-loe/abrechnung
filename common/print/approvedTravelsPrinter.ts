@@ -3,12 +3,6 @@ import { _id, ApprovedTravel, Locale, Place } from '../types.js'
 import { Column, PDFDrawer, Printer } from './printer.js'
 
 export class ApprovedTravelsPrinter<idType extends _id> extends Printer<idType> {
-  allowSpouseRefund?: boolean
-
-  setAllowSpouseRefund(allowSpouseRefund: boolean) {
-    this.allowSpouseRefund = allowSpouseRefund
-  }
-
   async print(travels: ApprovedTravel[], language: Locale, from?: Date, to?: Date) {
     const drawer = await PDFDrawer.create(
       this.settings,
@@ -46,7 +40,8 @@ export class ApprovedTravelsPrinter<idType extends _id> extends Printer<idType> 
       approvedOn: 60,
       fellowTravelersNames: 100
     }
-    if (this.allowSpouseRefund) {
+    const showFellowTravelers = travels.some((travel) => travel.fellowTravelersNames)
+    if (showFellowTravelers) {
       tableFontSize *= 0.87
       for (const key of Object.keys(widths)) {
         widths[key as keyof typeof widths] *= 0.87
@@ -101,7 +96,7 @@ export class ApprovedTravelsPrinter<idType extends _id> extends Printer<idType> 
       title: this.translateFunc('labels.approvedOn', language),
       fn: (d: Date) => this.formatter.date(d)
     })
-    if (this.allowSpouseRefund) {
+    if (showFellowTravelers) {
       columns.push({
         key: 'fellowTravelersNames',
         width: widths.fellowTravelersNames,

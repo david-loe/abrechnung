@@ -13,7 +13,7 @@
       <div v-if="travel._id">
         <ErrorBanner :error="error" />
         <StageForm
-          v-if="modalObjectType === 'stage'"
+          v-if="modalObjectType === 'stage' && travelSettings"
           :mode="modalMode"
           :default-project="travel.project"
           :stage="modalObject as Partial<Stage<string>> | Gap | undefined"
@@ -24,7 +24,7 @@
           :vehicleRegistration="
             !viewOnly && endpointPrefix !== 'examine/' && travel.state === TravelState.APPROVED ? APP_DATA.user.vehicleRegistration : null
           "
-          :travelSettings="APP_DATA.travelSettings"
+          :travelSettings="travelSettings"
           :endpointPrefix="endpointPrefix"
           :ownerId="endpointPrefix === 'examine/' || viewOnly ? travel.owner._id : undefined"
           :show-next-button="modalMode === 'edit' && Boolean(tableRef?.getNext(modalObject as Stage, modalObjectType))"
@@ -102,12 +102,12 @@
           @cancel="resetAndHide"
           @edit="(t) => editTravelDetails(t as TravelSimple<string>)" />
         <LumpSumEditor
-          v-else-if="modalObjectType === 'lumpSums'"
+          v-else-if="modalObjectType === 'lumpSums' && travelSettings && travelCalculator"
           :travel="travel"
           :loading="modalFormIsLoading"
           :disabled="isReadOnly"
-          :travelSettings="APP_DATA.travelSettings"
-          :travelCalculator="APP_DATA.travelCalculator"
+          :travelSettings="travelSettings"
+          :travelCalculator="travelCalculator"
           @save="postLumpSums"
           @cancel="resetAndHide" />
         <StageImportForm
@@ -498,6 +498,8 @@ const tableRef = useTemplateRef('table')
 
 await APP_LOADER.loadData()
 const APP_DATA = APP_LOADER.data
+const travelSettings = computed(() => APP_DATA.value?.getTravelSettings(travel.value.organisation))
+const travelCalculator = computed(() => travelSettings.value && APP_DATA.value?.createTravelCalculator(travelSettings.value))
 
 const isReadOnly = computed(() => {
   return (
@@ -510,16 +512,11 @@ const isReadOnly = computed(() => {
 })
 
 const travelValidationResults = computed(() => {
-  if (
-    !travel.value._id ||
-    !APP_DATA.value?.travelCalculator ||
-    !Array.isArray(travel.value.stages) ||
-    !Array.isArray(travel.value.expenses)
-  ) {
+  if (!travel.value._id || !travelCalculator.value || !Array.isArray(travel.value.stages) || !Array.isArray(travel.value.expenses)) {
     return [] as ValidationResult[]
   }
-  const results = APP_DATA.value.travelCalculator.validator.getValidationSummary(travel.value, {
-    vehicleRegistration: props.endpointPrefix !== 'examine/' && !props.viewOnly ? APP_DATA.value.user.vehicleRegistration : null
+  const results = travelCalculator.value.validator.getValidationSummary(travel.value, {
+    vehicleRegistration: props.endpointPrefix !== 'examine/' && !props.viewOnly ? APP_DATA.value?.user.vehicleRegistration : null
   }).results
 
   if (props.endpointPrefix !== 'examine/' && !props.viewOnly) {
@@ -546,10 +543,10 @@ const travelErrorCount = computed(
 const reviewDisabledTooltip = computed(() => t('alerts.reviewBlockedByValidationErrorsX', { X: travelErrorCount.value }))
 
 const hasTravelCalculationBlockingErrors = computed(() => {
-  if (!travel.value._id || !APP_DATA.value?.travelCalculator || !Array.isArray(travel.value.stages)) {
+  if (!travel.value._id || !travelCalculator.value || !Array.isArray(travel.value.stages)) {
     return false
   }
-  return APP_DATA.value.travelCalculator.validator.getCalculationBlockingResults(travel.value).length > 0
+  return travelCalculator.value.validator.getCalculationBlockingResults(travel.value).length > 0
 })
 
 const summaryAddUp = computed(() => {
@@ -633,11 +630,12 @@ async function postLumpSums(days: TravelDay[], lastPlaceOfWork: Travel['lastPlac
 }
 
 async function editTravelDetails(updatedTravel: TravelSimple) {
+  if (!travelSettings.value) return
   const stagesOutOfNewBounds = getStagesOutOfBounds(
     travel.value.stages,
     updatedTravel.startDate,
     updatedTravel.endDate,
-    APP_DATA.value?.travelSettings.toleranceStageDatesToApprovedTravelDates || 0
+    travelSettings.value.toleranceStageDatesToApprovedTravelDates
   )
   if (stagesOutOfNewBounds.length > 0) {
     const stageList = stagesOutOfNewBounds

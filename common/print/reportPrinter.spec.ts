@@ -1,7 +1,19 @@
 import test from 'ava'
 import displaySettings from '../data/displaySettings.js'
 import de from '../locales/de.json' with { type: 'json' }
-import { Advance, AdvanceState, Category, defaultSettlementSettings, ExpenseReport, ExpenseReportState, euro } from '../types.js'
+import travelSettings from '../travel/travelSettings.js'
+import {
+  Advance,
+  AdvanceState,
+  Category,
+  defaultSettlementSettings,
+  ExpenseReport,
+  ExpenseReportState,
+  euro,
+  Travel,
+  TravelSettings,
+  TravelState
+} from '../types.js'
 import Formatter from '../utils/formatter.js'
 import { readPdf } from './_pdf.js'
 import printerSettings from './printerSettings.js'
@@ -13,6 +25,7 @@ const advance: Advance<string> = {
   _id: 'advance',
   name: 'Test advance',
   reference: 1,
+  organisation: 'organisation',
   owner: user,
   editor: user,
   project: { _id: 'project', identifier: 'PROJECT', ...defaultSettlementSettings, organisation: 'organisation', balance: { amount: 0 } },
@@ -33,7 +46,7 @@ const advance: Advance<string> = {
 test('ReportPrinter renders configured report type icons and ignores unknown icons', async (t) => {
   const printer = new ReportPrinter<string>(
     { ...printerSettings, _id: 'printerSettings' },
-    { distanceRefunds: { car: 0, halfCar: 0, motorcycle: 0 }, vehicleRegistrationWhenUsingOwnCar: 'none' },
+    async () => travelSettings,
     new Formatter('de', 'givenNameFirst'),
     (identifier) => identifier,
     async () => null,
@@ -79,7 +92,7 @@ test('ReportPrinter renders a foreign-currency advance with an offset', async (t
   }
   const printer = new ReportPrinter<string>(
     { ...printerSettings, _id: 'printerSettings' },
-    { distanceRefunds: { car: 0, halfCar: 0, motorcycle: 0 }, vehicleRegistrationWhenUsingOwnCar: 'none' },
+    async () => travelSettings,
     new Formatter('de', 'givenNameFirst'),
     (identifier) => identifier,
     async () => null,
@@ -105,7 +118,11 @@ test('ReportPrinter renders a foreign-currency advance with an offset', async (t
   t.regex(pages[0].content, /60[,.]00/)
 })
 
-function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.fontName, translate = (key: string) => key) {
+function expenseReportFixture(
+  fontName: 'Inter' | 'NotoSans' = printerSettings.fontName,
+  translate = (key: string) => key,
+  settings: TravelSettings = travelSettings
+) {
   const category = {
     _id: 'category',
     name: 'Office supplies',
@@ -117,6 +134,7 @@ function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.f
     _id: 'expense-report',
     name: 'Expenses',
     reference: 2,
+    organisation: 'organisation',
     owner: user,
     editor: user,
     project: advance.project,
@@ -135,7 +153,7 @@ function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.f
   }
   const printer = new ReportPrinter<string>(
     { ...printerSettings, fontName, _id: 'printerSettings' },
-    { distanceRefunds: { car: 0, halfCar: 0, motorcycle: 0 }, vehicleRegistrationWhenUsingOwnCar: 'none' },
+    async () => settings,
     new Formatter('de', 'givenNameFirst'),
     translate,
     async () => null,
@@ -145,6 +163,74 @@ function expenseReportFixture(fontName: 'Inter' | 'NotoSans' = printerSettings.f
   )
   return { category, report, printer }
 }
+
+test('the travel PDF shows the departure rate, two country fractions and one overnight allowance', async (t) => {
+  const date = '2026-03-05'
+  const { report, printer, category } = expenseReportFixture('Inter', undefined, {
+    ...travelSettings,
+    distanceRefunds: [
+      { ...travelSettings.distanceRefunds[0], validFrom: '2026-03-06', car: 0.41 },
+      { ...travelSettings.distanceRefunds[0], validUntil: date, car: 0.32 }
+    ]
+  })
+  const austria = { _id: 'AT', name: { de: 'Österreich', en: 'Austria', fr: '', es: '', ru: '', kk: '' } }
+  const germany = { _id: 'DE', name: { ...austria.name, de: 'Deutschland', en: 'Germany' } }
+  const travel: Travel<string> = {
+    ...report,
+    state: TravelState.APPROVED,
+    log: {},
+    comments: [],
+    reason: 'Konferenz',
+    destinationPlace: { country: germany, place: 'Berlin' },
+    startDate: date,
+    endDate: date,
+    professionalShare: 1,
+    progress: 100,
+    stages: [
+      {
+        _id: 'stage',
+        departure: `${date}T08:00:00Z`,
+        arrival: `${date}T18:00:00Z`,
+        startLocation: { place: 'Wien', country: austria },
+        endLocation: { place: 'Berlin', country: germany },
+        purpose: 'professional',
+        transport: { type: 'ownCar', distance: 100, distanceRefundType: 'car' },
+        cost: {
+          currency: euro,
+          date: '2026-03-06',
+          positions: [{ kind: 'ownCar', grossAmount: 32, vatRate: 0, project: report.project, category }],
+          receipts: []
+        }
+      }
+    ],
+    expenses: [],
+    addUp: [],
+    days: [
+      {
+        date,
+        purpose: 'professional',
+        cateringRefund: { breakfast: true, lunch: true, dinner: true },
+        overnightRefund: true,
+        lumpSums: {
+          catering: [
+            { country: austria, rate: 'daily', fraction: { numerator: 4, denominator: 12 }, refund: { amount: 10 } },
+            { country: germany, rate: 'daily', fraction: { numerator: 3, denominator: 12 }, refund: { amount: 8.25 } }
+          ],
+          overnight: { country: germany, refund: { amount: 47 } }
+        }
+      }
+    ]
+  }
+  const [page] = await readPdf(await printer.print(travel, 'de', { metaInformation: false, reviewDates: false }))
+  t.true(page.content.includes('0.32'))
+  t.false(page.content.includes('0.41'))
+  t.true(page.content.includes('Österreich'))
+  t.true(page.content.includes('Deutschland'))
+  t.true(page.content.includes('4/12'))
+  t.true(page.content.includes('3/12'))
+  t.regex(page.content, /8[,.]25/)
+  t.is(page.content.match(/47[,.]00/g)?.length, 1)
+})
 
 function groupedExpenseFixture() {
   const labels = new Map(Object.entries(de.labels).map(([key, text]) => [`labels.${key}`, text]))

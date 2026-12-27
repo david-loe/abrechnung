@@ -18,13 +18,8 @@ export async function testProjectReview(browser, origin) {
     advances: [],
     comments: [],
     addUp: [],
-    project: {
-      _id: '000000000000000000000031',
-      identifier: 'CAMP',
-      baseCountry: 'DE',
-      baseCurrency: 'EUR',
-      organisation: '000000000000000000000032'
-    }
+    organisation: '000000000000000000000032',
+    project: { _id: '000000000000000000000031', identifier: 'CAMP', baseCurrency: 'EUR', organisation: '000000000000000000000032' }
   }
   let pending = true
   const summary = { ...report, amount: 125.5, currency: 'USD', submittedOn: '2026-07-14T11:30:00Z' }

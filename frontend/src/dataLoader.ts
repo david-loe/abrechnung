@@ -12,7 +12,6 @@ import {
   PrinterSettings,
   ProjectSimpleWithName,
   Settings,
-  TravelSettings,
   User,
   UserSimpleWithProject
 } from 'abrechnung-common/types.js'
@@ -31,7 +30,6 @@ type APP_DATA_REQUIRED_ENDPOINTS =
   | 'currency'
   | 'country'
   | 'settings'
-  | 'travelSettings'
   | 'healthInsurance'
   | 'organisation'
   | 'category'
@@ -109,7 +107,6 @@ class APP_LOADER {
             this.withProgress(this.loadRequired<Currency[]>('currency')),
             this.withProgress(this.loadRequired<Country[]>('country')),
             this.withProgress(this.loadRequired<Settings<string>>('settings')),
-            this.withProgress(this.loadRequired<TravelSettings<string>>('travelSettings')),
             this.withProgress(this.loadRequired<HealthInsurance<string>[]>('healthInsurance')),
             this.withProgress(this.loadRequired<OrganisationWithVatSettings<string>[]>('organisation')),
             this.withProgress(this.loadRequired<Category<string>[]>('category')),
@@ -131,7 +128,6 @@ class APP_LOADER {
               currencies,
               countries,
               settings,
-              travelSettings,
               healthInsurances,
               organisations,
               categories,
@@ -155,7 +151,6 @@ class APP_LOADER {
                 countries,
                 user,
                 settings,
-                travelSettings,
                 displaySettings,
                 healthInsurances,
                 organisations,
@@ -240,9 +235,6 @@ function setData(appData: APP_DATA, endpoint: APP_DATA_ENDPOINTS, newData: unkno
       break
     case 'settings':
       appData.settings = newData as Settings<string>
-      break
-    case 'travelSettings':
-      appData.travelSettings = newData as TravelSettings<string>
       break
     case 'healthInsurance':
       appData.healthInsurances = newData as HealthInsurance<string>[]

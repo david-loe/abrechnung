@@ -1,4 +1,5 @@
 import { TextAlignment } from 'pdf-lib'
+import { lumpSumRows, rateForDate } from '../travel/lumpSums.js'
 import { travelRules } from '../travel/rules.js'
 import {
   _id,
@@ -26,6 +27,7 @@ import {
   reportIsExpenseReport,
   reportIsHealthCareCost,
   reportIsTravel,
+  Stage,
   State,
   Transport,
   Travel,
@@ -54,18 +56,12 @@ function getReceiptMap<idType extends _id>(costList: { cost: Cost<idType> }[], s
 
 const datesTableWidth = 175
 
-interface ReportPrinterTravelSettings {
-  distanceRefunds: TravelSettings['distanceRefunds']
-  vehicleRegistrationWhenUsingOwnCar: TravelSettings['vehicleRegistrationWhenUsingOwnCar']
-}
-
 export class ReportPrinter<idType extends _id> extends Printer<idType> {
-  travelSettings: ReportPrinterTravelSettings
   reportTypeIcons: DisplaySettings['reportTypeIcons']
 
   constructor(
     settings: PrinterSettings,
-    travelSettings: ReportPrinterTravelSettings,
+    private readonly getTravelSettings: (organisation: idType) => Promise<TravelSettings>,
     formatter: Formatter,
     translateFunc: (textIdentifier: string, language: Locale, interpolation?: Record<string, string>) => string,
     getDocumentFileBufferById: PDFDrawer<idType>['getDocumentFileBufferById'],
@@ -74,7 +70,6 @@ export class ReportPrinter<idType extends _id> extends Printer<idType> {
     private readonly getVatOrganisationIds: (ids: string[]) => Promise<Set<string>>
   ) {
     super(settings, formatter, translateFunc, getDocumentFileBufferById, getOrganisationLogoIdById)
-    this.travelSettings = travelSettings
     this.reportTypeIcons = reportTypeIcons
   }
 
@@ -88,7 +83,7 @@ export class ReportPrinter<idType extends _id> extends Printer<idType> {
       this.settings,
       this.getDocumentFileBufferById,
       this.getOrganisationLogoIdById,
-      this.travelSettings,
+      reportIsTravel(report) ? await this.getTravelSettings(report.organisation) : undefined,
       this.formatter,
       this.translateFunc,
       language,
@@ -103,23 +98,19 @@ export class ReportPrinter<idType extends _id> extends Printer<idType> {
     const vatOrganisations = organisations.size ? await this.getVatOrganisationIds([...organisations]) : new Set<string>()
     return await print.run(vatOrganisations, options)
   }
-
-  setTravelSettings(settings: ReportPrinterTravelSettings) {
-    this.travelSettings = settings
-  }
 }
 
 class ReportPrint<idType extends _id> {
   drawer: PDFDrawer<idType>
   report: Travel<idType> | ExpenseReport<idType> | HealthCareCost<idType> | Advance<idType>
-  travelSettings: ReportPrinterTravelSettings
+  travelSettings: TravelSettings | undefined
   translateFunc: (textIdentifier: string, language: Locale, interpolation?: Record<string, string>) => string
   reportTypeIcons: DisplaySettings['reportTypeIcons']
 
   constructor(
     report: Travel<idType> | ExpenseReport<idType> | HealthCareCost<idType> | Advance<idType>,
     drawer: PDFDrawer<idType>,
-    travelSettings: ReportPrinterTravelSettings,
+    travelSettings: TravelSettings | undefined,
     translateFunc: (textIdentifier: string, language: Locale, interpolation?: Record<string, string>) => string,
     reportTypeIcons: DisplaySettings['reportTypeIcons']
   ) {
@@ -135,7 +126,7 @@ class ReportPrint<idType extends _id> {
     settings: PrinterSettings,
     getDocumentFileBufferById: PDFDrawer<idType>['getDocumentFileBufferById'],
     getOrganisationLogoIdById: PDFDrawer<idType>['getOrganisationLogoIdById'],
-    travelSettings: ReportPrinterTravelSettings,
+    travelSettings: TravelSettings | undefined,
     formatter: Formatter,
     translateFunc: (textIdentifier: string, language: Locale, interpolation?: Record<string, string>) => string,
     language: Locale,
@@ -169,7 +160,7 @@ class ReportPrint<idType extends _id> {
       })
     }
 
-    await this.drawer.drawOrganisationLogo(this.report.project.organisation, {
+    await this.drawer.drawOrganisationLogo(this.report.organisation, {
       xStart: this.drawer.currentPage.getSize().width - 166,
       yStart: pageTop - 16,
       maxHeight: 50,
@@ -203,7 +194,7 @@ class ReportPrint<idType extends _id> {
       const optionalMapTravel = reportIsTravel(this.report)
         ? getReceiptMap(
             this.report.stages.filter(
-              (s) => this.travelSettings.vehicleRegistrationWhenUsingOwnCar !== 'none' || s.transport.type !== 'ownCar'
+              (s) => this.travelSettings?.vehicleRegistrationWhenUsingOwnCar !== 'none' || s.transport.type !== 'ownCar'
             )
           )
         : { map: {}, number: 1 }
@@ -505,14 +496,24 @@ class ReportPrint<idType extends _id> {
       })
   }
 
+  private transportLabel({ transport, departure }: Stage, settings: TravelSettings) {
+    if (transport.type !== 'ownCar') return this.t(`labels.${transport.type}`)
+    const rates = rateForDate(settings.distanceRefunds, departure)
+    const currency = travelRules[settings.baseCountry].currency
+    const name = this.t(`distanceRefundTypes.${transport.distanceRefundType}`)
+    return rates ? `${name} (${rates[transport.distanceRefundType]} ${currency.symbol ?? currency._id}/km)` : name
+  }
+
   async drawStages(receiptMap: ReceiptMap<idType>, options: Options, drawNotes = true) {
-    if (!reportIsTravel(this.report) || this.report.stages.length === 0) {
+    if (!reportIsTravel(this.report) || !this.travelSettings || this.report.stages.length === 0) {
       return options.yStart
     }
     const travel = this.report
+    const settings = this.travelSettings
     const rows = travel.stages.flatMap((stage) =>
       (stage.cost.positions.length > 0 ? stage.cost.positions : [undefined]).map((position) => ({
         ...stage,
+        transportLabel: this.transportLabel(stage, settings),
         positionDetails: position
           ? `${position.kind === 'ownCar' ? this.t('labels.ownCar') : position.description || ''} · ${position.category.name} · ${position.vatRate} %`
           : '',
@@ -550,16 +551,7 @@ class ReportPrint<idType extends _id> {
       fn: (p: Place) => `${p.place}, ${p.country.name[this.drawer.settings.language]}`,
       countryCodeForFlag: (p: Place) => p.country._id
     })
-    columns.push({
-      key: 'transport',
-      width: 75,
-      alignment: TextAlignment.Left,
-      title: this.t('labels.transport'),
-      fn: (t: Transport) =>
-        t.type === 'ownCar'
-          ? `${this.t(`distanceRefundTypes.${t.distanceRefundType}`)} (${this.travelSettings.distanceRefunds[t.distanceRefundType]} ${travelRules[this.report.project.baseCountry].currency.symbol}/km)`
-          : this.t(`labels.${t.type}`)
-    })
+    columns.push({ key: 'transportLabel', width: 75, alignment: TextAlignment.Left, title: this.t('labels.transport') })
     columns.push({
       key: 'transport',
       width: 45,
@@ -732,20 +724,19 @@ class ReportPrint<idType extends _id> {
       fn: (c: TravelDay['cateringRefund']) => (Object.keys(c) as Meal[]).map((k) => (c[k] ? '' : this.t(`labels.${k}`))).join(' ')
     })
     columns.push({
-      key: 'lumpSums',
+      key: 'catering',
       width: 80,
       alignment: TextAlignment.Right,
       title: this.t('lumpSums.catering24/'),
-      fn: (lumpSums: TravelDay['lumpSums']) =>
-        this.drawer.formatter.detailedMoney(lumpSums.catering.refund, this.report.project.baseCurrency)
+      fn: (text: string) => text
     })
     columns.push({
-      key: 'lumpSums',
+      key: 'overnight',
       width: 80,
       alignment: TextAlignment.Right,
       title: this.t('lumpSums.overnight/'),
-      fn: (lumpSums: TravelDay['lumpSums']) =>
-        this.drawer.formatter.detailedMoney(lumpSums.overnight.refund, this.report.project.baseCurrency)
+      fn: (refund: TravelDay['lumpSums']['overnight']['refund']) =>
+        this.drawer.formatter.detailedMoney(refund, this.report.project.baseCurrency)
     })
 
     const fontSize = options.fontSize + 2
@@ -755,7 +746,13 @@ class ReportPrint<idType extends _id> {
     )
     options.yStart = headingBottom - fontSize / 4
 
-    return await this.drawer.drawTable(this.report.days, columns, options)
+    const rows = this.report.days.flatMap((day) =>
+      lumpSumRows(day).map((row) => {
+        const amount = this.drawer.formatter.detailedMoney(row.catering, this.report.project.baseCurrency)
+        return { ...day, ...row, catering: row.fraction ? `${row.fraction} · ${amount}` : amount }
+      })
+    )
+    return await this.drawer.drawTable(rows, columns, options)
   }
 
   async drawReports(options: Options) {

@@ -16,7 +16,16 @@ import mongoose, { Document, HydratedDocument, Model, model, Query, Schema, Type
 import { delegationContext } from '../delegationScope.js'
 import { createOperationServices } from '../factory.js'
 import { setAdvanceBalance } from '../helper.js'
-import { addHistoryEntry, addReferenceOnNewDocs, costObject, populateAll, populateSelected, requestBaseSchema, setLog } from './helper.js'
+import {
+  addHistoryEntry,
+  addReferenceOnNewDocs,
+  costObject,
+  populateAll,
+  populateSelected,
+  requestBaseSchema,
+  setLog,
+  validateReportOrganisation
+} from './helper.js'
 import ReportUsage from './reportUsage.js'
 
 interface Methods {
@@ -233,10 +242,7 @@ schema.methods.addComment = function () {
 schema.pre('validate', async function () {
   this.addComment()
   if (!this.populated('project')) await this.populate('project')
-  if (!this.project) {
-    this.invalidate('project', 'invalidProject')
-    return
-  }
+  if (!validateReportOrganisation(this)) return
   await this.calculateExchangeRates()
   const isForeignCurrency = idDocumentToId(this.budget.currency).toString() !== this.project.baseCurrency
   if (!this.historic && this.state === AdvanceState.APPROVED && isForeignCurrency) {

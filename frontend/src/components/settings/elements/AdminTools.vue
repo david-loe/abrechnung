@@ -33,7 +33,7 @@
             {{ t('labels.project') }}
             <span class="text-danger">*</span>
           </label>
-          <ProjectSelector id="expenseReportFormProject" v-model="report.project" required />
+          <ProjectSelector id="expenseReportFormProject" v-model="report.project" :fixed-organisation="report.organisation" required />
         </div>
         <div class="mb-1 d-flex align-items-center">
           <button type="submit" class="btn btn-primary me-2" :disabled="loadingUpdate">{{ t('labels.save') }}</button>
@@ -49,7 +49,7 @@
 </template>
 
 <script lang="ts" setup>
-import { ProjectSimple, ReportModelName, refStringRegexLax, UserSimple } from 'abrechnung-common/types.js'
+import { ReportModelName, ReportSimple, refStringRegexLax } from 'abrechnung-common/types.js'
 import { refNumberToString, refStringToNumber } from 'abrechnung-common/utils/scripts.js'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -57,7 +57,7 @@ import API from '@/api.js'
 import ProjectSelector from '@/components/elements/ProjectSelector.vue'
 import UserSelector from '@/components/elements/UserSelector.vue'
 
-type ReportSimple = { name: string; owner: UserSimple<string>; project: ProjectSimple<string>; _id: string }
+type AdminReport = Pick<ReportSimple<string>, 'name' | 'owner' | 'project' | 'organisation' | '_id'>
 const { t } = useI18n()
 
 const searchInput = ref('')
@@ -69,7 +69,7 @@ let params: { ref: number; type: ReportModelName } = { ref: 0, type: 'Travel' }
 function defaultReport() {
   return { name: undefined, owner: undefined, project: undefined }
 }
-const report = ref<Partial<ReportSimple>>(defaultReport())
+const report = ref<Partial<AdminReport>>(defaultReport())
 
 function reset(resetSearch = true) {
   report.value = defaultReport()
@@ -103,7 +103,7 @@ async function search() {
     loadingSearch.value = true
     if (refStringRegexLax.exec(term)) {
       params = refStringToNumber(term)
-      const result = await API.getter<ReportSimple>('admin/tools/report/ref', params)
+      const result = await API.getter<AdminReport>('admin/tools/report/ref', params)
       if (result.ok) {
         searchInput.value = refNumberToString(params.ref, params.type)
         report.value = result.ok.data
@@ -117,5 +117,3 @@ async function search() {
   }
 }
 </script>
-
-<style></style>

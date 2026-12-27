@@ -1,19 +1,18 @@
 import {
   AddUp,
   Comment,
-  cateringTypes,
   distanceRefundTypes,
   Travel,
   TravelRecord,
+  TravelSettings,
   TravelState,
   transportTypes,
   travelStates
 } from 'abrechnung-common/types.js'
 import { addUp, getCostGrossAmount } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { HydratedDocument, Model, model, mongo, Query, Schema, Types } from 'mongoose'
-import { BACKEND_CACHE } from '../db.js'
 import { delegationContext } from '../delegationScope.js'
-import { createOperationServices } from '../factory.js'
+import { createOperationServices, createTravelCalculator } from '../factory.js'
 import ApprovedTravel from './approvedTravel.js'
 import DocumentFile from './documentFile.js'
 import {
@@ -31,8 +30,10 @@ import {
   positionedCostObject,
   requestBaseSchema,
   setLog,
-  travelBaseSchema
+  travelBaseSchema,
+  validateReportOrganisation
 } from './helper.js'
+import { getTravelSettings } from './organisation.js'
 import ReportUsage from './reportUsage.js'
 import User from './user.js'
 
@@ -40,6 +41,12 @@ interface Methods {
   saveToHistory(): Promise<void>
   calculateExchangeRates(): Promise<void>
   addComment(): void
+}
+
+const allowance = {
+  country: { type: String, ref: 'Country', required: true },
+  special: { type: String },
+  refund: costObject({ exchangeRate: false, receipts: false, required: true, min: 0 })
 }
 
 const travelSchema = () =>
@@ -78,8 +85,6 @@ const travelSchema = () =>
       days: [
         {
           date: { type: Date, required: true },
-          country: { type: String, ref: 'Country', required: true },
-          special: { type: String },
           cateringRefund: {
             breakfast: { type: Boolean, default: true },
             lunch: { type: Boolean, default: true },
@@ -88,11 +93,21 @@ const travelSchema = () =>
           overnightRefund: { type: Boolean, default: true },
           purpose: { type: String, enum: ['professional', 'private'], default: 'professional' },
           lumpSums: {
-            overnight: { refund: costObject({ exchangeRate: false, receipts: false, required: true, min: 0 }) },
-            catering: {
-              refund: costObject({ exchangeRate: false, receipts: false, required: true, min: 0 }),
-              type: { type: String, enum: cateringTypes, required: true, default: 'catering8' }
-            }
+            overnight: allowance,
+            catering: [
+              {
+                _id: false,
+                ...allowance,
+                rate: { type: String, required: true },
+                fraction: {
+                  type: {
+                    numerator: { type: Number, min: 1, required: true, validate: Number.isInteger },
+                    denominator: { type: Number, min: 1, required: true, validate: Number.isInteger }
+                  },
+                  _id: false
+                }
+              }
+            ]
           }
         }
       ]
@@ -105,7 +120,10 @@ const schema = travelSchema()
 const populates = {
   lastPlaceOfWork: [{ path: 'lastPlaceOfWork.country', select: { name: 1, flag: 1, currency: 1 } }],
   destinationPlace: [{ path: 'destinationPlace.country', select: { name: 1, flag: 1, currency: 1, needsA1Certificate: 1 } }],
-  days: [{ path: 'days.country', select: { name: 1, flag: 1, currency: 1 } }],
+  days: [
+    { path: 'days.lumpSums.overnight.country', select: { name: 1, flag: 1, currency: 1 } },
+    { path: 'days.lumpSums.catering.country', select: { name: 1, flag: 1, currency: 1 } }
+  ],
   stages: [
     { path: 'stages.cost.currency' },
     { path: 'stages.cost.receipts', select: { name: 1, type: 1 } },
@@ -160,7 +178,7 @@ schema.pre('deleteOne', { document: true, query: false }, async function () {
 schema.methods.saveToHistory = async function () {
   await addHistoryEntry(this, 'Travel')
 
-  if (this.state === TravelState.APPROVED && BACKEND_CACHE.travelSettings.vehicleRegistrationWhenUsingOwnCar !== 'none') {
+  if (this.state === TravelState.APPROVED && (await getTravelSettings(this.organisation)).vehicleRegistrationWhenUsingOwnCar !== 'none') {
     // move vehicle registration of owner as receipt to 'ownCar' stages
     const receipts = []
     for (const stage of this.stages) {
@@ -210,18 +228,28 @@ schema.methods.addComment = function () {
 }
 
 schema.pre('validate', async function () {
+  // History copies the calculated amounts from the original report.
+  if (this.historic) return
   const validateAllPositions = this.isNew || this.isModified('project')
   const validateExpensePositions = validateAllPositions || this.isModified('expenses')
   const validateStagePositions = validateAllPositions || this.isModified('stages')
   this.addComment()
 
   await populateAll(this, populates)
-  if (!this.project) {
-    this.invalidate('project', 'invalidProject')
-    return
-  }
+  if (!validateReportOrganisation(this)) return
 
-  const { travelCalculator } = createOperationServices()
+  // Bulk imports already loaded the settings once for the whole batch.
+  const preloaded = this.$locals.settingsByOrganisation as ReadonlyMap<string, TravelSettings> | undefined
+  const settings = preloaded?.get(this.organisation.toString()) ?? (await getTravelSettings(this.organisation))
+  if (this.isNew || this.isModified('startDate') || this.isModified('endDate')) {
+    if (new Date(this.endDate).valueOf() - new Date(this.startDate).valueOf() > settings.maxTravelDayCount * 86_400_000) {
+      this.invalidate('endDate', 'maxTravelDayCount')
+    }
+  }
+  if (this.claimSpouseRefund && !settings.allowSpouseRefund && (this.isNew || this.isModified('claimSpouseRefund'))) {
+    this.invalidate('claimSpouseRefund', 'allowSpouseRefund')
+  }
+  const travelCalculator = createTravelCalculator(settings)
   const { conflicts } = await travelCalculator.calc(this)
   const [expenseIssues, stageIssues] = await Promise.all([
     validateExpensePositions
@@ -251,6 +279,9 @@ schema.pre('validate', async function () {
   }
   for (const [index, stage] of this.stages.entries()) {
     const ownCarPositions = stage.cost.positions.filter(({ kind }) => kind === 'ownCar')
+    if (stage.transport.type === 'ownCar' && stage.transport.distance == null) {
+      this.invalidate(`stages.${index}.transport.distance`, 'required')
+    }
     if (stage.transport.type === 'ownCar' && (stage.cost.positions.length !== 1 || ownCarPositions.length !== 1)) {
       this.invalidate(`stages.${index}.cost.positions`, 'invalidOwnCarPosition')
     }
@@ -261,18 +292,14 @@ schema.pre('validate', async function () {
       this.invalidate(`stages.${index}.cost.date`, 'required')
     }
   }
-  const shouldInvalidateConflicts = this.state >= TravelState.IN_PROJECT_REVIEW
-
-  if (shouldInvalidateConflicts) {
-    for (const conflict of conflicts) {
-      if (conflict.path) {
-        this.invalidate(conflict.path, conflict.code)
-      }
+  for (const conflict of conflicts) {
+    if (conflict.path && (conflict.code === 'missingDistanceRate' || this.state >= TravelState.IN_PROJECT_REVIEW)) {
+      this.invalidate(conflict.path, conflict.code)
     }
   }
 
   await this.calculateExchangeRates()
-  if (!this.historic && this.state >= TravelState.REVIEW_COMPLETED) {
+  if (this.state >= TravelState.REVIEW_COMPLETED) {
     invalidateMissingCostExchangeRates(
       this,
       this.expenses.map(({ cost }) => cost),

@@ -87,7 +87,6 @@ export class TRAVEL_APP_DATA extends LOGIN_APP_DATA {
   countries: Country[]
   settings: { version: string; uploadTokenExpireAfterSeconds: number }
   printerSettings: PrinterSettings<string>
-  private _travelSettings!: TravelSettings<string>
   private _categories!: Category<string>[]
   specialLumpSums!: SpecialLumpSums
 
@@ -105,14 +104,12 @@ export class TRAVEL_APP_DATA extends LOGIN_APP_DATA {
   }
 
   defaultCategory: Category<string> | undefined
-  travelCalculator!: TravelCalculator
 
   constructor(
     data: {
       currencies: Currency[]
       countries: Country[]
       settings: { version: string; uploadTokenExpireAfterSeconds: number }
-      travelSettings: TravelSettings<string>
       displaySettings: DisplaySettings<string>
       categories: Category<string>[]
       printerSettings: PrinterSettings<string>
@@ -127,18 +124,17 @@ export class TRAVEL_APP_DATA extends LOGIN_APP_DATA {
     this.currencies = data.currencies
     this.countries = data.countries
     this.settings = data.settings
-    this.travelSettings = data.travelSettings // needs countries to be set first
     this.categories = data.categories
-    this.printerSettings = data.printerSettings // needs travelSettings to be set first
+    this.printerSettings = data.printerSettings
     this.specialLumpSums = data.specialLumpSums
   }
 
-  get travelSettings() {
-    return this._travelSettings
+  getTravelSettings(organisation?: string) {
+    if (organisation) return getById(organisation, this.organisations)?.travelSettings
   }
-  set travelSettings(travelSettings: TravelSettings<string>) {
-    this._travelSettings = travelSettings
-    this.travelCalculator = new TravelCalculator(async (code: CountryCode) => {
+
+  createTravelCalculator(travelSettings: TravelSettings) {
+    return new TravelCalculator(async (code: CountryCode) => {
       const country = getById(code, this.countries)
       if (!country) throw new Error(`No country found for code ${code}`)
       return country
@@ -177,7 +173,6 @@ export class APP_DATA extends TRAVEL_APP_DATA {
       countries: Country[]
       user: User<string>
       settings: Settings<string>
-      travelSettings: TravelSettings<string>
       displaySettings: DisplaySettings<string>
       healthInsurances: HealthInsurance<string>[]
       organisations: OrganisationWithVatSettings<string>[]

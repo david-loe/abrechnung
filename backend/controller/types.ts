@@ -111,6 +111,6 @@ export interface TravelPost extends Omit<TravelSimple<Types.ObjectId>, 'state' |
   days: TravelDayPost[]
 }
 
-export interface TravelDayPost extends Omit<TravelDay<Types.ObjectId>, 'lumpSums' | 'special' | 'country' | '_id'> {
+export interface TravelDayPost extends Omit<TravelDay<Types.ObjectId>, 'lumpSums' | '_id'> {
   date: Date
 }

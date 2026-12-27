@@ -34,7 +34,12 @@
         <span class="text-danger">*</span>
       </label>
       <InfoPoint :text="t('info.project')" />
-      <ProjectSelector id="healthCareCostFormProject" v-model="formHealthCareCost.project" :update-user-org="updateUserOrg" required />
+      <ProjectSelector
+        id="healthCareCostFormProject"
+        v-model="formHealthCareCost.project"
+        :fixed-organisation="healthCareCost.organisation"
+        :update-user-org="updateUserOrg"
+        required />
     </div>
 
     <div class="mb-3" v-if="APP_DATA?.settings.disableReportType.advance === false">

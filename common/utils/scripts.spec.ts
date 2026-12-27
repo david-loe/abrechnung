@@ -1,4 +1,5 @@
 import test from 'ava'
+import { lumpSumRows } from '../travel/lumpSums.js'
 import {
   type AddUp,
   type AddUpReport,
@@ -30,6 +31,7 @@ import {
   getCostPositionNetAmount,
   getCostPositionVatAmount,
   getFlagEmoji,
+  getLumpSumsSum,
   getTotalBaseCurrencyBalance,
   hexToRGB,
   htmlInputStringToDateTime,
@@ -294,12 +296,13 @@ const createTravelDay = (
 ): TravelDay<Id> => ({
   _id: id,
   date: new Date('2024-01-01').toISOString(),
-  country: DE,
   purpose: purpose,
   cateringRefund: { breakfast: false, lunch: false, dinner: false },
   overnightRefund: true,
-  lumpSums: { overnight: { refund: { amount: overnight } }, catering: { type: 'catering24', refund: { amount: catering } } },
-  special: undefined
+  lumpSums: {
+    overnight: { country: DE, refund: { amount: overnight } },
+    catering: [{ country: DE, rate: 'catering24', refund: { amount: catering } }]
+  }
 })
 
 test('addUp aggregates expenses and advances per project for expense reports', (t) => {
@@ -465,7 +468,7 @@ test('addUp rounds mixed professional share totals with decimal multiplication',
 test('addUp keeps totals numeric when travel lump sums are invalid', (t) => {
   const projectA = createProject('A')
   const invalidDay = createTravelDay('day-1', 20, 30)
-  ;(invalidDay.lumpSums.catering.refund as { amount?: number }).amount = undefined
+  ;(invalidDay.lumpSums.catering[0].refund as { amount?: number }).amount = undefined
 
   const travel: AddUpTravel = {
     project: projectA,
@@ -547,4 +550,23 @@ test('addUp still flags totals that are negative after cent rounding', (t) => {
   t.is(result[0].total.amount, 0)
   t.is(result[0].balance.amount, 0)
   t.true(result[0].negativeTotal)
+})
+
+test('one travel day can include multiple country shares and only one overnight allowance', (t) => {
+  const day = createTravelDay('day', 40, 0)
+  const austria = { ...DE, _id: 'AT' }
+  day.lumpSums.catering = [
+    { country: austria, rate: 'daily', fraction: { numerator: 4, denominator: 12 }, refund: { amount: 10 } },
+    { country: DE, rate: 'daily', fraction: { numerator: 3, denominator: 12 }, refund: { amount: 8.25 } },
+    { country: DE, rate: 'daily', fraction: { numerator: 2, denominator: 12 }, refund: { amount: 5.5 } }
+  ]
+  t.deepEqual(getLumpSumsSum([day]), { amount: 63.75 })
+  t.deepEqual(
+    lumpSumRows(day).map((row) => [row.country._id, row.fraction, row.catering.amount, row.overnight.amount]),
+    [
+      ['AT', '4/12', 10, 0],
+      ['DE', '3/12', 8.25, 40],
+      ['DE', '2/12', 5.5, 0]
+    ]
+  )
 })

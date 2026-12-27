@@ -125,14 +125,21 @@ export async function browserFixture(browser) {
       currency: [],
       country: [],
       healthInsurance: [],
-      organisation: [],
+      organisation: [
+        {
+          _id: '000000000000000000000032',
+          name: 'Test organisation',
+          baseCurrency: 'EUR',
+          accountingSettings: { vatRates: [{ rate: 0 }], vatAccountingEnabled: false },
+          travelSettings: { baseCountry: 'DE', fallbackLumpSumCountry: 'DE' }
+        }
+      ],
       project: [],
       'admin/ledgerAccount': [],
       specialLumpSums: { DE: {} },
       'user/actionCounts': {},
       'user/passkeys': [],
       settings: { version: '3.1.0', isReadOnly: false, disableReportType: {} },
-      travelSettings: { fallbackLumpSumCountry: 'DE' },
       printerSettings: {},
       displaySettings: {
         auth: { passkey: false, ldapauth: true, microsoft: false, oidc: false, magiclogin: false },

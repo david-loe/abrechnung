@@ -23,7 +23,8 @@ import {
   populateSelected,
   positionedCostObject,
   requestBaseSchema,
-  setLog
+  setLog,
+  validateReportOrganisation
 } from './helper.js'
 import ReportUsage from './reportUsage.js'
 
@@ -144,10 +145,7 @@ schema.pre('validate', async function () {
   const validatePositions = this.isNew || this.isModified('expenses') || this.isModified('project')
   this.addComment()
   if (!this.populated('project')) await this.populate('project')
-  if (!this.project) {
-    this.invalidate('project', 'invalidProject')
-    return
-  }
+  if (!validateReportOrganisation(this)) return
   if (validatePositions) {
     const issues = await getCostPositionValidationIssues(
       this.expenses.map(({ cost }) => cost),

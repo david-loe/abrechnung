@@ -256,6 +256,21 @@ export function colorSchema<L extends string | undefined>(label: L, required = t
   }
 }
 
+export function validateReportOrganisation(
+  report: Pick<Document, 'isNew' | 'invalidate'> & { project: Project<Types.ObjectId>; organisation: Types.ObjectId; historic: boolean }
+) {
+  if (!report.project?.organisation) {
+    report.invalidate('project', 'invalidProject')
+    return false
+  }
+  if (report.isNew && !report.historic) report.organisation = report.project.organisation
+  if (!report.organisation?.equals(report.project.organisation)) {
+    report.invalidate('project', 'incompatibleOrganisation')
+    return false
+  }
+  return true
+}
+
 export function requestBaseSchema<S extends AnyState = AnyState>(
   stages: readonly S[],
   defaultState: S,
@@ -267,6 +282,7 @@ export function requestBaseSchema<S extends AnyState = AnyState>(
     name: { type: String },
     reference: { type: Number, index: true, unique: true, sparse: true, min: 0 },
     owner: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    organisation: { type: Schema.Types.ObjectId, ref: 'Organisation', required: true, immutable: true, index: true },
     project: { type: Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
     state: { type: Number, required: true, enum: stages, default: defaultState },
     log: logObject(stages),

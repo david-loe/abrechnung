@@ -62,6 +62,20 @@
       </template>
     </template>
 
+    <div class="mb-3">
+      <label for="travelFormProject" class="form-label me-2">
+        {{ t('labels.project') }}
+        <span class="text-danger">*</span>
+      </label>
+      <InfoPoint :text="t('info.project')" />
+      <ProjectSelector
+        input-id="travelFormProject"
+        v-model="formTravel.project"
+        :fixed-organisation="travel.organisation"
+        :update-user-org="updateUserOrg"
+        required />
+    </div>
+
     <div class="row mb-3">
       <div class="col-auto">
         <label for="startDateInput" class="form-label">
@@ -71,7 +85,7 @@
         <DateInput
           id="startDateInput"
           v-model="formTravel.startDate"
-          :min="APP_DATA.travelSettings.allowTravelApplicationForThePast ? undefined : minStartDate"
+          :min="travelSettings?.allowTravelApplicationForThePast ? undefined : minStartDate"
           required />
       </div>
       <div class="col-auto">
@@ -83,7 +97,7 @@
       </div>
     </div>
 
-    <template v-if="APP_DATA.travelSettings.allowSpouseRefund">
+    <template v-if="travelSettings?.allowSpouseRefund">
       <div class="form-check mb-3">
         <input class="form-check-input" type="checkbox" id="travelFormClaimSpouseRefund" v-model="formTravel.claimSpouseRefund">
         <label class="form-check-label me-2" for="travelFormClaimSpouseRefund">{{ t('labels.claimSpouseRefund') }}</label>
@@ -104,15 +118,6 @@
           :required="Boolean(formTravel.claimSpouseRefund)">
       </div>
     </template>
-
-    <div class="mb-3">
-      <label for="healthCareCostFormProject" class="form-label me-2">
-        {{ t('labels.project') }}
-        <span class="text-danger">*</span>
-      </label>
-      <InfoPoint :text="t('info.project')" />
-      <ProjectSelector id="healthCareCostFormProject" v-model="formTravel.project" :update-user-org="updateUserOrg" required />
-    </div>
 
     <div class="mb-3" v-if="APP_DATA.settings.disableReportType.advance === false">
       <label for="travelFormAdvance" class="form-label me-2">{{ t('labels.advanceFromEmployer') }}</label>
@@ -146,7 +151,7 @@
 <script lang="ts" setup>
 import { TravelSimple, TravelState, UserSimple } from 'abrechnung-common/types.js'
 import { datetimeToDateString, isValidDate } from 'abrechnung-common/utils/scripts.js'
-import { PropType, ref, watch } from 'vue'
+import { computed, PropType, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdvanceSelector from '@/components/elements/AdvanceSelector.vue'
 import DateInput from '@/components/elements/DateInput.vue'
@@ -172,6 +177,15 @@ const props = defineProps({
 })
 const APP_DATA = APP_LOADER.data
 const formTravel = ref(input())
+const travelSettings = computed(() =>
+  APP_DATA.value?.getTravelSettings(props.travel.organisation ?? formTravel.value.project?.organisation)
+)
+watch(travelSettings, (settings) => {
+  if (!settings?.allowSpouseRefund) {
+    formTravel.value.claimSpouseRefund = false
+    formTravel.value.fellowTravelersNames = undefined
+  }
+})
 useReportDraftGuard(formTravel)
 
 function defaultTravel() {
@@ -199,8 +213,8 @@ function input() {
 }
 function getMaxDate() {
   const date = isValidDate(formTravel.value.startDate as string)
-  if (date && APP_DATA.value) {
-    return datetimeToDateString(date.valueOf() + APP_DATA.value.travelSettings.maxTravelDayCount * 1000 * 60 * 60 * 24)
+  if (date && travelSettings.value) {
+    return datetimeToDateString(date.valueOf() + travelSettings.value.maxTravelDayCount * 1000 * 60 * 60 * 24)
   }
   return ''
 }
