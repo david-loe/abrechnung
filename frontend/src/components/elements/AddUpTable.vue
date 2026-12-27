@@ -9,7 +9,7 @@
       </tr>
       <tr v-for="(row, rowIndex) of addUpTableData" :key="rowIndex">
         <th class="align-top">
-          {{ t(row[0]) }}
+          {{ t(row[0], { currency: project.baseCurrency }) }}
           <small class="fw-normal" v-if="row[0] === 'labels.lumpSums' && claimSpouseRefund">
             <br>
             {{ t('labels.includingSpouseRefund') }}
@@ -41,7 +41,7 @@
         <th>{{ t('labels.exchangeRate') }}</th>
         <td :colspan="addUp.length" class="text-end tnum">
           <span v-if="typeof exchangeRate === 'number'">
-            {{ `1 ${addUp[0]?.currency._id} = ${formatter.float(exchangeRate)} ${baseCurrency._id}` }}
+            {{ `1 ${addUp[0]?.currency._id} = ${formatter.float(exchangeRate)} ${project.baseCurrency}` }}
           </span>
           <span v-else>⚠️ {{ t('alerts.exchangeRateUnavailable') }}</span>
           <template v-if="showExchangeRateDate">
@@ -53,7 +53,13 @@
       <tr v-if="project.budget?.amount">
         <td><small>{{ t('labels.project') }}</small></td>
         <td class="text-end">
-          <small>{{ formatter.money(project.balance) + ' ' + t('labels.from') + ' ' + formatter.money(project.budget) }}</small>
+          <small>{{
+            formatter.money(project.balance, project.baseCurrency) +
+            ' ' +
+            t('labels.from') +
+            ' ' +
+            formatter.money(project.budget, project.baseCurrency)
+          }}</small>
         </td>
       </tr>
     </tbody>
@@ -61,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { AddUp, baseCurrency, FlatAddUp, idDocumentToId, Project, Travel } from 'abrechnung-common/types.js'
+import { AddUp, FlatAddUp, idDocumentToId, Project, Travel } from 'abrechnung-common/types.js'
 import { getAddUpTableData, getTotalBalance, multiplyAmountAndRound, subtractAmounts, sumAmounts } from 'abrechnung-common/utils/scripts.js'
 import { computed, PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -84,12 +90,14 @@ const props = defineProps({
   withLumpSums: { type: Boolean, default: false }
 })
 
-const addUpTableData = computed(() => getAddUpTableData(formatter, props.addUp, props.withLumpSums, props.exchangeRate))
+const addUpTableData = computed(() =>
+  getAddUpTableData(formatter, props.addUp, props.project.baseCurrency, props.withLumpSums, props.exchangeRate)
+)
 const totalBalance = computed(() => {
   const amount = getTotalBalance(props.addUp)
   return typeof props.exchangeRate === 'number'
-    ? formatter.baseCurrency(multiplyAmountAndRound(amount, props.exchangeRate))
-    : formatter.currency(amount, idDocumentToId(props.addUp[0]?.currency ?? baseCurrency))
+    ? formatter.currency(multiplyAmountAndRound(amount, props.exchangeRate), props.project.baseCurrency)
+    : formatter.currency(amount, idDocumentToId(props.addUp[0].currency))
 })
 
 function formatAddUpAmount(amount: number, addUp: AddUp<string>) {

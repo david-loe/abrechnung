@@ -209,7 +209,7 @@
                 {{ formatter.dateWithYearIfNotCurrent(cost.date || '') }}
               </template>
               <template #item-cost="{ cost }: Expense">
-                <div class="text-end tnum">{{ formatter.money(cost) }}</div>
+                <div class="text-end tnum">{{ formatter.money(cost, healthCareCost.project.baseCurrency) }}</div>
               </template>
               <template #item-note="{ note }: Expense">
                 <!-- biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: Only stops clicks from bubbling to the enclosing row; child controls handle keyboard interaction. -->
@@ -630,7 +630,7 @@ if (props.endpointPrefix === 'examine/') {
       owner: formatter.name(healthCareCost.value.owner.name),
       bankDetails: orga.bankDetails,
       organisationName: orga.name,
-      amount: formatter.baseCurrency(getTotalTotal(healthCareCost.value.addUp)),
+      amount: formatter.currency(getTotalTotal(healthCareCost.value.addUp), healthCareCost.value.project.baseCurrency),
       projectIdentifier: healthCareCost.value.project.identifier
     })
     mailToInsuranceLink = mailToLink([healthCareCost.value.insurance.email], subject, body)

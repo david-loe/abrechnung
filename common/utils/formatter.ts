@@ -1,5 +1,5 @@
-import { BaseCurrencyMoney, baseCurrency, Cost, idDocumentToId, Locale, Money, Name, NameDisplayFormat } from '../types.js'
-import { baseCurrencyMoneyToMoney, getCostBaseCurrencyAmount, getCostGrossAmount, isValidDate } from './scripts.js'
+import { BaseCurrency, BaseCurrencyMoney, Cost, idDocumentToId, Locale, Money, Name, NameDisplayFormat } from '../types.js'
+import { getCostBaseCurrencyAmount, getCostGrossAmount, isValidDate } from './scripts.js'
 
 type MoneyStringOptions = { locale?: Locale; useExchangeRate?: boolean; func?: (x: number) => number; warning?: boolean }
 
@@ -8,7 +8,7 @@ class Formatter {
   private _simpleDateFormat!: Intl.DateTimeFormat
   private _dateTimeFormat!: Intl.DateTimeFormat
   private _simpleDateTimeFormat!: Intl.DateTimeFormat
-  private _baseCurrencyFormat!: Intl.NumberFormat
+  private currencyFormats = new Map<string, Intl.NumberFormat>()
   private _floatFormat!: Intl.NumberFormat
   private _dateFormatOptions: Intl.DateTimeFormatOptions = { timeZone: 'UTC', month: 'numeric', day: 'numeric', year: 'numeric' }
   private _simpleDateFormatOptions: Intl.DateTimeFormatOptions = { timeZone: 'UTC', month: 'numeric', day: 'numeric' }
@@ -27,7 +27,6 @@ class Formatter {
     hour: 'numeric',
     minute: 'numeric'
   }
-  private _baseCurrencyFormatOptions: Intl.NumberFormatOptions = { style: 'currency', currency: baseCurrency._id }
   private _floatFormatOptions: Intl.NumberFormatOptions = { maximumFractionDigits: 4 }
   locale!: Locale
   nameDisplayFormat!: NameDisplayFormat
@@ -43,7 +42,7 @@ class Formatter {
       this._simpleDateFormat = new Intl.DateTimeFormat(locale, this._simpleDateFormatOptions)
       this._dateTimeFormat = new Intl.DateTimeFormat(locale, this._dateTimeFormatOptions)
       this._simpleDateTimeFormat = new Intl.DateTimeFormat(locale, this._simpleDateTimeFormatOptions)
-      this._baseCurrencyFormat = new Intl.NumberFormat(locale, this._baseCurrencyFormatOptions)
+      this.currencyFormats.clear()
       this._floatFormat = new Intl.NumberFormat(locale, this._floatFormatOptions)
     }
   }
@@ -104,73 +103,52 @@ class Formatter {
     }
     return ''
   }
-  baseCurrency(number: number) {
-    return this._baseCurrencyFormat.format(number)
-  }
-  currency(number: number, currency: string = baseCurrency._id) {
-    if (currency === baseCurrency._id) {
-      return this.baseCurrency(number)
+  currency(number: number, currency: string) {
+    let format = this.currencyFormats.get(currency)
+    if (!format) {
+      format = new Intl.NumberFormat(this.locale, { style: 'currency', currency })
+      this.currencyFormats.set(currency, format)
     }
-    return number.toLocaleString(this.locale, { style: 'currency', currency: currency })
+    return format.format(number)
   }
   float(number: number) {
     return this._floatFormat.format(number)
   }
 
-  money(baseMoney: BaseCurrencyMoney | Money | Cost, options?: MoneyStringOptions): string {
-    const opts = Object.assign({ useExchangeRate: true, warning: false, func: (x: number) => x }, options)
-    this.setLocale(opts.locale)
-    if ('positions' in baseMoney) {
-      const currency = idDocumentToId(baseMoney.currency)
-      if (opts.useExchangeRate && currency !== baseCurrency._id) {
-        if (!baseMoney.exchangeRate) opts.warning = true
-        return this.currency(opts.func(getCostBaseCurrencyAmount(baseMoney)), baseCurrency._id) + (opts.warning ? ' ⚠' : '')
-      }
-      return this.currency(opts.func(getCostGrossAmount(baseMoney)), currency)
-    }
-    let amount = 0
-    const money = baseCurrencyMoneyToMoney(baseMoney)
-    let currency = idDocumentToId(money.currency)
-    if (opts.useExchangeRate && money.exchangeRate) {
-      amount = money.exchangeRate.amount
-      currency = baseCurrency._id
+  money(money: BaseCurrencyMoney | Money | Cost, baseCurrency: BaseCurrency, options?: MoneyStringOptions) {
+    const { useExchangeRate = true, func = (x: number) => x, locale, warning = false } = options ?? {}
+    this.setLocale(locale)
+    const currency = 'currency' in money ? idDocumentToId(money.currency) : baseCurrency
+    const convert = useExchangeRate && currency !== baseCurrency
+    let amount: number
+    let displayCurrency = currency
+    const exchangeRate = 'exchangeRate' in money && money.exchangeRate
+    if (convert && 'positions' in money) {
+      amount = getCostBaseCurrencyAmount(money, baseCurrency)
+      displayCurrency = baseCurrency
+    } else if (convert && exchangeRate && 'amount' in exchangeRate) {
+      amount = exchangeRate.amount
+      displayCurrency = baseCurrency
     } else {
-      if (money.amount !== null) {
-        amount = money.amount
-      }
-      if (opts.useExchangeRate && !money.exchangeRate && currency !== baseCurrency._id) {
-        opts.warning = true
-      }
+      amount = 'positions' in money ? getCostGrossAmount(money) : (money.amount ?? 0)
     }
-    return this.currency(opts.func(amount), currency) + (opts.warning ? ' ⚠' : '')
+    return this.currency(func(amount), displayCurrency) + (warning || (convert && !exchangeRate) ? ' ⚠' : '')
   }
-  moneyDisplayParts(baseMoney: BaseCurrencyMoney | Money | Cost, locale?: Locale) {
-    const primary = this.money(baseMoney, { locale })
-    if ('currency' in baseMoney && idDocumentToId(baseMoney.currency) !== baseCurrency._id && baseMoney.exchangeRate) {
-      return { primary, secondary: this.money(baseMoney, { locale, useExchangeRate: false }) }
+  moneyDisplayParts(money: BaseCurrencyMoney | Money | Cost, baseCurrency: BaseCurrency, locale?: Locale) {
+    const primary = this.money(money, baseCurrency, { locale })
+    if ('currency' in money && idDocumentToId(money.currency) !== baseCurrency && money.exchangeRate) {
+      return { primary, secondary: this.money(money, baseCurrency, { locale, useExchangeRate: false }) }
     }
     return { primary }
   }
-  detailedMoney(baseMoney: Money | BaseCurrencyMoney | Cost, printZero = false, locale?: Locale): string {
+  detailedMoney(money: Money | BaseCurrencyMoney | Cost, baseCurrency: BaseCurrency, printZero = false, locale?: Locale) {
     this.setLocale(locale)
-    if ('positions' in baseMoney) {
-      const amount = getCostGrossAmount(baseMoney)
-      if (!amount && !printZero) return ''
-      let str = this.currency(amount, idDocumentToId(baseMoney.currency))
-      if (baseMoney.exchangeRate?.rate) {
-        str = `${str} * ${this.float(baseMoney.exchangeRate.rate)} = ${this.baseCurrency(getCostBaseCurrencyAmount(baseMoney))}`
-      }
-      return str
-    }
-    const money = baseCurrencyMoneyToMoney(baseMoney)
-    if (money.amount === null || (!money.amount && !printZero)) {
-      return ''
-    }
-    let str = this.currency(money.amount, idDocumentToId(money.currency))
-    if (money.exchangeRate?.rate) {
-      str = `${str} * ${this.float(money.exchangeRate.rate)} = ${this.baseCurrency(money.exchangeRate.amount)}`
-    }
-    return str
+    const amount = 'positions' in money ? getCostGrossAmount(money) : money.amount
+    if (amount === null || (!amount && !printZero)) return ''
+    const currency = 'currency' in money ? idDocumentToId(money.currency) : baseCurrency
+    const original = this.currency(amount, currency)
+    if (currency === baseCurrency || !('exchangeRate' in money) || !money.exchangeRate?.rate) return original
+    return `${original} * ${this.float(money.exchangeRate.rate)} = ${this.money(money, baseCurrency)}`
   }
   name(name?: Name, length: 'long' | 'short' | 'shortWithoutPoint' = 'long') {
     if (!name) {

@@ -190,11 +190,11 @@ schema.methods.calculateExchangeRates = async function () {
   const promiseList = []
   for (const stage of this.stages) {
     if (stage.cost.positions.length > 0 && stage.cost.date) {
-      promiseList.push(currencyConverter.addCostExchangeRate(stage.cost, stage.cost.date))
+      promiseList.push(currencyConverter.addCostExchangeRate(stage.cost, stage.cost.date, this.project.baseCurrency))
     }
   }
   for (const expense of this.expenses) {
-    promiseList.push(currencyConverter.addCostExchangeRate(expense.cost, expense.cost.date as Date))
+    promiseList.push(currencyConverter.addCostExchangeRate(expense.cost, expense.cost.date as Date, this.project.baseCurrency))
   }
   await Promise.all(promiseList)
 }
@@ -210,11 +210,16 @@ schema.methods.addComment = function () {
 }
 
 schema.pre('validate', async function () {
-  const validateExpensePositions = this.isNew || this.isModified('expenses')
-  const validateStagePositions = this.isNew || this.isModified('stages')
+  const validateAllPositions = this.isNew || this.isModified('project')
+  const validateExpensePositions = validateAllPositions || this.isModified('expenses')
+  const validateStagePositions = validateAllPositions || this.isModified('stages')
   this.addComment()
 
   await populateAll(this, populates)
+  if (!this.project) {
+    this.invalidate('project', 'invalidProject')
+    return
+  }
 
   const { travelCalculator } = createOperationServices()
   const { conflicts } = await travelCalculator.calc(this)
@@ -222,6 +227,7 @@ schema.pre('validate', async function () {
     validateExpensePositions
       ? getCostPositionValidationIssues(
           this.expenses.map(({ cost }) => cost),
+          this.project.baseCurrency,
           'Travel',
           true,
           false
@@ -230,6 +236,7 @@ schema.pre('validate', async function () {
     validateStagePositions
       ? getCostPositionValidationIssues(
           this.stages.map(({ cost }) => cost),
+          this.project.baseCurrency,
           'Travel',
           false,
           true

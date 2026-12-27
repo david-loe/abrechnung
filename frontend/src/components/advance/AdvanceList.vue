@@ -176,8 +176,12 @@
     <template #item-organisation="{ project }: AdvanceSimple<string>">
       <span v-if="APP_DATA">{{ getById(project.organisation, APP_DATA.organisations)?.name }}</span>
     </template>
-    <template #item-budget="{ budget }: AdvanceSimple"><span class="tnum">{{ formatter.money(budget) }}</span></template>
-    <template #item-balance="{ balance }: AdvanceSimple"><span class="tnum">{{ formatter.money(balance) }}</span></template>
+    <template #item-budget="{ budget, project }: AdvanceSimple"
+      ><span class="tnum">{{ formatter.money(budget, project.baseCurrency) }}</span></template
+    >
+    <template #item-balance="{ balance, project }: AdvanceSimple"
+      ><span class="tnum">{{ formatter.money(balance, project.baseCurrency) }}</span></template
+    >
     <template #item-report="{ _id, name }: AdvanceSimple">
       <button
         type="button"

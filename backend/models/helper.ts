@@ -3,8 +3,8 @@ import {
   AddUp,
   AdvanceBase,
   AnyState,
-  baseCurrency,
   Cost,
+  defaultSettlementSettings,
   FlatAddUp,
   hexColorRegex,
   IdDocument,
@@ -25,9 +25,13 @@ import { AdvanceDoc } from './advance.js'
 import { ProjectDoc } from './project.js'
 import { nextReference } from './referenceCounter.js'
 
-export function invalidateMissingCostExchangeRates(doc: Pick<Document, 'invalidate'>, costs: Cost[], collection: 'expenses' | 'stages') {
+export function invalidateMissingCostExchangeRates(
+  doc: Pick<Document, 'invalidate'> & { project: Project },
+  costs: Cost[],
+  collection: 'expenses' | 'stages'
+) {
   for (const [index, cost] of costs.entries()) {
-    for (const issue of getCostExchangeRateValidationResults(cost, `${collection}.${index}.cost`)) {
+    for (const issue of getCostExchangeRateValidationResults(cost, `${collection}.${index}.cost`, doc.project.baseCurrency)) {
       doc.invalidate(issue.path, issue.code)
     }
   }
@@ -91,7 +95,12 @@ export function positionedCostObject(options: { required: boolean; receiptsRequi
         default: () => []
       },
       exchangeRate: { type: { date: { type: Date }, rate: { type: Number, min: 0 } } },
-      currency: { type: String, ref: 'Currency', required: options.required, default: options.required ? 'EUR' : null },
+      currency: {
+        type: String,
+        ref: 'Currency',
+        required: options.required,
+        default: options.required ? defaultSettlementSettings.baseCurrency : null
+      },
       receipts: { type: [{ type: Schema.Types.ObjectId, ref: 'DocumentFile', required: opts.receiptsRequired }] },
       date: {
         type: Date,
@@ -106,6 +115,7 @@ export function positionedCostObject(options: { required: boolean; receiptsRequi
 
 export async function getCostPositionValidationIssues(
   costs: Cost<Types.ObjectId>[],
+  baseCurrency: Project['baseCurrency'],
   categoryFor: 'Travel' | 'ExpenseReport',
   requirePositions: boolean,
   requireSinglePositionDescription: boolean
@@ -130,8 +140,8 @@ export async function getCostPositionValidationIssues(
   )
   const [projects, categories] = await Promise.all([
     mongoose
-      .model<{ _id: Types.ObjectId; organisation: Types.ObjectId }>('Project')
-      .find({ _id: { $in: projectIds } }, { organisation: 1 })
+      .model<Project<Types.ObjectId>>('Project')
+      .find({ _id: { $in: projectIds } }, { organisation: 1, baseCurrency: 1 })
       .lean(),
     mongoose
       .model<{ _id: Types.ObjectId; for: 'Travel' | 'ExpenseReport' | 'both' }>('Category')
@@ -167,6 +177,9 @@ export async function getCostPositionValidationIssues(
       if (!project) {
         issues.push({ path: `${prefix}.project`, message: 'invalidProject' })
       } else {
+        if (project.baseCurrency !== baseCurrency) {
+          issues.push({ path: `${prefix}.project`, message: 'incompatibleBaseCurrency' })
+        }
         const accountingSettings = organisationsById.get(project.organisation.toString())?.accountingSettings
         const allowedRates = accountingSettings?.vatRates.map(({ rate }) => rate) ?? [0]
         if (!allowedRates.includes(position.vatRate)) {
@@ -287,7 +300,7 @@ export function requestBaseSchema<S extends AnyState = AnyState>(
 
   const addUp = {
     project: { type: Schema.Types.ObjectId, ref: 'Project', required: true, index: true },
-    currency: { type: String, ref: 'Currency', required: true, default: baseCurrency._id },
+    currency: { type: String, ref: 'Currency', required: true },
     balance: costObject({ exchangeRate: false, receipts: false, required: true, min: 0 }),
     total: costObject({ exchangeRate: false, receipts: false, required: true, min: 0 }),
     expenses: costObject({ exchangeRate: false, receipts: false, required: true }),
@@ -377,6 +390,7 @@ export function populateAll<DocType extends {}>(
 
 export async function offsetAdvance(
   report: {
+    project: Project
     addUp: FlatAddUp<Types.ObjectId>[]
     advances: AdvanceBase<Types.ObjectId>[]
     exchangeRateDate?: Date | string | null
@@ -394,7 +408,7 @@ export async function offsetAdvance(
       let total: MoneyNotNull = {
         amount: addUp.total.amount || 0,
         currency: addUp.currency,
-        ...(currency !== baseCurrency._id && typeof report.exchangeRate === 'number' && report.exchangeRateDate
+        ...(currency !== report.project.baseCurrency && typeof report.exchangeRate === 'number' && report.exchangeRateDate
           ? {
               exchangeRate: {
                 date: report.exchangeRateDate,
@@ -407,9 +421,14 @@ export async function offsetAdvance(
       const matchingAdvances = report.advances
         .filter((advance) => advance.project._id.equals(idDocumentToId(addUp.project)))
         .sort((left, right) => {
-          const leftAmount = currency === idDocumentToId(left.balance.currency) ? left.balance.amount : getBaseCurrencyAmount(left.balance)
+          const leftAmount =
+            currency === idDocumentToId(left.balance.currency)
+              ? left.balance.amount
+              : getBaseCurrencyAmount(left.balance, report.project.baseCurrency)
           const rightAmount =
-            currency === idDocumentToId(right.balance.currency) ? right.balance.amount : getBaseCurrencyAmount(right.balance)
+            currency === idDocumentToId(right.balance.currency)
+              ? right.balance.amount
+              : getBaseCurrencyAmount(right.balance, report.project.baseCurrency)
           return leftAmount - rightAmount
         })
       for (const advance of matchingAdvances) {
@@ -435,7 +454,7 @@ export async function addToProjectBalance(report: { addUp: AddUp[]; project: Pro
   try {
     for (const addUp of report.addUp) {
       const amount =
-        idDocumentToId(addUp.currency) !== baseCurrency._id && typeof report.exchangeRate === 'number'
+        idDocumentToId(addUp.currency) !== report.project.baseCurrency && typeof report.exchangeRate === 'number'
           ? multiplyAmountAndRound(addUp.total.amount, report.exchangeRate)
           : addUp.total.amount
       await (addUp.project as ProjectDoc).addToBalance(amount, session)

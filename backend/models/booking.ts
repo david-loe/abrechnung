@@ -1,7 +1,7 @@
 import {
   type Advance,
+  BaseCurrency,
   type Booking,
-  baseCurrency,
   type Cost,
   type CostPosition,
   type ExpenseReport,
@@ -85,8 +85,8 @@ async function loadAccountingContext(report: BookableReport) {
   const uniqueCategoryIds = Array.from(new Map(categoryIds.map((id) => [id.toString(), id])).values())
   const [projects, categories, owner] = await Promise.all([
     mongoose.connection
-      .collection<{ _id: Types.ObjectId; organisation: Types.ObjectId }>('projects')
-      .find({ _id: { $in: uniqueProjectIds } }, { projection: { organisation: 1 } })
+      .collection<{ _id: Types.ObjectId; organisation: Types.ObjectId; baseCurrency: BaseCurrency }>('projects')
+      .find({ _id: { $in: uniqueProjectIds } }, { projection: { organisation: 1, baseCurrency: 1 } })
       .toArray(),
     mongoose.connection
       .collection<{ _id: Types.ObjectId; ledgerAccount: Types.ObjectId }>('categories')
@@ -119,6 +119,10 @@ async function loadAccountingContext(report: BookableReport) {
     throw new Error('Cannot create bookings because a project organisation is missing')
   }
 
+  const baseCurrency = projects[0].baseCurrency
+  if (projects.some((project) => project.baseCurrency !== baseCurrency))
+    throw new Error('Booking projects must have the same base currency')
+
   const organisationsById = new Map(organisations.map((organisation) => [organisation._id.toString(), organisation]))
   const projectsById = new Map<string, ProjectAccountingContext>()
   for (const project of projects) {
@@ -129,6 +133,7 @@ async function loadAccountingContext(report: BookableReport) {
 
   return {
     reportProjectId,
+    baseCurrency,
     owner,
     projectsById,
     categoryAccounts: new Map(categories.map((category) => [category._id.toString(), category.ledgerAccount]))
@@ -214,7 +219,7 @@ export async function calculateBookings(
       multiplyAmount(
         reportCurrencyMode
           ? multiplyAmount(position.grossAmount, reportExchangeRate as number)
-          : getCostPositionBaseCurrencyAmount(cost, position),
+          : getCostPositionBaseCurrencyAmount(cost, position, context.baseCurrency),
         factor
       )
     )
@@ -227,7 +232,7 @@ export async function calculateBookings(
             multiplyAmount(
               reportCurrencyMode
                 ? multiplyAmount(position.vatAmountOverride, reportExchangeRate as number)
-                : getCostPositionBaseCurrencyVatAmount(cost, position, vatAccountingEnabled),
+                : getCostPositionBaseCurrencyVatAmount(cost, position, vatAccountingEnabled, context.baseCurrency),
               factor
             )
           )
@@ -246,7 +251,7 @@ export async function calculateBookings(
 
   if (reportModelName === 'Advance') {
     const project = projectContext(report.project)
-    const amount = getBaseCurrencyAmount((report as Advance<Types.ObjectId>).budget)
+    const amount = getBaseCurrencyAmount((report as Advance<Types.ObjectId>).budget, context.baseCurrency)
     addAccountAmount(project, project.employeeClaimsAccount, amount)
     addAccountAmount(project, project.employeeLiabilitiesAccount, oppositeSideAmount(amount))
   } else {
@@ -312,7 +317,7 @@ export async function calculateBookings(
               )
               if (!offset) return sum
               const offsetCurrency = idDocumentToId(offset.currency).toString()
-              if (offsetCurrency === baseCurrency._id) return sumAmounts(sum, offset.amount)
+              if (offsetCurrency === context.baseCurrency) return sumAmounts(sum, offset.amount)
               if (typeof offset.exchangeRate?.amount !== 'number') {
                 throw new Error(`Cannot book foreign-currency advance ${advance._id.toString()} without an exchange rate`)
               }

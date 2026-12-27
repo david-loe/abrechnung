@@ -3,7 +3,7 @@
     <div class="form-check mb-3">
       <input class="form-check-input" type="checkbox" id="advanceReceivedCheck" v-model="confirmed" :disabled="loading" required>
       <label class="form-check-label" for="advanceReceivedCheck">
-        {{ t('labels.advanceReceiptConfirmation', { amount: formatter.money(props.advance.budget) }) }}
+        {{ t('labels.advanceReceiptConfirmation', { amount: formatter.money(props.advance.budget, props.advance.project.baseCurrency) }) }}
         <span class="text-danger">*</span>
       </label>
     </div>
@@ -53,5 +53,3 @@ function submit() {
   }
 }
 </script>
-
-<style></style>

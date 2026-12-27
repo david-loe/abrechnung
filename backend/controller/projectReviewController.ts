@@ -1,6 +1,5 @@
 import { Body, Get, Path, Post, QueryParam, Request, Route, Security, SuccessResponse, Tags } from '@tsoa/runtime'
 import {
-  baseCurrency,
   getReportModelNameFromType,
   idDocumentToId,
   ProjectReviewSummary,
@@ -71,7 +70,7 @@ export class ProjectReviewController extends Controller {
             owner,
             project,
             amount: getTotalTotal(addUp),
-            currency: idDocumentToId(addUp[0]?.currency) ?? baseCurrency._id,
+            currency: idDocumentToId(addUp[0]?.currency) ?? project.baseCurrency,
             submittedOn: log[State.IN_REVIEW]?.on
           }) satisfies ProjectReviewSummary<Types.ObjectId>
       )

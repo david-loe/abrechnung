@@ -7,10 +7,10 @@
 </template>
 
 <script setup lang="ts">
-import { Money } from 'abrechnung-common/types.js'
+import { BaseCurrency, Money } from 'abrechnung-common/types.js'
 import { computed } from 'vue'
 import { formatter } from '@/formatter.js'
 
-const props = defineProps<{ money: Money }>()
-const parts = computed(() => formatter.moneyDisplayParts(props.money))
+const props = defineProps<{ money: Money; baseCurrency: BaseCurrency }>()
+const parts = computed(() => formatter.moneyDisplayParts(props.money, props.baseCurrency))
 </script>

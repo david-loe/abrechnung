@@ -126,7 +126,10 @@ try {
   const category = await Category.findOneAndUpdate({ for: 'ExpenseReport' }, { name: 'Allgemeine Ausgaben' }).orFail()
   const insurance = await HealthInsurance.create({ name: 'Beispielkasse', email: 'kasse@example.org' })
   // No external rates or insurance data in recordings.
-  await Country.updateOne({ _id: 'DE' }, { lumpSums: [{ validFrom: '2025-01-01', catering8: 14, catering24: 28, overnight: 20 }] })
+  await Country.updateOne(
+    { _id: 'DE' },
+    { 'lumpSums.DE.rates': [{ validFrom: '2025-01-01', catering8: 14, catering24: 28, overnight: 20 }] }
+  )
   const settings = await Settings.findOne().orFail()
   settings.disableReportType.healthCareCost = false
   await settings.save()

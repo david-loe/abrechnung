@@ -49,7 +49,7 @@
     },
     "code": "AG",
     "currency": "XCD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇦🇬"
   },
   {
@@ -63,7 +63,7 @@
     },
     "code": "AI",
     "currency": "XCD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇦🇮"
   },
   {
@@ -129,7 +129,7 @@
     },
     "code": "AS",
     "currency": "USD",
-    "lumpSumsFrom": "US",
+    "lumpSums": { "DE": { "lumpSumsFrom": "US", "rates": [] } },
     "flag": "🇦🇸"
   },
   {
@@ -170,7 +170,7 @@
     },
     "code": "AW",
     "currency": "AWG",
-    "lumpSumsFrom": "NL",
+    "lumpSums": { "DE": { "lumpSumsFrom": "NL", "rates": [] } },
     "flag": "🇦🇼"
   },
   {
@@ -329,7 +329,7 @@
     },
     "code": "BL",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇧🇱"
   },
   {
@@ -343,7 +343,7 @@
     },
     "code": "BM",
     "currency": "BMD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇧🇲"
   },
   {
@@ -421,7 +421,7 @@
       "kk": "Буве аралы"
     },
     "code": "BV",
-    "lumpSumsFrom": "NO",
+    "lumpSums": { "DE": { "lumpSumsFrom": "NO", "rates": [] } },
     "flag": "🇧🇻"
   },
   {
@@ -490,7 +490,7 @@
     },
     "code": "CC",
     "currency": "AUD",
-    "lumpSumsFrom": "AU",
+    "lumpSums": { "DE": { "lumpSumsFrom": "AU", "rates": [] } },
     "flag": "🇨🇨"
   },
   {
@@ -643,7 +643,7 @@
       "kk": "Клиппертон аралы"
     },
     "code": "CP",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇨🇵"
   },
   {
@@ -699,7 +699,7 @@
     },
     "code": "CW",
     "currency": "ANG",
-    "lumpSumsFrom": "NL",
+    "lumpSums": { "DE": { "lumpSumsFrom": "NL", "rates": [] } },
     "flag": "🇨🇼"
   },
   {
@@ -713,7 +713,7 @@
     },
     "code": "CX",
     "currency": "AUD",
-    "lumpSumsFrom": "AU",
+    "lumpSums": { "DE": { "lumpSumsFrom": "AU", "rates": [] } },
     "flag": "🇨🇽"
   },
   {
@@ -798,7 +798,7 @@
     },
     "code": "DM",
     "currency": "XCD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇩🇲"
   },
   {
@@ -972,7 +972,7 @@
     },
     "code": "FK",
     "currency": "FKP",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇫🇰"
   },
   {
@@ -986,7 +986,7 @@
     },
     "code": "FM",
     "currency": "USD",
-    "lumpSumsFrom": "PH",
+    "lumpSums": { "DE": { "lumpSumsFrom": "PH", "rates": [] } },
     "flag": "🇫🇲"
   },
   {
@@ -1000,7 +1000,7 @@
     },
     "code": "FO",
     "currency": "DKK",
-    "lumpSumsFrom": "DK",
+    "lumpSums": { "DE": { "lumpSumsFrom": "DK", "rates": [] } },
     "flag": "🇫🇴"
   },
   {
@@ -1041,7 +1041,7 @@
     },
     "code": "GD",
     "currency": "XCD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇬🇩"
   },
   {
@@ -1068,7 +1068,7 @@
     },
     "code": "GF",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇬🇫"
   },
   {
@@ -1082,7 +1082,7 @@
     },
     "code": "GG",
     "currency": "GBP",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇬🇬"
   },
   {
@@ -1109,7 +1109,7 @@
     },
     "code": "GI",
     "currency": "GIP",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇬🇮"
   },
   {
@@ -1123,7 +1123,7 @@
     },
     "code": "GL",
     "currency": "DKK",
-    "lumpSumsFrom": "DK",
+    "lumpSums": { "DE": { "lumpSumsFrom": "DK", "rates": [] } },
     "flag": "🇬🇱"
   },
   {
@@ -1163,7 +1163,7 @@
     },
     "code": "GP",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇬🇵"
   },
   {
@@ -1189,7 +1189,7 @@
       "kk": "Оңтүстік Георгия және Оңтүстік Сандвич аралдары"
     },
     "code": "GS",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇬🇸"
   },
   {
@@ -1216,7 +1216,7 @@
     },
     "code": "GU",
     "currency": "USD",
-    "lumpSumsFrom": "US",
+    "lumpSums": { "DE": { "lumpSumsFrom": "US", "rates": [] } },
     "flag": "🇬🇺"
   },
   {
@@ -1243,7 +1243,7 @@
     },
     "code": "GY",
     "currency": "GYD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇬🇾"
   },
   {
@@ -1257,7 +1257,7 @@
     },
     "code": "HK",
     "currency": "HKD",
-    "lumpSumsFrom": "CN",
+    "lumpSums": { "DE": { "lumpSumsFrom": "CN", "rates": [] } },
     "flag": "🇭🇰"
   },
   {
@@ -1270,7 +1270,7 @@
       "kk": "Херд аралы және Макдональд аралдары"
     },
     "code": "HM",
-    "lumpSumsFrom": "AU",
+    "lumpSums": { "DE": { "lumpSumsFrom": "AU", "rates": [] } },
     "flag": "🇭🇲"
   },
   {
@@ -1404,7 +1404,7 @@
     },
     "code": "IO",
     "currency": "USD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇮🇴"
   },
   {
@@ -1589,7 +1589,7 @@
     },
     "code": "KN",
     "currency": "XCD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇰🇳"
   },
   {
@@ -1648,7 +1648,7 @@
     },
     "code": "KY",
     "currency": "KYD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇰🇾"
   },
   {
@@ -1701,7 +1701,7 @@
     },
     "code": "LC",
     "currency": "XCD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇱🇨"
   },
   {
@@ -1878,7 +1878,7 @@
     },
     "code": "MF",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇲🇫"
   },
   {
@@ -1973,7 +1973,7 @@
     },
     "code": "MO",
     "currency": "MOP",
-    "lumpSumsFrom": "CN",
+    "lumpSums": { "DE": { "lumpSumsFrom": "CN", "rates": [] } },
     "flag": "🇲🇴"
   },
   {
@@ -1987,7 +1987,7 @@
     },
     "code": "MP",
     "currency": "USD",
-    "lumpSumsFrom": "US",
+    "lumpSums": { "DE": { "lumpSumsFrom": "US", "rates": [] } },
     "flag": "🇲🇵"
   },
   {
@@ -2001,7 +2001,7 @@
     },
     "code": "MQ",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇲🇶"
   },
   {
@@ -2028,7 +2028,7 @@
     },
     "code": "MS",
     "currency": "XCD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇲🇸"
   },
   {
@@ -2147,7 +2147,7 @@
     },
     "code": "NC",
     "currency": "XPF",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇳🇨"
   },
   {
@@ -2174,7 +2174,7 @@
     },
     "code": "NF",
     "currency": "AUD",
-    "lumpSumsFrom": "AU",
+    "lumpSums": { "DE": { "lumpSumsFrom": "AU", "rates": [] } },
     "flag": "🇳🇫"
   },
   {
@@ -2268,7 +2268,7 @@
     },
     "code": "NU",
     "currency": "NZD",
-    "lumpSumsFrom": "NZ",
+    "lumpSums": { "DE": { "lumpSumsFrom": "NZ", "rates": [] } },
     "flag": "🇳🇺"
   },
   {
@@ -2334,7 +2334,7 @@
     },
     "code": "PF",
     "currency": "XPF",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇵🇫"
   },
   {
@@ -2401,7 +2401,7 @@
     },
     "code": "PM",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇵🇲"
   },
   {
@@ -2415,7 +2415,7 @@
     },
     "code": "PN",
     "currency": "NZD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇵🇳"
   },
   {
@@ -2429,7 +2429,7 @@
     },
     "code": "PR",
     "currency": "USD",
-    "lumpSumsFrom": "US",
+    "lumpSums": { "DE": { "lumpSumsFrom": "US", "rates": [] } },
     "flag": "🇵🇷"
   },
   {
@@ -2496,7 +2496,7 @@
     },
     "code": "RE",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇷🇪"
   },
   {
@@ -2645,7 +2645,7 @@
     },
     "code": "SH",
     "currency": "SHP",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇸🇭"
   },
   {
@@ -2673,7 +2673,7 @@
     },
     "code": "SJ",
     "currency": "NOK",
-    "lumpSumsFrom": "NO",
+    "lumpSums": { "DE": { "lumpSumsFrom": "NO", "rates": [] } },
     "flag": "🇸🇯"
   },
   {
@@ -2756,7 +2756,7 @@
     },
     "code": "SR",
     "currency": "SRD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇸🇷"
   },
   {
@@ -2812,7 +2812,7 @@
     },
     "code": "SX",
     "currency": "ANG",
-    "lumpSumsFrom": "NL",
+    "lumpSums": { "DE": { "lumpSumsFrom": "NL", "rates": [] } },
     "flag": "🇸🇽"
   },
   {
@@ -2852,7 +2852,7 @@
     },
     "code": "TC",
     "currency": "USD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇹🇨"
   },
   {
@@ -2879,7 +2879,7 @@
     },
     "code": "TF",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇹🇫"
   },
   {
@@ -2932,7 +2932,7 @@
     },
     "code": "TK",
     "currency": "NZD",
-    "lumpSumsFrom": "NZ",
+    "lumpSums": { "DE": { "lumpSumsFrom": "NZ", "rates": [] } },
     "flag": "🇹🇰"
   },
   {
@@ -3106,7 +3106,7 @@
     },
     "code": "UM",
     "currency": "USD",
-    "lumpSumsFrom": "US",
+    "lumpSums": { "DE": { "lumpSumsFrom": "US", "rates": [] } },
     "flag": "🇺🇲"
   },
   {
@@ -3178,7 +3178,7 @@
     },
     "code": "VC",
     "currency": "XCD",
-    "lumpSumsFrom": "TT",
+    "lumpSums": { "DE": { "lumpSumsFrom": "TT", "rates": [] } },
     "flag": "🇻🇨"
   },
   {
@@ -3205,7 +3205,7 @@
     },
     "code": "VG",
     "currency": "USD",
-    "lumpSumsFrom": "GB",
+    "lumpSums": { "DE": { "lumpSumsFrom": "GB", "rates": [] } },
     "flag": "🇻🇬"
   },
   {
@@ -3219,7 +3219,7 @@
     },
     "code": "VI",
     "currency": "USD",
-    "lumpSumsFrom": "US",
+    "lumpSums": { "DE": { "lumpSumsFrom": "US", "rates": [] } },
     "flag": "🇻🇮"
   },
   {
@@ -3259,7 +3259,7 @@
     },
     "code": "WF",
     "currency": "XPF",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇼🇫"
   },
   {
@@ -3299,7 +3299,7 @@
     },
     "code": "YT",
     "currency": "EUR",
-    "lumpSumsFrom": "FR",
+    "lumpSums": { "DE": { "lumpSumsFrom": "FR", "rates": [] } },
     "flag": "🇾🇹"
   },
   {

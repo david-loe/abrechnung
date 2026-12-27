@@ -275,18 +275,19 @@ export interface CountrySimple {
   currency?: CurrencyCode | null
 }
 
-export interface LumpSumWithSpecials extends LumpSum {
-  specials?: ({ city: string } & LumpSum)[]
-}
+export type GermanLumpSum = { catering8: number; catering24: number; overnight: number }
 
-export interface CountryLumpSum extends LumpSumWithSpecials {
-  validFrom: Date | string
-  validUntil: Date | string | null
+export type LumpSumWithSpecials<Rate> = Rate & { specials?: (Rate & { city: string })[] }
+
+export type DatedLumpSum<Rate> = LumpSumWithSpecials<Rate> & { validFrom: Date | string; validUntil: Date | string | null }
+
+export interface LumpSumTable<Rate> {
+  rates: DatedLumpSum<Rate>[]
+  lumpSumsFrom?: CountryCode | null
 }
 
 export interface Country extends CountrySimple {
-  lumpSums: CountryLumpSum[]
-  lumpSumsFrom?: string | null
+  lumpSums: { DE: LumpSumTable<GermanLumpSum> }
 }
 
 export interface ExchangeRate {
@@ -349,12 +350,24 @@ export interface HealthInsurance<idType extends _id = _id> {
   _id: idType
 }
 
+export const baseCountries = ['DE'] as const
+export const baseCurrencies = ['EUR'] as const
+export type BaseCountry = (typeof baseCountries)[number]
+export type BaseCurrency = (typeof baseCurrencies)[number]
+
+export interface SettlementSettings {
+  baseCountry: BaseCountry
+  baseCurrency: BaseCurrency
+}
+
+export const defaultSettlementSettings = { baseCountry: 'DE', baseCurrency: 'EUR' } as const satisfies SettlementSettings
+
 export interface OrganisationSimple<idType extends _id = _id> {
   name: string
   _id: idType
 }
 
-export interface OrganisationWithVatSettings<idType extends _id = _id> extends OrganisationSimple<idType> {
+export interface OrganisationWithVatSettings<idType extends _id = _id> extends OrganisationSimple<idType>, SettlementSettings {
   accountingSettings: { vatAccountingEnabled: boolean; vatRates: Pick<VatRate<idType>, 'rate'>[] }
 }
 
@@ -364,7 +377,7 @@ export interface ProjectSimple<idType extends _id = _id> {
   _id: idType
 }
 
-export interface ProjectSimpleWithName<idType extends _id = _id> extends ProjectSimple<idType> {
+export interface ProjectSimpleWithName<idType extends _id = _id> extends ProjectSimple<idType>, SettlementSettings {
   name?: string
 }
 
@@ -411,7 +424,9 @@ export interface VatRate<idType extends _id = _id> {
   inputTaxAccount?: LedgerAccount<idType> | null
 }
 
-export interface Organisation<idType extends _id = _id, dataType extends binary = binary> extends OrganisationSimple<idType> {
+export interface Organisation<idType extends _id = _id, dataType extends binary = binary>
+  extends OrganisationSimple<idType>,
+    SettlementSettings {
   subfolderPath: string
   accountingSettings: AccountingSettings<idType>
   reportEmail?: string | null
@@ -541,8 +556,7 @@ export interface TravelExpense<idType extends _id = _id, dataType extends binary
 
 export type TravelRecordType = 'stage' | 'expense'
 export type TravelRecord<idType extends _id = _id, dataType extends binary = binary> =
-  | Stage<idType, dataType>
-  | TravelExpense<idType, dataType>
+  Stage<idType, dataType> | TravelExpense<idType, dataType>
 
 export interface Comment<idType extends _id = _id, State extends AnyState = AnyState> {
   text: string
@@ -552,8 +566,7 @@ export interface Comment<idType extends _id = _id, State extends AnyState = AnyS
 }
 
 export type Transport =
-  | { type: (typeof transportTypesButOwnCar)[number] }
-  | { type: 'ownCar'; distance: number; distanceRefundType: DistanceRefundType }
+  { type: (typeof transportTypesButOwnCar)[number] } | { type: 'ownCar'; distance: number; distanceRefundType: DistanceRefundType }
 
 export interface TravelDayFullCountry<idType extends _id = _id> extends Omit<TravelDay<idType>, 'country'> {
   country: Country
@@ -964,10 +977,6 @@ export type PageOrientation = 'portrait' | 'landscape'
 export const cateringTypes = ['catering8', 'catering24'] as const
 export type CateringType = (typeof cateringTypes)[number]
 
-export const lumpsumTypes = ['overnight', ...cateringTypes] as const
-export type LumpsumType = (typeof lumpsumTypes)[number]
-export type LumpSum = { [key in LumpsumType]: number }
-
 export const textColors = ['black', 'white'] as const
 export type TextColor = (typeof textColors)[number]
 
@@ -1075,8 +1084,7 @@ export type AddUp<idType extends _id = _id, T extends AddUpTravel | AddUpReport 
   : AddUpBase<idType>
 
 export type FlatAddUp<idType extends _id = _id, T extends AddUpTravel | AddUpReport = AddUpTravel | AddUpReport> =
-  | AddUp<idType, T>
-  | (Omit<AddUp<idType, T>, 'project'> & { project: idType })
+  AddUp<idType, T> | (Omit<AddUp<idType, T>, 'project'> & { project: idType })
 
 export const emailRegex =
   /([-!#-'*+/-9=?A-Z^-~]+(\.[-!#-'*+/-9=?A-Z^-~]+)*|"(!#-[^-~ \t]|(\\[\t -~]))+")@[0-9A-Za-z]([0-9A-Za-z-]{0,61}[0-9A-Za-z])?(\.[0-9A-Za-z]([0-9A-Za-z-]{0,61}[0-9A-Za-z])?)+/
@@ -1088,11 +1096,13 @@ export const hexColorRegex = /^#([a-fA-F0-9]{6}|[a-fA-F0-9]{3})$/
 export const refStringRegex = /^[TEHA](-[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{3})+$/
 export const refStringRegexLax = /^[TEHA](-[0123456789ABCDEFGHJKMNPQRSTVWXYZILO]{3})+$/i
 
-export const baseCurrency: Currency = {
+export const euro: Currency = {
   _id: 'EUR',
   name: { de: 'Euro', en: 'euro', fr: 'euro', es: 'euro', ru: 'евро', kk: 'Еуро' },
   subunit: 'Cent',
   symbol: '€',
   flag: '🇪🇺'
 }
+export const baseCurrencyByCode: Record<BaseCurrency, Currency> = { EUR: euro }
+
 export const defaultLocale: Locale = 'de'

@@ -9,18 +9,20 @@
     :getOptionLabel="(option: AdvanceSimple) => option.name"
     :disabled="disabled"
     :multiple="multiple"
-    style="min-width: 160px">
+    style="min-width: 160px;">
     <template #option="{ name, budget, balance, project }">
       <div class="row align-items-center">
         <div class="col text-truncate">{{ `${name} [${project.identifier}]` }}</div>
-        <div class="col-auto px-1"><span>{{ formatter.money(balance, { useExchangeRate: false }) }}</span></div>
-        <div v-if="balance.amount !== budget.amount" class="col-auto px-1 opacity-75"><span>{{ formatter.money(budget) }}</span></div>
+        <div class="col-auto px-1"><span>{{ formatter.money(balance, project.baseCurrency, { useExchangeRate: false }) }}</span></div>
+        <div v-if="balance.amount !== budget.amount" class="col-auto px-1 opacity-75">
+          <span>{{ formatter.money(budget, project.baseCurrency) }}</span>
+        </div>
       </div>
     </template>
     <template #selected-option="{ name, balance, project }">
       <div class="row align-items-center">
-        <div class="col-auto text-truncate" style="max-width: 220px">{{ `${name} [${project.identifier}]` }}</div>
-        <div class="col-auto opacity-75"><span>{{ formatter.money(balance, { useExchangeRate: false }) }}</span></div>
+        <div class="col-auto text-truncate" style="max-width: 220px;">{{ `${name} [${project.identifier}]` }}</div>
+        <div class="col-auto opacity-75"><span>{{ formatter.money(balance, project.baseCurrency, { useExchangeRate: false }) }}</span></div>
       </div>
     </template>
     <template v-if="required" #search="{ attributes, events }">
@@ -91,7 +93,7 @@ function filter(options: AdvanceSimple[], search: string): AdvanceSimple[] {
   return options.filter(
     (option) =>
       option.name.toLowerCase().includes(term) ||
-      formatter.money(option.budget).includes(term) ||
+      formatter.money(option.budget, option.project.baseCurrency).includes(term) ||
       option.project.identifier.toString().includes(term)
   )
 }
@@ -177,5 +179,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

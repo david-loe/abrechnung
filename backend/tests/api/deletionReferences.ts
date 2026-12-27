@@ -29,7 +29,12 @@ const referenceCases: ReferenceCase[] = [
   { target: 'healthInsurance', source: 'users', field: 'settings.insurance', reference: (id) => ({ settings: { insurance: id } }) },
   { target: 'healthInsurance', source: 'healthcarecosts', field: 'insurance', reference: (id) => ({ historic: false, insurance: id }) },
   { target: 'organisation', source: 'users', field: 'settings.organisation', reference: (id) => ({ settings: { organisation: id } }) },
-  { target: 'country', source: 'countries', field: 'lumpSumsFrom', reference: (id) => ({ lumpSumsFrom: id }) },
+  {
+    target: 'country',
+    source: 'countries',
+    field: 'lumpSums.DE.lumpSumsFrom',
+    reference: (id) => ({ lumpSums: { DE: { lumpSumsFrom: id } } })
+  },
   { target: 'country', source: 'travels', field: 'days.country', reference: (id) => ({ historic: false, days: [{ country: id }] }) },
   { target: 'currency', source: 'countries', field: 'currency', reference: (id) => ({ currency: id }) },
   { target: 'currency', source: 'expensereports', field: 'currency', reference: (id) => ({ historic: false, currency: id }) },
@@ -47,6 +52,12 @@ const referenceCases: ReferenceCase[] = [
   }
 ]
 
+for (const source of ['organisations', 'projects']) {
+  referenceCases.push(
+    { target: 'country', source, field: 'baseCountry', reference: (id) => ({ baseCountry: id }) },
+    { target: 'currency', source, field: 'baseCurrency', reference: (id) => ({ baseCurrency: id }) }
+  )
+}
 for (const field of ['factorCateringLumpSumExceptions', 'factorOvernightLumpSumExceptions']) {
   referenceCases.push({ target: 'country', source: 'travelsettings', field, reference: (id) => ({ [field]: [id] }) })
 }
@@ -110,8 +121,8 @@ test.serial('a project with only historical references can be deleted', async (t
 })
 
 test.serial('a country whose sole reference is to its own lump sums can be deleted', async (t) => {
-  const countries = mongoose.connection.collection<{ _id: string; lumpSumsFrom: string }>('countries')
-  await countries.insertOne({ _id: countryCode, lumpSumsFrom: countryCode })
+  const countries = mongoose.connection.collection<{ _id: string; lumpSums: { DE: { lumpSumsFrom: string } } }>('countries')
+  await countries.insertOne({ _id: countryCode, lumpSums: { DE: { lumpSumsFrom: countryCode } } })
   t.teardown(async () => {
     await countries.deleteOne({ _id: countryCode })
   })

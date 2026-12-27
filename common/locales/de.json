@@ -69,7 +69,7 @@
     "rateLimitExceeded": "Anfrageratenlimit überschritten!",
     "reloadRequired": "Neuladen erforderlich",
     "reportCurrencyConflict": "Alle Auslagen und Vorschüsse müssen die gewählte Abrechnungswährung verwenden.",
-    "reportExchangeRatePending": "Der EUR-Gesamtbetrag erscheint, sobald der Wechselkurs für die Abrechnung feststeht.",
+    "reportExchangeRatePending": "Der {currency}-Gesamtbetrag erscheint, sobald der Wechselkurs für die Abrechnung feststeht.",
     "reviewBlockedByConflictsX": "Blockierende Konflikte: {X}.",
     "reviewBlockedByValidationErrorsX": "Behebe alle {X} Validierungsfehler, um einzureichen.",
     "reviewRequirementsNotMet": "Der Report kann noch nicht zur Prüfung eingereicht werden.",
@@ -94,6 +94,7 @@
     "XHasUnusedAdvance": "{X} hat noch einen Vorschuss der aktuell nicht verrechnet wird."
   },
   "csv": {
+    "baseCurrencyAmount": "Umgerechneter {currency}-Betrag",
     "cateringAmount": "Berechnete Verpflegungspauschale",
     "destinationCountry": "Reiseziel - Land",
     "destinationPlace": "Reiseziel - Ort",
@@ -103,7 +104,6 @@
     "endCountry": "Zielland",
     "endPlace": "Zielort",
     "endSpecial": "Zielort - Besonderheit",
-    "euroAmount": "Umgerechneter EUR-Betrag",
     "exchangeRate": "Wechselkurs",
     "exchangeRateDate": "Wechselkursdatum",
     "lastPlaceOfWorkCountry": "Letzter Tätigkeitsort - Land",
@@ -326,7 +326,7 @@
     "autoSelectAvailableAdvances": "Passende Vorschüsse automatisch auswählen",
     "backToApplicant": "Zurück zum Antragsteller",
     "balance": "Saldo",
-    "balanceInBaseCurrency": "Saldo in EUR",
+    "balanceInBaseCurrency": "Saldo in {currency}",
     "bankAccount": "Bankkonto",
     "bankDetails": "Bankverbindung",
     "bic": "BIC",

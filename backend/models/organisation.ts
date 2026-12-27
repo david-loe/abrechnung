@@ -1,4 +1,12 @@
-import { emailRegex, Organisation, TravelExpenseItem, travelExpenseItems } from 'abrechnung-common/types.js'
+import {
+  baseCountries,
+  baseCurrencies,
+  defaultSettlementSettings,
+  emailRegex,
+  Organisation,
+  TravelExpenseItem,
+  travelExpenseItems
+} from 'abrechnung-common/types.js'
 import { model, mongo, Query, Schema, Types } from 'mongoose'
 import { bankAccountSchema } from './bankAccount.js'
 import { populateSelected } from './helper.js'
@@ -11,6 +19,20 @@ export const organisationSchema = () => {
 
   return new Schema<Organisation<Types.ObjectId, mongo.Binary>>({
     name: { type: String, trim: true, required: true },
+    baseCountry: {
+      type: String,
+      enum: baseCountries,
+      required: true,
+      default: defaultSettlementSettings.baseCountry,
+      hide: baseCountries.length === 1
+    },
+    baseCurrency: {
+      type: String,
+      enum: baseCurrencies,
+      required: true,
+      default: defaultSettlementSettings.baseCurrency,
+      hide: baseCurrencies.length === 1
+    },
     reportEmail: { type: String, validate: emailRegex },
     a1CertificateEmail: { type: String, validate: emailRegex },
     accountingSettings: {

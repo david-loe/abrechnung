@@ -5,7 +5,14 @@ import { reportToCSV } from '../src/reportExport.js'
 describe('reportToCSV', () => {
   it('keeps foreign expense rows unconverted and adds an EUR summary', () => {
     const currency = { _id: 'USD' }
-    const project = { _id: 'project', identifier: 'P-1', name: 'Project', organisation: 'organisation' }
+    const project = {
+      _id: 'project',
+      identifier: 'P-1',
+      baseCountry: 'DE',
+      baseCurrency: 'EUR',
+      name: 'Project',
+      organisation: 'organisation'
+    }
     const report = {
       _id: 'report',
       name: 'Foreign expenses',
@@ -52,10 +59,12 @@ describe('reportToCSV', () => {
       ]
     } as unknown as ExpenseReport<string>
 
-    const csv = reportToCSV(report, [], 'en', (key) => key)
+    const csv = reportToCSV(report, [], 'en', (key, values) => (values ? `${key} ${values.currency}` : key))
 
     expect(csv).toContain('Taxi;Ride;2026-08-16;100.02;100.02;0;0;USD;;;;P-1;Travel;')
+    expect(csv).toContain('csv.baseCurrencyAmount EUR')
     expect(csv).toContain('csv.sections.summary')
+    expect(csv).toContain('labels.balanceInBaseCurrency EUR')
     expect(csv).toContain('P-1;100.02;40;60.02;USD;54.02')
   })
 })

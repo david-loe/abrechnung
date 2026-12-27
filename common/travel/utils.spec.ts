@@ -1,5 +1,5 @@
 import test from 'ava'
-import { baseCurrency, Category, Country, ProjectSimple, Stage } from '../types.js'
+import { Category, Country, euro, ProjectSimple, Stage } from '../types.js'
 import { getStagesInBounds, getStagesOutOfBounds } from './utils.js'
 
 const project = { _id: 'project', name: 'Project', identifier: 'project', organisation: 'organisation' } as ProjectSimple<string>
@@ -8,7 +8,7 @@ const category = { _id: 'category', name: 'Category' } as Category<string>
 const countryDE: Country = {
   _id: 'DE',
   name: { de: 'Deutschland', en: 'Germany', fr: 'Allemagne', es: 'Alemania', ru: 'Германия', kk: 'Германия' },
-  lumpSums: []
+  lumpSums: { DE: { rates: [] } }
 }
 
 function createStage(_id: string, departure: string, arrival: string): Stage<string> {
@@ -21,7 +21,7 @@ function createStage(_id: string, departure: string, arrival: string): Stage<str
     transport: { type: 'otherTransport' },
     cost: {
       positions: [{ _id: `${_id}-position`, kind: 'manual', grossAmount: 0, vatRate: 0, project, category }],
-      currency: baseCurrency,
+      currency: euro,
       date: new Date('2024-01-01T00:00:00Z'),
       receipts: []
     },

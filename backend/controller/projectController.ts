@@ -16,7 +16,7 @@ import { Controller, GetterQuery, SetterBody } from './controller.js'
 import { AuthorizationError } from './error.js'
 import { AuthenticatedExpressRequest } from './types.js'
 
-type ProjectBody = Omit<SetterBody<IProject<Types.ObjectId>>, 'parentProject' | 'projectReviewer'> & {
+type ProjectBody = Omit<SetterBody<IProject<Types.ObjectId>>, 'parentProject' | 'projectReviewer' | 'baseCountry' | 'baseCurrency'> & {
   parentProject?: Types.ObjectId | null
   projectReviewer?: Types.ObjectId | null
 }
@@ -65,6 +65,8 @@ export class ProjectController extends Controller {
       projection: {
         identifier: 1,
         organisation: 1,
+        baseCountry: 1,
+        baseCurrency: 1,
         ...(!userHasExtendedAccess && settings.onlyShowProjectNamesOnAssigned ? {} : { name: 1 })
       },
       sort: { identifier: 1 }

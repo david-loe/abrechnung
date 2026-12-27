@@ -31,7 +31,7 @@
           <span class="text-danger">*</span>
         </label>
         <CurrencySelector id="expenseFormCurrency" v-model="formExpense.cost.currency" :disabled="disabled" :required="true" />
-        <ExpenseTotal :cost="formExpense.cost" :saved-cost="expense?.cost" />
+        <ExpenseTotal :base-currency="defaultProject.baseCurrency" :cost="formExpense.cost" :saved-cost="expense?.cost" />
       </div>
       <div class="col">
         <label for="invoiceDateInput" class="form-label">
@@ -96,7 +96,7 @@
 </template>
 
 <script lang="ts" setup>
-import { baseCurrency, Expense, ProjectSimple } from 'abrechnung-common/types.js'
+import { baseCurrencyByCode, Expense, ProjectSimpleWithName } from 'abrechnung-common/types.js'
 import { PropType, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CostPositionsEditor from '@/components/elements/CostPositionsEditor.vue'
@@ -127,7 +127,7 @@ const props = defineProps({
   showPrevButton: { type: Boolean, default: false },
   showNextButton: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
-  defaultProject: { type: Object as PropType<ProjectSimple<string>>, required: true }
+  defaultProject: { type: Object as PropType<ProjectSimpleWithName<string>>, required: true }
 })
 
 const formExpense = ref(input())
@@ -135,7 +135,11 @@ const { confirmNavigation, resetInitialValue } = useUnsavedChangesGuard(formExpe
 const fileUploadRef = useTemplateRef('fileUpload')
 
 function defaultExpense() {
-  return { description: '', cost: { positions: [], currency: baseCurrency, receipts: [], date: '' }, note: undefined }
+  return {
+    description: '',
+    cost: { positions: [], currency: baseCurrencyByCode[props.defaultProject.baseCurrency], receipts: [], date: '' },
+    note: undefined
+  }
 }
 function clear() {
   fileUploadRef.value?.clear()

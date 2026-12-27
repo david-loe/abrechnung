@@ -7,7 +7,13 @@ const invoiceDate = '2024-02-15'
 
 export async function testExpenseTotal(browser, origin) {
   const { context, state, close } = await browserFixture(browser)
-  const project = { _id: '000000000000000000000031', identifier: 'Project A', organisation: '000000000000000000000032' }
+  const project = {
+    _id: '000000000000000000000031',
+    identifier: 'Project A',
+    baseCountry: 'DE',
+    baseCurrency: 'EUR',
+    organisation: '000000000000000000000032'
+  }
   const report = {
     _id: '000000000000000000000030',
     reference: 12345,
@@ -29,6 +35,7 @@ export async function testExpenseTotal(browser, origin) {
     const params = new URL(route.request().url()).searchParams
     requests.push(params.get('date'))
     assert.equal(params.get('currency'), 'USD')
+    assert.equal(params.get('baseCurrency'), 'EUR')
     const date = params.get('date')
     if (date === '2024-02-16') await delayedRate.promise
     const rates = { [invoiceDate]: 0.5, '2024-02-16': 2, '2024-02-17': 1 }

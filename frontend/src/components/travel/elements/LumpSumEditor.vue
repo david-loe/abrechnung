@@ -97,7 +97,7 @@
       </div>
       <div class="col-auto">
         <span v-if="isCalculatingLumpSumsSum" class="spinner-border spinner-border-sm ms-1 me-3"></span>
-        <span v-else class="text-secondary"> {{ formatter.money(lumpSumsSum) }}</span>
+        <span v-else class="text-secondary"> {{ formatter.money(lumpSumsSum, travel.project.baseCurrency) }}</span>
       </div>
     </div>
 
@@ -111,7 +111,7 @@
 <script lang="ts" setup>
 import { TravelCalculator } from 'abrechnung-common/travel/calculator.js'
 import { meals, Place, Travel, TravelDay, TravelSettings } from 'abrechnung-common/types.js'
-import { getLumpSumsSum, mergeDeep } from 'abrechnung-common/utils/scripts.js'
+import { getLumpSumsSum } from 'abrechnung-common/utils/scripts.js'
 import { computed, PropType, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatter } from '../../../formatter.js'
@@ -128,7 +128,10 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   travelSettings: { type: Object as PropType<TravelSettings>, required: true },
-  travelCalculator: { type: Object as PropType<TravelCalculator>, required: true }
+  travelCalculator: {
+    type: Object as PropType<Pick<TravelCalculator, 'calculateDays' | 'getProfessionalShare' | 'validator'>>,
+    required: true
+  }
 })
 const emit = defineEmits<{ save: [days: TravelDay<string>[], lastPlaceOfWork: Travel['lastPlaceOfWork']]; cancel: [] }>()
 
@@ -139,53 +142,57 @@ const isCalculatingLumpSumsSum = ref(false)
 const localDays = ref<TravelDay<string>[]>([])
 const hasTravelValidationErrors = computed(() => props.travelCalculator.validator.getCalculationBlockingResults(props.travel).length > 0)
 
-setup(props.travel)
-if (hasTravelValidationErrors.value) {
-  setLumpSumsSumToNaN()
-} else {
-  void updateLumpSumsSum(localDays.value)
-}
-
-function setup(travel: Travel<string>) {
-  setLocalDays(travel.days)
-  lastPlaceOfWorkList.value = getLastPaceOfWorkList(travel)
-  if (props.travel.lastPlaceOfWork) {
+watch(
+  () => props.travel,
+  (travel) => {
+    localDays.value = travel.days.map((day) => ({ ...day, cateringRefund: { ...day.cateringRefund } }))
+    lastPlaceOfWorkList.value = getLastPlaceOfWorkList(travel)
     localLastPlaceOfWork.value = lastPlaceOfWorkList.value.find(
-      (lpow) => lpow.country._id === props.travel.lastPlaceOfWork?.country._id && lpow.special === props.travel.lastPlaceOfWork?.special
+      (place) => place.country._id === travel.lastPlaceOfWork?.country._id && place.special === travel.lastPlaceOfWork?.special
     )
-  }
-}
-function setLumpSumsSumToNaN() {
-  lumpSumsSum.value = { amount: Number.NaN }
-}
-function setLocalDays(days: TravelDay<string>[]) {
-  const newDays: TravelDay<string>[] = []
-  for (const day of days) {
-    newDays.push(mergeDeep({}, day))
-  }
-  localDays.value = newDays
-}
-async function updateLumpSumsSum(days: TravelDay<string>[]) {
-  if (hasTravelValidationErrors.value) {
-    setLumpSumsSumToNaN()
-    return
-  }
-  isCalculatingLumpSumsSum.value = true
-  try {
-    const newCalculatedDays = await props.travelCalculator.calculateDays(
-      props.travel.stages,
-      localLastPlaceOfWork.value,
-      props.travel.destinationPlace,
-      days
-    )
-    await props.travelCalculator.addCateringRefunds(newCalculatedDays, props.travel.stages, Boolean(props.travel.claimSpouseRefund))
-    await props.travelCalculator.addOvernightRefunds(newCalculatedDays, props.travel.stages, Boolean(props.travel.claimSpouseRefund))
-    lumpSumsSum.value = getLumpSumsSum(newCalculatedDays)
-  } finally {
-    isCalculatingLumpSumsSum.value = false
-  }
-}
-function getLastPaceOfWorkList(travelObj: Travel) {
+  },
+  { immediate: true }
+)
+
+const dayInputs = computed(() =>
+  localDays.value.map(({ date, purpose, cateringRefund, overnightRefund }) => ({
+    date,
+    purpose,
+    cateringRefund: { ...cateringRefund },
+    overnightRefund
+  }))
+)
+
+watch(
+  [dayInputs, localLastPlaceOfWork, hasTravelValidationErrors],
+  async ([days, lastPlaceOfWork, hasErrors], _, onCleanup) => {
+    if (hasErrors) {
+      lumpSumsSum.value = { amount: Number.NaN }
+      isCalculatingLumpSumsSum.value = false
+      return
+    }
+
+    let current = true
+    onCleanup(() => {
+      current = false
+    })
+    isCalculatingLumpSumsSum.value = true
+    try {
+      const preview = await props.travelCalculator.calculateDays({ ...props.travel, lastPlaceOfWork, days })
+      if (!current) return
+      lumpSumsSum.value = getLumpSumsSum(preview)
+      for (const [index, day] of localDays.value.entries()) {
+        const { country, special, lumpSums } = preview[index]
+        Object.assign(day, { country, special, lumpSums })
+      }
+    } finally {
+      if (current) isCalculatingLumpSumsSum.value = false
+    }
+  },
+  { immediate: true }
+)
+
+function getLastPlaceOfWorkList(travelObj: Travel) {
   const list: Omit<Place, 'place'>[] = []
   function add(place: Place, list: Omit<Place, 'place'>[]) {
     let found = false
@@ -227,43 +234,6 @@ function setAll(type: LumpSums, value: boolean) {
     }
   }
 }
-watch(
-  () => props.travel,
-  () => setup(props.travel)
-)
-
-watch(localLastPlaceOfWork, async (newLastPlace) => {
-  if (hasTravelValidationErrors.value) {
-    setLumpSumsSumToNaN()
-    return
-  }
-  setLocalDays(
-    await props.travelCalculator.calculateDays(props.travel.stages, newLastPlace, props.travel.destinationPlace, localDays.value)
-  )
-})
-
-watch(
-  localDays,
-  async (newLocalDays) => {
-    await updateLumpSumsSum(newLocalDays)
-  },
-  { deep: true }
-)
-
-watch(hasTravelValidationErrors, async (hasErrors) => {
-  if (hasErrors) {
-    setLumpSumsSumToNaN()
-    return
-  }
-  setLocalDays(
-    await props.travelCalculator.calculateDays(
-      props.travel.stages,
-      localLastPlaceOfWork.value,
-      props.travel.destinationPlace,
-      localDays.value
-    )
-  )
-})
 </script>
 
 <style scoped>

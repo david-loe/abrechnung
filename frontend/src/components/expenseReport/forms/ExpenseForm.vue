@@ -35,7 +35,7 @@
           v-model="formExpense.cost.currency"
           :disabled="disabled || Boolean(report.currency)"
           :required="true" />
-        <ExpenseTotal :cost="formExpense.cost" :saved-cost="expense?.cost" :report="report" />
+        <ExpenseTotal :base-currency="defaultProject.baseCurrency" :cost="formExpense.cost" :saved-cost="expense?.cost" :report="report" />
       </div>
       <div class="col">
         <label for="invoiceDateInput" class="form-label">
@@ -101,7 +101,7 @@
 </template>
 
 <script lang="ts" setup>
-import { baseCurrency, Category, Expense, ExpenseReport, ProjectSimple } from 'abrechnung-common/types.js'
+import { baseCurrencyByCode, Category, Expense, ExpenseReport, ProjectSimpleWithName } from 'abrechnung-common/types.js'
 import { PropType, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CostPositionsEditor from '@/components/elements/CostPositionsEditor.vue'
@@ -132,7 +132,7 @@ const props = defineProps({
   showPrevButton: { type: Boolean, default: false },
   showNextButton: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
-  defaultProject: { type: Object as PropType<ProjectSimple<string>>, required: true },
+  defaultProject: { type: Object as PropType<ProjectSimpleWithName<string>>, required: true },
   category: { type: Object as PropType<Category<string>> },
   report: { type: Object as PropType<ExpenseReport<string>>, required: true }
 })
@@ -144,7 +144,12 @@ const fileUploadRef = useTemplateRef('fileUpload')
 function defaultExpense() {
   return {
     description: '',
-    cost: { positions: [], currency: props.report.currency ?? baseCurrency, receipts: [], date: '' },
+    cost: {
+      positions: [],
+      currency: props.report.currency ?? baseCurrencyByCode[props.defaultProject.baseCurrency],
+      receipts: [],
+      date: ''
+    },
     note: undefined
   }
 }

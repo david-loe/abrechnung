@@ -35,7 +35,7 @@
 </template>
 
 <script lang="ts" setup>
-import { AdvanceSimple, baseCurrency, idDocumentToId } from 'abrechnung-common/types.js'
+import { AdvanceSimple, idDocumentToId } from 'abrechnung-common/types.js'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Advance from '@/components/advance/Advance.vue'
@@ -48,7 +48,7 @@ const props = defineProps<{ advance: AdvanceSimple<string>; loading: boolean }>(
 const comment = ref(undefined as string | null | undefined)
 const bookingRemark = ref(undefined as string | null | undefined)
 const exchangeRateDate = ref<Date | string | null>(props.advance.exchangeRateDate || new Date())
-const isForeignCurrency = computed(() => idDocumentToId(props.advance.budget.currency) !== baseCurrency._id)
+const isForeignCurrency = computed(() => idDocumentToId(props.advance.budget.currency) !== props.advance.project.baseCurrency)
 
 const emit = defineEmits<{
   decision: [
@@ -69,5 +69,3 @@ watch(
   }
 )
 </script>
-
-<style></style>

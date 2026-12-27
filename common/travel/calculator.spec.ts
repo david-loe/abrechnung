@@ -1,11 +1,12 @@
 import test from 'ava'
-import { baseCurrency, Country, CountryCode, DocumentFile, Stage, TravelSettings, TravelState } from '../types.js'
+import { Country, CountryCode, DocumentFile, defaultSettlementSettings, euro, Stage, TravelSettings, TravelState } from '../types.js'
 import { TravelCalculator } from './calculator.js'
+import { GermanTravelRules } from './rules/de.js'
 import travelSettings from './travelSettings.js'
 import { combineTravelValidationResults, TravelValidator } from './validator.js'
 
 function createSetup(overrides: Partial<TravelSettings<string>> = {}) {
-  const project = { _id: 'p1', name: 'P', identifier: '1', organisation: 'o1', balance: { amount: 0 } }
+  const project = { _id: 'p1', name: 'P', identifier: '1', ...defaultSettlementSettings, organisation: 'o1', balance: { amount: 0 } }
   const category = {
     _id: 'c1',
     name: 'Travel',
@@ -16,26 +17,34 @@ function createSetup(overrides: Partial<TravelSettings<string>> = {}) {
   }
   const ownCarCost = (date: Date) => ({
     positions: [{ _id: `p-${date.toISOString()}`, kind: 'ownCar' as const, grossAmount: 0, vatRate: 0, project, category }],
-    currency: baseCurrency,
+    currency: euro,
     date,
     receipts: []
   })
   const countryDE: Country = {
     _id: 'DE',
     name: { de: 'Deutschland', en: '', fr: '', es: '', ru: '', kk: '' },
-    lumpSums: [
-      { validFrom: new Date('2020-01-01'), validUntil: null, catering8: 10, catering24: 20, overnight: 30 },
-      { validFrom: new Date('2019-01-01'), validUntil: new Date('2019-12-31'), catering8: 99, catering24: 99, overnight: 99 }
-    ]
+    lumpSums: {
+      DE: {
+        rates: [
+          { validFrom: new Date('2020-01-01'), validUntil: null, catering8: 10, catering24: 20, overnight: 30 },
+          { validFrom: new Date('2019-01-01'), validUntil: new Date('2019-12-31'), catering8: 99, catering24: 99, overnight: 99 }
+        ]
+      }
+    }
   }
 
   const countryFR: Country = {
     _id: 'FR',
     name: { de: 'Frankreich', en: '', fr: '', es: '', ru: '', kk: '' },
-    lumpSums: [
-      { validFrom: new Date('2020-01-01'), validUntil: new Date('2999-12-31'), catering8: 12, catering24: 24, overnight: 40 },
-      { validFrom: new Date('3000-01-01'), validUntil: null, catering8: 99, catering24: 99, overnight: 99 }
-    ]
+    lumpSums: {
+      DE: {
+        rates: [
+          { validFrom: new Date('2020-01-01'), validUntil: new Date('2999-12-31'), catering8: 12, catering24: 24, overnight: 40 },
+          { validFrom: new Date('3000-01-01'), validUntil: null, catering8: 99, catering24: 99, overnight: 99 }
+        ]
+      }
+    }
   }
 
   const countries: Record<CountryCode, Country> = { DE: countryDE, FR: countryFR }
@@ -114,7 +123,7 @@ function createSetup(overrides: Partial<TravelSettings<string>> = {}) {
     reference: 1
   }
 
-  return { tc, validator, stages, days, travel }
+  return { tc, rules: new GermanTravelRules(getCountryById, settings), validator, stages, days, travel }
 }
 
 test('getProgress returns 100 when stages cover approved period', (t) => {
@@ -124,8 +133,8 @@ test('getProgress returns 100 when stages cover approved period', (t) => {
 })
 
 test('getBorderCrossings detects all crossings', (t) => {
-  const { tc, stages } = createSetup()
-  const b = tc.getBorderCrossings(stages)
+  const { rules, stages } = createSetup()
+  const b = rules.getBorderCrossings(stages)
   t.deepEqual(
     b.map((x) => x.country._id),
     ['DE', 'FR', 'DE']
@@ -133,16 +142,16 @@ test('getBorderCrossings detects all crossings', (t) => {
 })
 
 test('getDays creates entries for each day and keeps flags', (t) => {
-  const { tc, stages, days } = createSetup()
-  const res = tc.getDays(stages, days)
+  const { rules, stages, days } = createSetup()
+  const res = rules.getDays(stages, days)
   t.is(res.length, 2)
   t.false(res[1].overnightRefund)
   t.is(res[1].purpose, 'private')
 })
 
 test('calculateDays assigns countries per day', async (t) => {
-  const { tc, stages, travel } = createSetup()
-  const res = await tc.calculateDays(stages, travel.lastPlaceOfWork, travel.destinationPlace, travel.days)
+  const { tc, travel } = createSetup()
+  const res = await tc.calculateDays(travel)
   t.deepEqual(
     res.map((d) => d.country._id),
     ['FR', 'FR']
@@ -163,7 +172,7 @@ test('calc computes refunds and costs', async (t) => {
 
 test('calc rounds overnight refunds with decimal multiplication', async (t) => {
   const { tc, travel } = createSetup({ factorOvernightLumpSum: 0.5 })
-  travel.destinationPlace.country.lumpSums[0].overnight = 2.01
+  travel.destinationPlace.country.lumpSums.DE.rates[0].overnight = 2.01
 
   const { result, conflicts } = await tc.calc(travel)
 
@@ -174,8 +183,8 @@ test('calc rounds overnight refunds with decimal multiplication', async (t) => {
 test('calc rounds catering refunds after decimal subtraction before factor application', async (t) => {
   const { tc, travel } = createSetup({ factorCateringLumpSum: 0.5 })
   travel.days[0].cateringRefund = { breakfast: false, lunch: true, dinner: true }
-  travel.destinationPlace.country.lumpSums[0].catering8 = 2.01
-  travel.destinationPlace.country.lumpSums[0].catering24 = 5
+  travel.destinationPlace.country.lumpSums.DE.rates[0].catering8 = 2.01
+  travel.destinationPlace.country.lumpSums.DE.rates[0].catering24 = 5
 
   const { result, conflicts } = await tc.calc(travel)
 
@@ -371,4 +380,32 @@ test('combineTravelValidationResults combines country-change paths into one conf
 
   t.is(countryChangeConflicts.length, 1)
   t.deepEqual(countryChangeConflicts[0].reference?.index, [0, 1])
+})
+
+test('German rules use the destination city rate through its last day in both preview and settlement', async (t) => {
+  const { tc, travel } = createSetup()
+  const country = travel.destinationPlace.country
+  const rate = country.lumpSums.DE.rates[0]
+  rate.validUntil = '2023-01-01'
+  rate.specials = [{ city: 'Paris', catering8: 25, catering24: 40, overnight: 75 }]
+  travel.stages[0].endLocation.special = 'Paris'
+  travel.stages[1].startLocation.special = 'Paris'
+  const trip = { ...travel, lastPlaceOfWork: { country, special: 'Paris' } }
+  const preview = await tc.calculateDays(trip)
+  const { result, conflicts } = await tc.calc(trip)
+  t.deepEqual(conflicts, [])
+  t.is(preview[0].lumpSums.catering.refund.amount, 9)
+  t.is(preview[0].lumpSums.overnight.refund.amount, 75)
+  t.deepEqual(result.days, preview)
+})
+
+test('German destination references stay in the German table and reject cycles', async (t) => {
+  const { tc, travel } = createSetup()
+  travel.destinationPlace.country.lumpSums.DE.lumpSumsFrom = 'DE'
+  const days = await tc.calculateDays(travel)
+  t.is(days[0].country._id, 'FR')
+  t.is(days[0].lumpSums.catering.refund.amount, 2)
+  t.is(days[0].lumpSums.overnight.refund.amount, 30)
+  travel.destinationPlace.country.lumpSums.DE.lumpSumsFrom = 'FR'
+  await t.throwsAsync(tc.calculateDays(travel), { message: /No valid lumpSum/ })
 })

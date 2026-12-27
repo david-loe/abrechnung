@@ -4,14 +4,14 @@ import {
   AddUp,
   AddUpReport,
   AddUpTravel,
-  BaseCurrencyMoney,
-  baseCurrency,
+  BaseCurrency,
+  baseCurrencyByCode,
   binary,
   Cost,
   CostPosition,
+  Currency,
   ExpenseReport,
   FlatAddUp,
-  HealthCareCost,
   HexColor,
   idDocumentToId,
   Locale,
@@ -155,10 +155,6 @@ export function getDayList(startDate: Date | string | number, endDate: Date | st
   return days
 }
 
-export function baseCurrencyMoneyToMoney(basic: BaseCurrencyMoney): Money {
-  return Object.assign({ currency: baseCurrency }, basic)
-}
-
 function normalizeRoundedAmount(amount: Big.BigSource) {
   const rounded = new Big(amount).round(2, Big.roundHalfUp).toNumber()
   return Object.is(rounded, -0) ? 0 : rounded
@@ -236,7 +232,13 @@ export function getTotalBaseCurrencyBalance(report: Pick<ExpenseReport, 'addUp' 
   return report.currency && typeof report.exchangeRate === 'number' ? multiplyAmountAndRound(balance, report.exchangeRate) : balance
 }
 
-export function getAddUpTableData(formatter: Formatter, addUps: AddUp<_id>[], withLumpSums = false, exchangeRate?: number | null) {
+export function getAddUpTableData(
+  formatter: Formatter,
+  addUps: AddUp<_id>[],
+  baseCurrency: BaseCurrency,
+  withLumpSums = false,
+  exchangeRate?: number | null
+) {
   const hasAdvance = addUps.some((addUp) => addUp.advance.amount > 0)
   const showExpenses = withLumpSums || hasAdvance
   const summary: string[][] = []
@@ -280,17 +282,17 @@ export function getAddUpTableData(formatter: Formatter, addUps: AddUp<_id>[], wi
   if (typeof exchangeRate === 'number') {
     summary.push([
       'labels.balanceInBaseCurrency',
-      ...addUps.map((addUp) => formatter.baseCurrency(multiplyAmountAndRound(addUp.balance.amount, exchangeRate)))
+      ...addUps.map((addUp) => formatter.currency(multiplyAmountAndRound(addUp.balance.amount, exchangeRate), baseCurrency))
     ])
   }
   return summary
 }
 
-export function getBaseCurrencyAmount(a: Money): number {
+export function getBaseCurrencyAmount(a: Money, baseCurrency: BaseCurrency) {
   let amount = 0
   if (a.amount !== null) {
     const currency = idDocumentToId(a.currency)
-    if (currency === baseCurrency._id) {
+    if (currency === baseCurrency) {
       amount = a.amount
     } else if (a.exchangeRate && typeof a.exchangeRate.amount === 'number') {
       amount = a.exchangeRate.amount
@@ -326,41 +328,34 @@ export function getCostPositionNetAmount(
 
 export function getCostPositionBaseCurrencyAmount(
   cost: Pick<Cost, 'currency' | 'exchangeRate'>,
-  position: Pick<CostPosition, 'grossAmount'>
+  position: Pick<CostPosition, 'grossAmount'>,
+  baseCurrency: BaseCurrency
 ) {
-  if (idDocumentToId(cost.currency) === baseCurrency._id) return position.grossAmount
+  if (idDocumentToId(cost.currency) === baseCurrency) return position.grossAmount
   return cost.exchangeRate ? multiplyAmountAndRound(position.grossAmount, cost.exchangeRate.rate) : 0
 }
 
 export function getCostPositionBaseCurrencyVatAmount(
   cost: Pick<Cost, 'currency' | 'exchangeRate'>,
   position: Pick<CostPosition, 'grossAmount' | 'vatRate' | 'vatAmountOverride'>,
-  vatAccountingEnabled: boolean
+  vatAccountingEnabled: boolean,
+  baseCurrency: BaseCurrency
 ) {
   const vatAmount = getCostPositionVatAmount(position, vatAccountingEnabled)
-  if (idDocumentToId(cost.currency) === baseCurrency._id) return vatAmount
+  if (idDocumentToId(cost.currency) === baseCurrency) return vatAmount
   return cost.exchangeRate ? multiplyAmountAndRound(vatAmount, cost.exchangeRate.rate) : 0
 }
 
-export function getCostBaseCurrencyAmount(cost: Pick<Cost, 'currency' | 'exchangeRate' | 'positions'>) {
-  return roundAmount(cost.positions.reduce((sum, position) => sumAmounts(sum, getCostPositionBaseCurrencyAmount(cost, position)), 0))
+export function getCostBaseCurrencyAmount(cost: Pick<Cost, 'currency' | 'exchangeRate' | 'positions'>, baseCurrency: BaseCurrency) {
+  return roundAmount(
+    cost.positions.reduce((sum, position) => sumAmounts(sum, getCostPositionBaseCurrencyAmount(cost, position, baseCurrency)), 0)
+  )
 }
 
-function defaultAddUp<idType extends _id>(projectId: idType, withLumpSums: true): FlatAddUp<idType, Travel<idType, binary>>
-function defaultAddUp<idType extends _id>(
-  projectId: idType,
-  withLumpSums: false,
-  currency?: ExpenseReport['currency']
-): FlatAddUp<idType, ExpenseReport<idType, binary> | HealthCareCost<idType, binary>>
-function defaultAddUp<idType extends _id>(projectId: idType, withLumpSums: boolean, currency?: ExpenseReport['currency']): FlatAddUp<idType>
-function defaultAddUp<idType extends _id>(
-  projectId: idType,
-  withLumpSums = false,
-  currency: ExpenseReport['currency'] = baseCurrency
-): FlatAddUp<idType> {
+function defaultAddUp<idType extends _id>(projectId: idType, withLumpSums: boolean, currency: Currency) {
   return {
     project: projectId,
-    currency: currency ?? baseCurrency,
+    currency,
     balance: { amount: 0 },
     total: { amount: 0 },
     advance: { amount: 0 },
@@ -376,8 +371,8 @@ function addToAddUps<idType extends _id>(
   add: number,
   key: 'advance' | 'expenses' | 'lumpSums',
   project: ProjectSimple<idType> | undefined | null,
-  isTravel = false,
-  currency = baseCurrency
+  isTravel: boolean,
+  currency: Currency
 ): void {
   if (project) {
     const projectId = idDocumentToId(project)
@@ -409,44 +404,49 @@ function addToAddUps<idType extends _id>(
   }
 }
 
-function addTravelExpensesSum<idType extends _id>(travel: AddUpTravel, addUps: FlatAddUp<idType, AddUpTravel>[]) {
+function addTravelExpensesSum<idType extends _id>(travel: AddUpTravel, addUps: FlatAddUp<idType, AddUpTravel>[], currency: Currency) {
   for (const stage of travel.stages) {
     for (const position of stage.cost.positions) {
-      let add = getCostPositionBaseCurrencyAmount(stage.cost, position)
+      let add = getCostPositionBaseCurrencyAmount(stage.cost, position, travel.project.baseCurrency)
       if (stage.purpose === 'mixed' && typeof travel.professionalShare === 'number') {
         add = multiplyAmount(add, travel.professionalShare)
       }
-      addToAddUps(addUps, add, 'expenses', position.project, true)
+      addToAddUps(addUps, add, 'expenses', position.project, true, currency)
     }
   }
   for (const expense of travel.expenses) {
     for (const position of expense.cost.positions) {
-      let add = getCostPositionBaseCurrencyAmount(expense.cost, position)
+      let add = getCostPositionBaseCurrencyAmount(expense.cost, position, travel.project.baseCurrency)
       if (expense.purpose === 'mixed' && typeof travel.professionalShare === 'number') {
         add = multiplyAmount(add, travel.professionalShare)
       }
-      addToAddUps(addUps, add, 'expenses', position.project, true)
+      addToAddUps(addUps, add, 'expenses', position.project, true, currency)
     }
   }
 }
 
 export function addUp<idType extends _id, T extends AddUpTravel | AddUpReport>(report: T): FlatAddUp<idType, T>[] {
   const isTravel = reportIsTravel(report)
-  const reportCurrency = !isTravel && report.currency ? report.currency : baseCurrency
+  const reportCurrency = !isTravel && report.currency ? report.currency : baseCurrencyByCode[report.project.baseCurrency]
   const addUps = [defaultAddUp(idDocumentToId(report.project), isTravel, reportCurrency) as FlatAddUp<idType, T>]
   if (isTravel) {
     ;(addUps[0] as FlatAddUp<idType, Travel<_id, binary>>).lumpSums = getLumpSumsSum(report.days)
-    addTravelExpensesSum(report, addUps as FlatAddUp<idType, Travel<_id, binary>>[])
+    addTravelExpensesSum(report, addUps as FlatAddUp<idType, Travel<_id, binary>>[], reportCurrency)
   } else {
     for (const expense of report.expenses) {
       for (const position of expense.cost.positions) {
-        const amount = report.currency ? position.grossAmount : getCostPositionBaseCurrencyAmount(expense.cost, position)
+        const amount = report.currency
+          ? position.grossAmount
+          : getCostPositionBaseCurrencyAmount(expense.cost, position, report.project.baseCurrency)
         addToAddUps(addUps, amount, 'expenses', position.project, isTravel, reportCurrency)
       }
     }
   }
   for (const approvedAdvance of report.advances) {
-    const amount = !isTravel && report.currency ? approvedAdvance.balance.amount : getBaseCurrencyAmount(approvedAdvance.balance)
+    const amount =
+      !isTravel && report.currency
+        ? approvedAdvance.balance.amount
+        : getBaseCurrencyAmount(approvedAdvance.balance, report.project.baseCurrency)
     addToAddUps(addUps, amount, 'advance', approvedAdvance.project, isTravel, reportCurrency)
   }
   for (const addUp of addUps) {

@@ -1,3 +1,4 @@
+import type { SpecialLumpSums } from 'abrechnung-common/travel/lumpSums.js'
 import {
   Category,
   Country,
@@ -112,7 +113,7 @@ class APP_LOADER {
             this.withProgress(this.loadRequired<HealthInsurance<string>[]>('healthInsurance')),
             this.withProgress(this.loadRequired<OrganisationWithVatSettings<string>[]>('organisation')),
             this.withProgress(this.loadRequired<Category<string>[]>('category')),
-            this.withProgress(this.loadRequired<Record<string, string[]>>('specialLumpSums')),
+            this.withProgress(this.loadRequired<SpecialLumpSums>('specialLumpSums')),
             this.withProgress(this.loadRequired<DisplaySettings<string>>('displaySettings')),
             this.withProgress(this.loadRequired<PrinterSettings<string>>('printerSettings'))
           ]),
@@ -253,7 +254,7 @@ function setData(appData: APP_DATA, endpoint: APP_DATA_ENDPOINTS, newData: unkno
       appData.categories = newData as Category<string>[]
       break
     case 'specialLumpSums':
-      appData.specialLumpSums = newData as Record<string, string[]>
+      appData.specialLumpSums = newData as SpecialLumpSums
       break
     case 'displaySettings':
       appData.displaySettings = newData as DisplaySettings<string>

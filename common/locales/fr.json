@@ -69,7 +69,7 @@
     "rateLimitExceeded": "Limite de taux de requêtes dépassée !",
     "reloadRequired": "Rafraîchissement requis",
     "reportCurrencyConflict": "Tous les frais et avances doivent utiliser la devise sélectionnée pour le décompte.",
-    "reportExchangeRatePending": "Le total en EUR s’affichera une fois le taux de change du rapport fixé.",
+    "reportExchangeRatePending": "Le total en {currency} s’affichera une fois le taux de change du rapport fixé.",
     "reviewBlockedByConflictsX": "Conflits bloquants : {X}.",
     "reviewBlockedByValidationErrorsX": "Corrigez les {X} erreurs de validation avant de soumettre.",
     "reviewRequirementsNotMet": "Le rapport ne peut pas encore être soumis pour examen.",
@@ -94,6 +94,7 @@
     "XHasUnusedAdvance": "{X} a encore une avance qui n’est actuellement pas imputée."
   },
   "csv": {
+    "baseCurrencyAmount": "Montant converti en {currency}",
     "cateringAmount": "Indemnité de repas calculée",
     "destinationCountry": "Destination - pays",
     "destinationPlace": "Destination - lieu",
@@ -103,7 +104,6 @@
     "endCountry": "Pays de destination",
     "endPlace": "Lieu de destination",
     "endSpecial": "Destination - lieu spécial",
-    "euroAmount": "Montant converti en EUR",
     "exchangeRate": "Taux de change",
     "exchangeRateDate": "Date du taux de change",
     "lastPlaceOfWorkCountry": "Dernier lieu d'activité - pays",
@@ -326,7 +326,7 @@
     "autoSelectAvailableAdvances": "Sélectionner automatiquement les avances correspondantes",
     "backToApplicant": "Retour au demandeur",
     "balance": "Solde",
-    "balanceInBaseCurrency": "Solde en EUR",
+    "balanceInBaseCurrency": "Solde en {currency}",
     "bankAccount": "Compte bancaire",
     "bankDetails": "Coordonnées bancaires",
     "bic": "BIC",

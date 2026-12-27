@@ -28,7 +28,7 @@
       <tr>
         <th scope="row">{{ t('labels.budget') }}</th>
         <td>
-          <span class="tnum"><ConvertedMoney :money="advance.budget" /></span>
+          <span class="tnum"><ConvertedMoney :base-currency="advance.project.baseCurrency" :money="advance.budget" /></span>
         </td>
       </tr>
       <tr v-if="isForeignCurrency">
@@ -45,7 +45,7 @@
         <td>
           <div class="mb-1" v-for="(report, index) in advance.offsetAgainst" :key="index">
             <small>
-              <span class="me-2 tnum"><ConvertedMoney :money="report" /></span>
+              <span class="me-2 tnum"><ConvertedMoney :base-currency="advance.project.baseCurrency" :money="report" /></span>
               <i
                 v-if="APP_DATA && report.type !== 'offsetEntry'"
                 :class="`bi bi-${APP_DATA.displaySettings.reportTypeIcons[getReportTypeFromModelName(report.type)]} me-1`"></i>
@@ -57,7 +57,7 @@
       <tr v-if="advance.state >= AdvanceState.APPROVED">
         <th scope="row">{{ t('labels.balance') }}</th>
         <td>
-          <span class="tnum"><ConvertedMoney :money="advance.balance" /></span>
+          <span class="tnum"><ConvertedMoney :base-currency="advance.project.baseCurrency" :money="advance.balance" /></span>
         </td>
       </tr>
       <tr v-if="advance.receivedOn">
@@ -88,13 +88,13 @@
       v-if="advance.state >= State.BOOKABLE"
       class="btn btn-primary ms-auto"
       @click="
-      showFile({
-        endpoint: `${props.endpointPrefix}advance/report`,
-        params: { _id: advance._id },
-        filename: `${advance.name}.pdf`,
-        isDownloading: isDownloadingFn()
-      })
-    "
+        showFile({
+          endpoint: `${props.endpointPrefix}advance/report`,
+          params: { _id: advance._id },
+          filename: `${advance.name}.pdf`,
+          isDownloading: isDownloadingFn()
+        })
+      "
       :title="t('labels.report')"
       :disabled="Boolean(isDownloading)">
       <span v-if="isDownloading" class="spinner-border spinner-border-sm"></span>
@@ -104,7 +104,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { AdvanceSimple, AdvanceState, baseCurrency, getReportTypeFromModelName, idDocumentToId, State } from 'abrechnung-common/types.js'
+import { AdvanceSimple, AdvanceState, getReportTypeFromModelName, idDocumentToId, State } from 'abrechnung-common/types.js'
 import { computed, PropType, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ConvertedMoney from '@/components/elements/ConvertedMoney.vue'
@@ -123,7 +123,7 @@ const props = defineProps({
 
 const isDownloading = ref('')
 const isDownloadingFn = () => isDownloading
-const isForeignCurrency = computed(() => idDocumentToId(props.advance.budget.currency) !== baseCurrency._id)
+const isForeignCurrency = computed(() => idDocumentToId(props.advance.budget.currency) !== props.advance.project.baseCurrency)
 const exchangeRate = computed(() => props.advance.budget.exchangeRate?.rate)
 
 await APP_LOADER.loadData()

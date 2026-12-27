@@ -62,10 +62,11 @@ export async function sendReportViaMail(
       let totalSum = ''
       if (reportIsAdvance(report)) {
         subject = subject + i18n.t('labels.advance', { lng })
-        totalSum = formatter.baseCurrency(report.budget.amount)
+        totalSum = formatter.money(report.budget, report.project.baseCurrency)
       } else {
-        totalSum = formatter.baseCurrency(
-          reportIsExpenseReport(report) ? getTotalBaseCurrencyBalance(report) : getTotalBalance(report.addUp)
+        totalSum = formatter.currency(
+          reportIsExpenseReport(report) ? getTotalBaseCurrencyBalance(report) : getTotalBalance(report.addUp),
+          report.project.baseCurrency
         )
         if (reportIsTravel(report)) {
           subject = subject + i18n.t('labels.travel', { lng })

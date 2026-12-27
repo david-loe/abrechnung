@@ -1,7 +1,6 @@
 import {
   AddUp,
   AdvanceBase,
-  baseCurrency,
   Comment,
   ExpenseReport,
   ExpenseReportState,
@@ -38,14 +37,7 @@ const expenseReportSchema = () =>
   new Schema<ExpenseReport<Types.ObjectId, mongo.Binary>, Model<ExpenseReport<Types.ObjectId, mongo.Binary>>, Methods>(
     Object.assign(requestBaseSchema(expenseReportStates, ExpenseReportState.IN_WORK, 'ExpenseReport', true, false), {
       category: { type: Schema.Types.ObjectId, ref: 'Category', default: null },
-      currency: {
-        type: String,
-        ref: 'Currency',
-        validate: {
-          validator: (value: string | null | undefined) => !value || value !== baseCurrency._id,
-          message: 'baseCurrencyNotAllowed'
-        }
-      },
+      currency: { type: String, ref: 'Currency' },
       exchangeRateDate: {
         type: Date,
         validate: { validator: (value: Date | string | number) => Date.now() >= new Date(value).valueOf(), message: 'futureNotAllowed' }
@@ -122,13 +114,18 @@ schema.methods.calculateExchangeRates = async function () {
       this.exchangeRate = null
       return
     }
-    const conversion = await currencyConverter.convert(this.exchangeRateDate, 1, idDocumentToId(this.currency).toString())
+    const conversion = await currencyConverter.convert(
+      this.exchangeRateDate,
+      1,
+      idDocumentToId(this.currency).toString(),
+      this.project.baseCurrency
+    )
     this.exchangeRate = conversion?.rate ?? null
     return
   }
   const promiseList = []
   for (const expense of this.expenses) {
-    promiseList.push(currencyConverter.addCostExchangeRate(expense.cost, expense.cost.date as Date))
+    promiseList.push(currencyConverter.addCostExchangeRate(expense.cost, expense.cost.date as Date, this.project.baseCurrency))
   }
   await Promise.all(promiseList)
 }
@@ -143,29 +140,32 @@ schema.methods.addComment = function () {
   }
 }
 
-schema.pre('validate', function () {
+schema.pre('validate', async function () {
+  const validatePositions = this.isNew || this.isModified('expenses') || this.isModified('project')
   this.addComment()
-})
-
-schema.pre('validate', async function () {
-  if (!this.isNew && !this.isModified('expenses')) return
-  const issues = await getCostPositionValidationIssues(
-    this.expenses.map(({ cost }) => cost),
-    'ExpenseReport',
-    true,
-    false
-  )
-  for (const issue of issues) {
-    this.invalidate(`expenses.${issue.path.replace(/^(\d+)\./, '$1.cost.')}`, issue.message)
+  if (!this.populated('project')) await this.populate('project')
+  if (!this.project) {
+    this.invalidate('project', 'invalidProject')
+    return
   }
-})
-
-schema.pre('validate', async function () {
+  if (validatePositions) {
+    const issues = await getCostPositionValidationIssues(
+      this.expenses.map(({ cost }) => cost),
+      this.project.baseCurrency,
+      'ExpenseReport',
+      true,
+      false
+    )
+    for (const issue of issues) {
+      this.invalidate(`expenses.${issue.path.replace(/^(\d+)\./, '$1.cost.')}`, issue.message)
+    }
+  }
   if (!this.currency) {
     this.exchangeRateDate = undefined
     this.exchangeRate = undefined
   } else {
     const currency = idDocumentToId(this.currency).toString()
+    if (currency === this.project.baseCurrency) this.invalidate('currency', 'baseCurrencyNotAllowed')
     for (const [index, expense] of this.expenses.entries()) {
       if (idDocumentToId(expense.cost.currency).toString() !== currency) {
         this.invalidate(`expenses.${index}.cost.currency`, 'reportCurrencyMismatch')

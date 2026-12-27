@@ -49,7 +49,7 @@
           v-model="formStage.startLocation"
           :disabled="disabled"
           :required="true"
-          :withSpecialLumpSumInput="true" />
+          :base-country="defaultProject.baseCountry" />
       </div>
       <div class="col">
         <label for="stageFormEndLocation" class="form-label">
@@ -61,7 +61,7 @@
           v-model="formStage.endLocation"
           :disabled="disabled"
           :required="true"
-          :withSpecialLumpSumInput="true" />
+          :base-country="defaultProject.baseCountry" />
       </div>
     </div>
 
@@ -108,7 +108,7 @@
               ' (' +
               props.travelSettings.distanceRefunds[distanceRefundType as DistanceRefundType] +
               ' ' +
-              baseCurrency.symbol +
+              ruleCurrency.symbol +
               '/km)'
             }}
           </option>
@@ -254,8 +254,9 @@
 </template>
 
 <script lang="ts" setup>
+import { travelRules } from 'abrechnung-common/travel/rules.js'
 import {
-  baseCurrency,
+  baseCurrencyByCode,
   Category,
   CostPosition,
   CountrySimple,
@@ -263,7 +264,7 @@ import {
   DocumentFile,
   distanceRefundTypes,
   Place,
-  ProjectSimple,
+  ProjectSimpleWithName,
   Stage,
   TravelSettings,
   transportTypes
@@ -307,13 +308,14 @@ const props = defineProps({
   showPrevButton: { type: Boolean, default: false },
   showNextButton: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
-  defaultProject: { type: Object as PropType<ProjectSimple<string>>, required: true }
+  defaultProject: { type: Object as PropType<ProjectSimpleWithName<string>>, required: true }
 })
 
 const { t } = useI18n()
 
 const fileUploadRef = useTemplateRef('fileUpload')
 
+const ruleCurrency = computed(() => travelRules[props.defaultProject.baseCountry].currency)
 const formStage = ref(input())
 const { confirmNavigation, resetInitialValueAfterUpdate } = useUnsavedChangesGuard(formStage)
 const hasCostAmount = computed(() =>
@@ -360,7 +362,7 @@ function defaultStage() {
     endLocation: undefined as Place | undefined,
     midnightCountries: [],
     transport: { type: 'otherTransport', distance: null, distanceRefundType: distanceRefundTypes[0] },
-    cost: { positions: [defaultCostPosition()], currency: baseCurrency, receipts: [], date: '' },
+    cost: { positions: [defaultCostPosition()], currency: baseCurrencyByCode[props.defaultProject.baseCurrency], receipts: [], date: '' },
     purpose: 'professional',
     note: undefined
   }
@@ -468,7 +470,7 @@ watch(
           category: oldPosition?.category
         }
       ]
-      formStage.value.cost.currency = baseCurrency
+      formStage.value.cost.currency = ruleCurrency.value
     } else if (formStage.value.cost.positions.some(({ kind }) => kind === 'ownCar')) {
       formStage.value.cost.positions = [defaultCostPosition(formStage.value.cost.positions[0])]
     }

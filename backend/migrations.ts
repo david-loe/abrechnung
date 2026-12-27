@@ -1,4 +1,4 @@
-import { baseCurrency, ReportModelName, travelExpenseItems } from 'abrechnung-common/types.js'
+import { euro, ReportModelName, travelExpenseItems } from 'abrechnung-common/types.js'
 import { divideAmount, multiplyAmountAndRound, roundAmount, subtractAmounts, sumAmounts } from 'abrechnung-common/utils/scripts.js'
 import mongoose, { type Types } from 'mongoose'
 import semver from 'semver'
@@ -10,6 +10,27 @@ const reportCollections: Record<ReportModelName, string> = {
   ExpenseReport: 'expensereports',
   HealthCareCost: 'healthcarecosts',
   Advance: 'advances'
+}
+
+// Run before the first rate synchronization, including on an unversioned development upgrade.
+export async function initializeSettlementSettings(connection = mongoose.connection) {
+  for (const name of ['organisations', 'projects']) {
+    await connection
+      .collection(name)
+      .updateMany(
+        { baseCountry: { $exists: false }, baseCurrency: { $exists: false } },
+        { $set: { baseCountry: 'DE', baseCurrency: 'EUR' } }
+      )
+  }
+  await connection.collection('countries').updateMany({ $or: [{ lumpSums: { $type: 'array' } }, { lumpSums: null }] }, [
+    // A nested $set would add DE to every element of the old array.
+    {
+      $replaceWith: {
+        $mergeObjects: ['$$ROOT', { lumpSums: { DE: { rates: { $ifNull: ['$lumpSums', []] }, lumpSumsFrom: '$lumpSumsFrom' } } }]
+      }
+    },
+    { $unset: 'lumpSumsFrom' }
+  ])
 }
 
 export async function initializeReferenceCounters() {
@@ -93,7 +114,7 @@ export async function checkForMigrations() {
           for (const field of ['expenses', 'stages']) {
             for (const [index, entry] of (report[field] ?? []).entries()) {
               const cost = entry.cost
-              if (!cost || Array.isArray(cost.positions) || cost.currency === baseCurrency._id) continue
+              if (!cost || Array.isArray(cost.positions) || cost.currency === euro._id) continue
               const location = `${collectionName}/${report._id}/${field}/${index}/cost`
               normalizeLegacyExchangeRate(cost.amount ?? 0, cost.exchangeRate, location)
               if (cost.amount && cost.exchangeRate?.amount == null) {
@@ -104,7 +125,7 @@ export async function checkForMigrations() {
         }
       }
       for await (const advance of mongoose.connection.collection('advances').find({ 'balance.currency': { $exists: false } })) {
-        if (advance.budget.currency === baseCurrency._id) continue
+        if (advance.budget.currency === euro._id) continue
         const location = `advances/${advance._id}`
         const converted = convertLegacyAdvance(
           { budget: advance.budget, balance: advance.balance, offsetAgainst: advance.offsetAgainst },
@@ -235,7 +256,7 @@ export async function checkForMigrations() {
                   ? travelCategoryId
                   : expenseCategoryId
             if (!Array.isArray(cost.positions)) {
-              if (cost.currency !== baseCurrency._id) {
+              if (cost.currency !== euro._id) {
                 cost.exchangeRate = normalizeLegacyExchangeRate(
                   cost.amount ?? 0,
                   cost.exchangeRate,
@@ -269,7 +290,7 @@ export async function checkForMigrations() {
               const cost = { ...stage.cost }
               const project = stage.project ?? report.project
               if (!Array.isArray(cost.positions)) {
-                if (cost.currency !== baseCurrency._id) {
+                if (cost.currency !== euro._id) {
                   cost.exchangeRate = normalizeLegacyExchangeRate(
                     cost.amount ?? 0,
                     cost.exchangeRate,
@@ -340,7 +361,7 @@ export async function checkForMigrations() {
             .collection(collectionName)
             .updateMany(
               { addUp: { $elemMatch: { currency: { $exists: false } } } },
-              { $set: { 'addUp.$[entry].currency': baseCurrency._id } },
+              { $set: { 'addUp.$[entry].currency': euro._id } },
               { arrayFilters: [{ 'entry.currency': { $exists: false } }] }
             )
         )
@@ -356,17 +377,16 @@ export async function checkForMigrations() {
       // The balance currency is written atomically with all converted amounts.
       // Its presence makes retries safe, including after a partial failure.
       for await (const advance of advances.find({ 'balance.currency': { $exists: false } })) {
-        const currency = advance.budget.currency || baseCurrency._id
-        const converted = currency === baseCurrency._id ? undefined : convertLegacyAdvance(advance, `advances/${advance._id}`)
-        const normalizedRate = currency === baseCurrency._id ? advance.budget.exchangeRate : converted?.exchangeRate
-        const exchangeRateFor = (amount: number) =>
-          currency === baseCurrency._id || !normalizedRate ? null : { ...normalizedRate, amount }
+        const currency = advance.budget.currency || euro._id
+        const converted = currency === euro._id ? undefined : convertLegacyAdvance(advance, `advances/${advance._id}`)
+        const normalizedRate = currency === euro._id ? advance.budget.exchangeRate : converted?.exchangeRate
+        const exchangeRateFor = (amount: number) => (currency === euro._id || !normalizedRate ? null : { ...normalizedRate, amount })
         await advances.updateOne(
           { _id: advance._id, 'balance.currency': { $exists: false } },
           {
             $set: {
               ...(normalizedRate ? { 'budget.exchangeRate': normalizedRate } : {}),
-              ...(currency !== baseCurrency._id ? { exchangeRateDate: advance.budget.exchangeRate?.date ?? advance.createdAt } : {}),
+              ...(currency !== euro._id ? { exchangeRateDate: advance.budget.exchangeRate?.date ?? advance.createdAt } : {}),
               balance: {
                 amount: converted ? converted.balance : advance.balance.amount,
                 currency,
@@ -498,7 +518,7 @@ function migrateSummaries(summary: LegacySummary | LegacySummary[], project: unk
   return (Array.isArray(summary) ? summary : [summary]).map((entry) => ({
     ...entry,
     project: entry.project ?? project,
-    currency: entry.currency ?? baseCurrency._id,
+    currency: entry.currency ?? euro._id,
     advance: entry.advance ?? { amount: 0 },
     negativeTotal: entry.negativeTotal ?? sumAmounts(entry.expenses.amount, entry.lumpSums?.amount ?? 0) < 0,
     advanceOverflow: entry.advanceOverflow ?? entry.total.amount < (entry.advance?.amount ?? 0)

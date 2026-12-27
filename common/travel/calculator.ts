@@ -1,61 +1,13 @@
-import {
-  _id,
-  baseCurrency,
-  binary,
-  CateringType,
-  Country,
-  CountryCode,
-  CountryLumpSum,
-  CountrySimple,
-  LumpSum,
-  LumpsumType,
-  Place,
-  Stage,
-  Travel,
-  TravelDay,
-  TravelDayFullCountry,
-  TravelExpense,
-  TravelSettings
-} from '../types.js'
-import {
-  datetimeToDate,
-  getDayList,
-  getDiffInDays,
-  multiplyAmount,
-  multiplyAmountAndRound,
-  subtractAmounts,
-  sumAmounts
-} from '../utils/scripts.js'
+import type { _id, binary, Country, CountryCode, Stage, Travel, TravelDay, TravelExpense, TravelSettings } from '../types.js'
+import { getDiffInDays } from '../utils/scripts.js'
+import { type DayInput, type GetCountry, type TravelRuleInput, travelRules } from './rules.js'
 import { TravelValidator } from './validator.js'
 
-interface InputTravelDay extends Omit<TravelDay<_id>, 'country' | 'special' | 'lumpSums' | '_id'> {}
+type DayCalculation<Id extends _id = _id> = TravelRuleInput<Id> & Pick<Travel<Id>, 'project'>
 
-interface InputTravel
-  extends Omit<
-    Travel<_id, binary>,
-    | 'days'
-    | 'progress'
-    | 'professionalShare'
-    | 'name'
-    | '_id'
-    | 'addUp'
-    | 'advances'
-    | 'owner'
-    | 'editor'
-    | 'project'
-    | 'createdAt'
-    | 'updatedAt'
-    | 'history'
-    | 'historic'
-    | 'comments'
-    | 'state'
-    | 'log'
-    | 'reason'
-  > {
-  days: InputTravelDay[]
-  progress?: Travel<_id, binary>['progress']
-  professionalShare?: Travel<_id, binary>['professionalShare']
-}
+type InputTravel = DayCalculation &
+  Pick<Travel, 'startDate' | 'endDate' | 'expenses'> &
+  Partial<Pick<Travel, 'progress' | 'professionalShare'>>
 
 interface CalcedTravel {
   days: TravelDay<_id>[]
@@ -64,41 +16,45 @@ interface CalcedTravel {
 }
 
 export class TravelCalculator {
-  getCountryById: (id: CountryCode) => Promise<Country>
-  lumpSumCalculator!: LumpSumCalculator
-  validator: TravelValidator
-  travelSettings!: TravelSettings<_id>
+  readonly validator: TravelValidator
   stagesCompareFn = (a: Stage<_id, binary>, b: Stage<_id, binary>) => new Date(a.departure).valueOf() - new Date(b.departure).valueOf()
   expensesCompareFn = (a: TravelExpense<_id, binary>, b: TravelExpense<_id, binary>) =>
     new Date(a.cost.date || 0).valueOf() - new Date(b.cost.date || 0).valueOf()
 
-  constructor(getCountryById: (id: CountryCode) => Promise<Country>, travelSettings: TravelSettings<_id>) {
-    this.getCountryById = getCountryById
-    this.lumpSumCalculator = new LumpSumCalculator(this.getCountryById, travelSettings.fallbackLumpSumCountry)
-    this.validator = new TravelValidator(travelSettings)
-    this.updateSettings(travelSettings)
+  constructor(
+    private readonly getCountry: GetCountry,
+    private readonly settings: TravelSettings
+  ) {
+    this.validator = new TravelValidator(settings)
   }
 
-  async calc<T extends InputTravel = InputTravel>(travel: T) {
+  async calc<T extends InputTravel>(travel: T) {
     this.sort(travel)
     const conflicts = this.validator.getCalculationBlockingResults(travel)
     travel.progress = this.getProgress(travel)
-    travel.days = await this.calculateDays(travel.stages, travel.lastPlaceOfWork, travel.destinationPlace, travel.days)
+    const rules = this.createRules(travel)
+    rules.addRefundsForOwnCar(travel.stages)
+    travel.days = await rules.calculateDays(travel, conflicts.length === 0)
     travel.professionalShare = this.getProfessionalShare(travel.days)
-
-    const outTravel = travel as T & CalcedTravel
-    this.addRefundsForOwnCar(outTravel.stages)
-    if (conflicts.length === 0) {
-      await this.addCateringRefunds(outTravel.days, travel.stages, Boolean(travel.claimSpouseRefund))
-      await this.addOvernightRefunds(outTravel.days, travel.stages, Boolean(travel.claimSpouseRefund))
-    }
-    return { result: outTravel, conflicts }
+    return { result: travel as T & CalcedTravel, conflicts }
   }
 
-  updateSettings(travelSettings: TravelSettings<_id>) {
-    this.travelSettings = travelSettings
-    this.validator.updateSettings(travelSettings)
-    this.lumpSumCalculator.setFallBackLumpSumCountry(travelSettings.fallbackLumpSumCountry)
+  private createRules({ project }: DayCalculation) {
+    const Rules = travelRules[project.baseCountry]
+    if (Rules.currency._id !== project.baseCurrency) throw new Error('Travel allowance currency must match the project base currency')
+    const countries = new Map<CountryCode, Promise<Country>>()
+    return new Rules((code) => {
+      let country = countries.get(code)
+      if (!country) {
+        country = this.getCountry(code)
+        countries.set(code, country)
+      }
+      return country
+    }, this.settings)
+  }
+
+  calculateDays<Id extends _id>(travel: DayCalculation<Id>) {
+    return this.createRules(travel).calculateDays(travel, true)
   }
 
   sort(travel: InputTravel) {
@@ -118,297 +74,7 @@ export class TravelCalculator {
     return 0
   }
 
-  getDefaultLastPlaceOfWork(
-    stages: Stage<_id, binary>[],
-    destinationPlace: Travel<_id, binary>['destinationPlace']
-  ): Travel<_id, binary>['lastPlaceOfWork'] {
-    if (this.travelSettings.defaultLastPlaceOfWork === 'destinationPlace') {
-      return { country: destinationPlace.country }
-    } else if (this.travelSettings.defaultLastPlaceOfWork === 'lastEndLocation' && stages.length > 0) {
-      const lpow: Travel<_id, binary>['lastPlaceOfWork'] = { country: stages[stages.length - 1].endLocation.country }
-      if (stages[stages.length - 1].endLocation.special) {
-        lpow.special = stages[stages.length - 1].endLocation.special
-      }
-      return lpow
-    }
-    return null
-  }
-
-  getDays(stages: Stage<_id, binary>[], oldDays?: InputTravelDay[]) {
-    if (stages.length > 0) {
-      const days = getDayList(stages[0].departure, stages[stages.length - 1].arrival)
-      const newDays: {
-        date: Date
-        lumpSums: TravelDay<_id>['lumpSums']
-        cateringRefund: TravelDay<_id>['cateringRefund']
-        purpose: TravelDay<_id>['purpose']
-        overnightRefund: TravelDay<_id>['overnightRefund']
-      }[] = days.map((d) => {
-        return {
-          date: d,
-          lumpSums: { overnight: { refund: { amount: 0 } }, catering: { refund: { amount: 0 }, type: 'catering8' } },
-          cateringRefund: { breakfast: true, lunch: true, dinner: true },
-          overnightRefund: true,
-          purpose: 'professional'
-        }
-      })
-      if (oldDays) {
-        for (const oldDay of oldDays) {
-          for (const newDay of newDays) {
-            if (new Date(oldDay.date).valueOf() - new Date(newDay.date).valueOf() === 0) {
-              newDay.cateringRefund = oldDay.cateringRefund
-              newDay.purpose = oldDay.purpose
-              newDay.overnightRefund = oldDay.overnightRefund
-              break
-            }
-          }
-        }
-      }
-
-      return newDays
-    }
-    return []
-  }
-
-  getBorderCrossings(stages: Stage<_id, binary>[]) {
-    const borderCrossings: { date: Date; country: { _id: CountryCode }; special?: string }[] = []
-    if (stages.length > 0) {
-      const startCountry = stages[0].startLocation.country
-      borderCrossings.push({ date: new Date(stages[0].departure), country: startCountry })
-
-      for (let i = 0; i < stages.length; i++) {
-        const stage = stages[i]
-        // Country Change (or special change)
-        if (
-          stage.startLocation &&
-          stage.endLocation &&
-          (stage.startLocation.country._id !== stage.endLocation.country._id || stage.startLocation.special !== stage.endLocation.special)
-        ) {
-          // More than 1 night
-          if (getDiffInDays(stage.departure, stage.arrival) > 1) {
-            if (['ownCar', 'otherTransport'].indexOf(stage.transport.type) !== -1) {
-              if (stage.midnightCountries) borderCrossings.push(...(stage.midnightCountries as { date: Date; country: CountrySimple }[]))
-            } else if (stage.transport.type === 'airplane') {
-              borderCrossings.push({
-                date: new Date(new Date(stage.departure).valueOf() + 86_400_000),
-                country: { _id: this.travelSettings.secondNightOnAirplaneLumpSumCountry }
-              })
-            } else if (stage.transport.type === 'shipOrFerry') {
-              borderCrossings.push({
-                date: new Date(new Date(stage.departure).valueOf() + 86_400_000),
-                country: { _id: this.travelSettings.secondNightOnShipOrFerryLumpSumCountry }
-              })
-            }
-          }
-          borderCrossings.push({ date: new Date(stage.arrival), country: stage.endLocation.country, special: stage.endLocation.special })
-        }
-      }
-    }
-    return borderCrossings
-  }
-
-  getDateOfLastPlaceOfWork(
-    stages: Stage<_id, binary>[],
-    lastPlaceOfWork: Travel<_id, binary>['lastPlaceOfWork'],
-    destinationPlace: Travel<_id, binary>['destinationPlace']
-  ) {
-    let date: Date | null = null
-    let sameCountryDate: Date | null = null
-    const lpow = lastPlaceOfWork ?? this.getDefaultLastPlaceOfWork(stages, destinationPlace)
-    if (lpow) {
-      for (let i = stages.length - 1; i >= 0; i--) {
-        if (stages[i].endLocation.country._id === lpow.country._id) {
-          if (!sameCountryDate) {
-            sameCountryDate = datetimeToDate(stages[i].arrival)
-          }
-          if (stages[i].endLocation.special === lpow.special) {
-            date = datetimeToDate(stages[i].arrival)
-            break
-          }
-        }
-        if (stages[i].startLocation.country._id === lpow.country._id) {
-          if (!sameCountryDate) {
-            sameCountryDate = datetimeToDate(stages[i].departure)
-          }
-          if (stages[i].startLocation.special === lpow.special) {
-            date = datetimeToDate(stages[i].departure)
-            break
-          }
-        }
-      }
-    }
-    date = date ?? sameCountryDate
-    if (date) {
-      return { date, lastPlaceOfWork: lpow as Omit<Place, 'place'> }
-    }
-    return null
-  }
-
-  async calculateDays<idType extends _id = _id>(
-    stages: Stage<idType, binary>[],
-    lastPlaceOfWork: Travel<idType, binary>['lastPlaceOfWork'],
-    destinationPlace: Travel<idType, binary>['destinationPlace'],
-    oldDays?: InputTravelDay[]
-  ) {
-    const borderCrossings: { date: Date; country: Country; special?: string }[] = []
-
-    for (const borderX of this.getBorderCrossings(stages)) {
-      borderCrossings.push({ date: borderX.date, country: await this.getCountryById(borderX.country._id), special: borderX.special })
-    }
-    const days = this.getDays(stages, oldDays)
-    let bXIndex = 0
-    for (const day of days) {
-      while (
-        bXIndex < borderCrossings.length - 1 &&
-        day.date.valueOf() + 86_400_000 - 1 - borderCrossings[bXIndex + 1].date.valueOf() > 0
-      ) {
-        bXIndex++
-      }
-      ;(day as Partial<TravelDayFullCountry<idType>>).country = borderCrossings[bXIndex].country
-      ;(day as Partial<TravelDayFullCountry<idType>>).special = borderCrossings[bXIndex].special
-    }
-
-    // change days according to last place of work
-    const dateOfLastPlaceOfWork = this.getDateOfLastPlaceOfWork(stages, lastPlaceOfWork, destinationPlace)
-
-    if (dateOfLastPlaceOfWork) {
-      for (const day of days) {
-        if (day.date.valueOf() >= dateOfLastPlaceOfWork.date.valueOf()) {
-          ;(day as Partial<TravelDayFullCountry<idType>>).country = await this.getCountryById(
-            dateOfLastPlaceOfWork.lastPlaceOfWork.country._id
-          )
-          ;(day as Partial<TravelDayFullCountry<idType>>).special = dateOfLastPlaceOfWork.lastPlaceOfWork.special
-        }
-      }
-    }
-
-    return days as TravelDayFullCountry<idType>[]
-  }
-
-  async getCateringRefund(day: TravelDayFullCountry<_id>, type: CateringType, claimSpouseRefund: boolean) {
-    const result: TravelDay<_id>['lumpSums']['catering'] = { type, refund: { amount: 0 } }
-    const lumpSum = await this.lumpSumCalculator.getLumpSum(day.country, new Date(day.date), day.special)
-    const amount = lumpSum[result.type]
-    let cut = 0
-    if (!day.cateringRefund.breakfast) cut = sumAmounts(cut, this.travelSettings.lumpSumCut.breakfast)
-    if (!day.cateringRefund.lunch) cut = sumAmounts(cut, this.travelSettings.lumpSumCut.lunch)
-    if (!day.cateringRefund.dinner) cut = sumAmounts(cut, this.travelSettings.lumpSumCut.dinner)
-
-    const afterCut = Math.max(0, subtractAmounts(amount, multiplyAmountAndRound(lumpSum.catering24, cut)))
-    result.refund.amount = multiplyAmountAndRound(
-      afterCut,
-      (this.travelSettings.factorCateringLumpSumExceptions as string[]).indexOf(day.country._id) === -1
-        ? this.travelSettings.factorCateringLumpSum
-        : 1
-    )
-
-    if (this.travelSettings.allowSpouseRefund && claimSpouseRefund) {
-      result.refund.amount = multiplyAmount(result.refund.amount, 2)
-    }
-    return result
-  }
-
-  getTotalTravelLengthMS(stages: Stage<_id, binary>[]) {
-    let totalTravelLength = 0
-    if (stages.length > 0) {
-      totalTravelLength = new Date(stages[stages.length - 1].arrival).valueOf() - new Date(stages[0].departure).valueOf()
-    }
-    return totalTravelLength
-  }
-
-  async addCateringRefunds(days: TravelDay<_id>[], stages: Stage<_id, binary>[], claimSpouseRefund: boolean) {
-    const totalTravelLength = this.getTotalTravelLengthMS(stages)
-    const H24 = 86_400_000
-    const H8 = 28_800_000
-    // Mehrtägige Reise
-    if (totalTravelLength > H24) {
-      for (let i = 0; i < days.length; i++) {
-        const day = days[i] as TravelDayFullCountry<_id>
-        if (day.purpose === 'professional') {
-          let refundType: LumpsumType | null = 'catering24'
-          if (i === 0 || i === days.length - 1) {
-            refundType = 'catering8'
-          }
-          if (refundType) {
-            day.lumpSums.catering = await this.getCateringRefund(day, refundType, claimSpouseRefund)
-          }
-        }
-      }
-    } else if (totalTravelLength > H8) {
-      // "Eintägige" Reise
-      if (days.length === 2) {
-        const day1Length = new Date(days[1].date).valueOf() - new Date(stages[0].departure).valueOf()
-        const day2Length = new Date(stages[stages.length - 1].arrival).valueOf() - new Date(days[1].date).valueOf()
-        if (day1Length > H8 && day2Length > H8) {
-          if (days[0].purpose === 'professional') {
-            days[0].lumpSums.catering = await this.getCateringRefund(days[0] as TravelDayFullCountry<_id>, 'catering8', claimSpouseRefund)
-          }
-          if (days[1].purpose === 'professional') {
-            days[1].lumpSums.catering = await this.getCateringRefund(days[1] as TravelDayFullCountry<_id>, 'catering8', claimSpouseRefund)
-          }
-        } else if (day1Length > H8) {
-          if (days[0].purpose === 'professional') {
-            days[0].lumpSums.catering = await this.getCateringRefund(days[0] as TravelDayFullCountry<_id>, 'catering8', claimSpouseRefund)
-          }
-        } else if (day2Length > H8) {
-          if (days[1].purpose === 'professional') {
-            days[1].lumpSums.catering = await this.getCateringRefund(days[1] as TravelDayFullCountry<_id>, 'catering8', claimSpouseRefund)
-          }
-        } else {
-          if (day1Length >= day2Length) {
-            if (days[0].purpose === 'professional') {
-              days[0].lumpSums.catering = await this.getCateringRefund(days[0] as TravelDayFullCountry<_id>, 'catering8', claimSpouseRefund)
-            }
-          } else {
-            if (days[1].purpose === 'professional') {
-              days[1].lumpSums.catering = await this.getCateringRefund(days[1] as TravelDayFullCountry<_id>, 'catering8', claimSpouseRefund)
-            }
-          }
-        }
-      } else if (days.length === 1) {
-        if (days[0].purpose === 'professional') {
-          days[0].lumpSums.catering = await this.getCateringRefund(days[0] as TravelDayFullCountry<_id>, 'catering8', claimSpouseRefund)
-        }
-      }
-    }
-  }
-
-  async addOvernightRefunds(days: TravelDay<_id>[], stages: Stage<_id, binary>[], claimSpouseRefund: boolean) {
-    let stageIndex = 0
-    for (let i = 0; i < days.length; i++) {
-      const day = days[i] as TravelDayFullCountry<_id>
-      if (day.overnightRefund && day.purpose === 'professional') {
-        if (i === days.length - 1) {
-          break
-        }
-        const midnight = new Date(day.date).valueOf() + 86_400_000 - 1
-        while (stageIndex < stages.length - 1 && midnight - new Date(stages[stageIndex].arrival).valueOf() > 0) {
-          stageIndex++
-        }
-        if (
-          midnight - new Date(stages[stageIndex].departure).valueOf() > 0 &&
-          new Date(stages[stageIndex].arrival).valueOf() - midnight > 0
-        ) {
-          continue
-        }
-        const refund = { amount: 0 }
-        const amount = (await this.lumpSumCalculator.getLumpSum(day.country, new Date(day.date), day.special)).overnight
-        refund.amount = multiplyAmountAndRound(
-          amount,
-          this.travelSettings.factorOvernightLumpSumExceptions.indexOf(day.country._id) === -1
-            ? this.travelSettings.factorOvernightLumpSum
-            : 1
-        )
-
-        if (this.travelSettings.allowSpouseRefund && claimSpouseRefund) {
-          refund.amount = multiplyAmount(refund.amount, 2)
-        }
-        day.lumpSums.overnight = { refund }
-      }
-    }
-  }
-
-  getProfessionalShare(days: InputTravelDay[]) {
+  getProfessionalShare(days: DayInput[]) {
     if (days.length > 0) {
       let professionalDays = 0
       let calc = false
@@ -425,71 +91,5 @@ export class TravelCalculator {
       return 1
     }
     return null
-  }
-
-  addRefundsForOwnCar(stages: Stage<_id, binary>[]) {
-    for (const stage of stages) {
-      if (stage.transport.type === 'ownCar') {
-        if (stage.transport.distance && stage.transport.distanceRefundType) {
-          const grossAmount = multiplyAmountAndRound(
-            stage.transport.distance,
-            this.travelSettings.distanceRefunds[stage.transport.distanceRefundType]
-          )
-          stage.cost = Object.assign(stage.cost, { currency: baseCurrency })
-          const position = stage.cost.positions.find((position) => position.kind === 'ownCar')
-          if (position) {
-            position.grossAmount = grossAmount
-            position.vatRate = 0
-          }
-        }
-      }
-    }
-  }
-}
-
-export default class LumpSumCalculator {
-  fallbackLumpSumCountry!: CountryCode
-  getCountryById: (id: CountryCode) => Promise<Country>
-
-  constructor(getCountryById: (id: CountryCode) => Promise<Country>, fallbackLumpSumCountry: CountryCode) {
-    this.getCountryById = getCountryById
-    this.setFallBackLumpSumCountry(fallbackLumpSumCountry)
-  }
-
-  setFallBackLumpSumCountry(fallbackLumpSumCountry: CountryCode) {
-    this.fallbackLumpSumCountry = fallbackLumpSumCountry
-  }
-
-  async getLumpSum(country: Country, date: Date, special: string | undefined = undefined): Promise<LumpSum> {
-    if (country.lumpSumsFrom) {
-      const lumpSumFrom = await this.getCountryById(country.lumpSumsFrom)
-      return this.getLumpSum(lumpSumFrom, date)
-    }
-    let lumpSum: CountryLumpSum | null = null
-    for (const ls of country.lumpSums) {
-      const validUntil = ls.validUntil ? new Date(ls.validUntil) : null
-      const validUntilValue = validUntil
-        ? Date.UTC(validUntil.getUTCFullYear(), validUntil.getUTCMonth(), validUntil.getUTCDate(), 23, 59, 59, 999).valueOf()
-        : null
-      if ((!validUntilValue || date.valueOf() <= validUntilValue) && date.valueOf() >= new Date(ls.validFrom).valueOf()) {
-        lumpSum = ls
-        break
-      }
-    }
-    if (lumpSum) {
-      if (special && lumpSum.specials) {
-        for (const lumpSumSpecial of lumpSum.specials) {
-          if (lumpSumSpecial.city === special) {
-            return lumpSumSpecial
-          }
-        }
-      }
-      return lumpSum
-    } else if (country._id !== this.fallbackLumpSumCountry) {
-      const fallbackLumpSumCountry = await this.getCountryById(this.fallbackLumpSumCountry)
-      return this.getLumpSum(fallbackLumpSumCountry, date)
-    }
-
-    throw new Error(`No valid lumpSum found for Country: ${country._id} for date: ${date}`)
   }
 }

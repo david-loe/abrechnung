@@ -1,7 +1,7 @@
 import test from 'ava'
 import displaySettings from '../data/displaySettings.js'
 import de from '../locales/de.json' with { type: 'json' }
-import { Advance, AdvanceState, baseCurrency, Category, ExpenseReport, ExpenseReportState } from '../types.js'
+import { Advance, AdvanceState, Category, defaultSettlementSettings, ExpenseReport, ExpenseReportState, euro } from '../types.js'
 import Formatter from '../utils/formatter.js'
 import { readPdf } from './_pdf.js'
 import printerSettings from './printerSettings.js'
@@ -15,7 +15,7 @@ const advance: Advance<string> = {
   reference: 1,
   owner: user,
   editor: user,
-  project: { _id: 'project', identifier: 'PROJECT', organisation: 'organisation', balance: { amount: 0 } },
+  project: { _id: 'project', identifier: 'PROJECT', ...defaultSettlementSettings, organisation: 'organisation', balance: { amount: 0 } },
   comments: [],
   state: AdvanceState.APPLIED_FOR,
   log: {},
@@ -24,8 +24,8 @@ const advance: Advance<string> = {
   bookings: [],
   history: [],
   historic: false,
-  budget: { amount: 100, currency: baseCurrency },
-  balance: { amount: 100, currency: baseCurrency },
+  budget: { amount: 100, currency: euro },
+  balance: { amount: 100, currency: euro },
   reason: 'Test reason',
   offsetAgainst: []
 }
@@ -163,7 +163,7 @@ function groupedExpenseFixture() {
       description: 'Einkauf Sommerfest',
       note: 'Helferteam',
       cost: {
-        currency: baseCurrency,
+        currency: euro,
         date: '2026-06-12',
         receipts: [],
         positions: [
@@ -176,7 +176,7 @@ function groupedExpenseFixture() {
     {
       _id: 'single',
       description: 'Miete',
-      cost: { currency: baseCurrency, date: '2026-06-13', receipts: [], positions: [{ ...position, vatRate: 0, grossAmount: 85 }] }
+      cost: { currency: euro, date: '2026-06-13', receipts: [], positions: [{ ...position, vatRate: 0, grossAmount: 85 }] }
     }
   ]
   return { report, printer }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'ava'
 import fc from 'fast-check'
-import { type AddUpReport, type AddUpTravel, baseCurrency, idDocumentToId } from '../types.js'
+import { type AddUpReport, type AddUpTravel, defaultSettlementSettings, euro, idDocumentToId } from '../types.js'
 import { CurrencyConverter, ExchangeRateProvider } from './currencyConverter.js'
 import {
   addUp,
@@ -118,7 +118,7 @@ test('money: a valid manual VAT override determines the net amount', (t) => {
 })
 
 test('money: project allocation preserves signed expenses and prevents negative reimbursements', (t) => {
-  const project = (id: string) => ({ _id: id, identifier: id, organisation: 'org', balance: { amount: 0 } })
+  const project = (id: string) => ({ _id: id, identifier: id, ...defaultSettlementSettings, organisation: 'org', balance: { amount: 0 } })
   const category = {
     _id: 'category',
     name: 'Expenses',
@@ -130,7 +130,7 @@ test('money: project allocation preserves signed expenses and prevents negative 
   fc.assert(
     fc.property(fc.array(fc.tuple(cents, fc.constantFrom('A', 'B', 'C')), { minLength: 1, maxLength: 30 }), (values) => {
       const cost = {
-        currency: baseCurrency,
+        currency: euro,
         date: new Date('2024-01-01'),
         receipts: [],
         positions: values.map(([amount, id], index) => ({
@@ -169,7 +169,7 @@ test('money: mixed travel costs respect every professional share, including zero
       fc.integer({ min: 0, max: 100 }),
       fc.boolean(),
       (amounts, percentage, asStages) => {
-        const project = { _id: 'project', identifier: 'PROJECT', organisation: 'org', balance: { amount: 0 } }
+        const project = { _id: 'project', identifier: 'PROJECT', ...defaultSettlementSettings, organisation: 'org', balance: { amount: 0 } }
         const category = {
           _id: 'category',
           name: 'Expenses',
@@ -183,7 +183,7 @@ test('money: mixed travel costs respect every professional share, including zero
           description: 'Mixed travel cost',
           purpose: 'mixed' as const,
           cost: {
-            currency: baseCurrency,
+            currency: euro,
             date: '2026-07-01',
             receipts: [],
             positions: [{ _id: `${index}-position`, kind: 'manual' as const, grossAmount: amount / 100, vatRate: 0, project, category }]

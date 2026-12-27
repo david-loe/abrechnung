@@ -69,7 +69,7 @@
     "rateLimitExceeded": "¡Límite de solicitudes superado!",
     "reloadRequired": "Se requiere recargar",
     "reportCurrencyConflict": "Todos los gastos y anticipos deben usar la moneda seleccionada para el informe.",
-    "reportExchangeRatePending": "El total en EUR se mostrará cuando se establezca el tipo de cambio del informe.",
+    "reportExchangeRatePending": "El total en {currency} se mostrará cuando se establezca el tipo de cambio del informe.",
     "reviewBlockedByConflictsX": "Conflictos bloqueantes: {X}.",
     "reviewBlockedByValidationErrorsX": "Resuelve los {X} errores de validación para enviar.",
     "reviewRequirementsNotMet": "El reporte todavía no se puede enviar a revisión.",
@@ -94,6 +94,7 @@
     "XHasUnusedAdvance": "{X} aún tiene un anticipo que actualmente no se está compensando."
   },
   "csv": {
+    "baseCurrencyAmount": "Importe convertido en {currency}",
     "cateringAmount": "Dieta de manutención calculada",
     "destinationCountry": "Destino - país",
     "destinationPlace": "Destino - lugar",
@@ -103,7 +104,6 @@
     "endCountry": "País de destino",
     "endPlace": "Lugar de destino",
     "endSpecial": "Destino - ubicación especial",
-    "euroAmount": "Importe convertido en EUR",
     "exchangeRate": "Tipo de cambio",
     "exchangeRateDate": "Fecha del tipo de cambio",
     "lastPlaceOfWorkCountry": "Último lugar de trabajo - país",
@@ -326,7 +326,7 @@
     "autoSelectAvailableAdvances": "Seleccionar anticipos disponibles automáticamente",
     "backToApplicant": "Volver al solicitante",
     "balance": "Saldo",
-    "balanceInBaseCurrency": "Saldo en EUR",
+    "balanceInBaseCurrency": "Saldo en {currency}",
     "bankAccount": "Cuenta bancaria",
     "bankDetails": "Detalles bancarios",
     "bic": "BIC",

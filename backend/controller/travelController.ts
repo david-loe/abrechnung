@@ -15,7 +15,6 @@ import {
 } from '@tsoa/runtime'
 import {
   BookingExportPackageRequest,
-  baseCurrency,
   IdDocument,
   Travel as ITravel,
   User as IUser,
@@ -88,7 +87,7 @@ function createImportedStage(stage: Stage<Types.ObjectId, mongo.Binary>, targetT
       country: idDocumentToId(country)
     })),
     transport: { ...stage.transport },
-    cost: { positions, currency: baseCurrency._id, receipts: [] },
+    cost: { positions, currency: targetTravel.project.baseCurrency, receipts: [] },
     purpose: stage.purpose,
     note: stage.note
   }
