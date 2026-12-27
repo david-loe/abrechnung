@@ -6,7 +6,6 @@ import {
   Country,
   CountryCode,
   CountryLumpSum,
-  CountrySimple,
   LumpSum,
   LumpsumType,
   Place,
@@ -187,7 +186,9 @@ export class TravelCalculator {
           // More than 1 night
           if (getDiffInDays(stage.departure, stage.arrival) > 1) {
             if (['ownCar', 'otherTransport'].indexOf(stage.transport.type) !== -1) {
-              if (stage.midnightCountries) borderCrossings.push(...(stage.midnightCountries as { date: Date; country: CountrySimple }[]))
+              for (const { date, country } of stage.midnightCountries ?? []) {
+                borderCrossings.push({ date: new Date(date), country })
+              }
             } else if (stage.transport.type === 'airplane') {
               borderCrossings.push({
                 date: new Date(new Date(stage.departure).valueOf() + 86_400_000),
