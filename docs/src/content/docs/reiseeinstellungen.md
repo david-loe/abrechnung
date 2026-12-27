@@ -10,8 +10,8 @@ sidebar: { label: "Reiseeinstellungen" }
 ## Antrag und Reisezeitraum
 
 - **Reiseanträge für die Vergangenheit erlauben** – Setze den Haken für nachträgliche Anträge. Wer Reisen [direkt anlegen darf](../berechtigungen/), kann auch ohne Haken einen vergangenen Reisebeginn wählen.
-- **Maximale Länge einer Dienstreise** – Zwischen Start- und Enddatum dürfen höchstens 92 Tage liegen. Setzt du den Wert auf `2`, kann eine am Montag beginnende Reise spätestens am Mittwoch enden.
-- **Abweichungstoleranz der Etappen** – Fahrten dürfen bis zu drei Tage vor dem beantragten Beginn und nach dem Ende liegen. Bei `0` gelten nur die beantragten Tage. Liegen etwa [importierte Etappen](../reisekosten/#etappen-aus-einer-früheren-reise-übernehmen) außerhalb, warnt die App.
+- **Maximale Länge einer Dienstreise** – Der gespeicherte Wert bestimmt, wie viele Tage höchstens zwischen Start- und Enddatum liegen dürfen (Vorgabe 92 Tage). Bei `2` kann eine am Montag beginnende Reise spätestens am Mittwoch enden.
+- **Abweichungstoleranz der Etappen** – Die gespeicherte Toleranz gilt vor und nach dem beantragten Reisezeitraum (Vorgabe jeweils drei Tage). Bei `0` gelten nur die beantragten Tage. Überschreiten etwa [importierte Etappen](../reisekosten/#etappen-aus-einer-früheren-reise-übernehmen) die Toleranz, warnt die App.
 - **Abrechnung für Ehepartner bei Reisen erlauben** – Wer im Antrag **Ehepartner mitabrechnen** wählt, muss die Mitreisenden namentlich angeben. Die App verdoppelt dann nur die Verpflegungs- und Übernachtungspauschalen.
 
 ## Wann warnt die App?

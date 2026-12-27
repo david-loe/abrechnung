@@ -22,7 +22,11 @@ Trage je Regel ganze Tage ein. **0** schaltet die jeweilige Löschung aus. Bei e
 
 Vorschüsse und laufende Prüfungen sind ausgenommen. Der [Löschschutz für Eigentümer](../einstellungen/#wer-darf-abgeschlossene-vorgänge-löschen) hat keinen Einfluss auf die automatische Löschung.
 
-**Was bleibt erhalten?** Der Löschlauf entfernt den aktuellen Vorgang. Frühere Fassungen und Belegdateien bleiben in der Datenbank. Für Kopien in [Paperless-ngx](../webhooks/) und für Sicherungen gelten eure dortigen Aufbewahrungsregeln.
+**Was bleibt erhalten?** Der Löschlauf entfernt den aktuellen Vorgang. Frühere Fassungen und Belegdateien bleiben in der Datenbank.
+
+Bei genehmigten Reisen bleibt auch der separate Datensatz `ApprovedTravel` erhalten. Die Namen der reisenden und der genehmigenden Person sowie Zeitraum, Ziel und Reisegrund können deshalb weiterhin im PDF **Liste aller genehmigten Reisen** erscheinen.
+
+Für Kopien in [Paperless-ngx](../webhooks/) und für Sicherungen gelten eure dortigen Aufbewahrungsregeln.
 
 ## Zeitplan und Vorwarnung
 

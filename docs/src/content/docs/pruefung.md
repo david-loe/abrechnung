@@ -49,4 +49,4 @@ Unter **Auslagen prüfen** kannst du mit **Auslagenabrechnung erstellen** die Pe
 
 Für mehrere Personen lade in der **Liste** unter **Auslagen prüfen** die **CSV Vorlage** herunter. Trage ab Zeile 3 pro Abrechnung die E-Mail-Adresse des Kontos (`owner`) und die Kennung eines von dir betreuten Projekts (`project`) ein. Ein Name ist optional. Lass `currency` für Euro leer. Prüfe nach **CSV Import** unter **Anzeigen In Arbeit** auch die zugeordneten Vorschüsse.
 
-Willst du mehrere Einkäufe in **eine** Abrechnung übernehmen, verwende die [CSV Vorlage in der geöffneten Abrechnung](../auslagen/#mehrere-auslagen-per-csv-importieren).
+Willst du mehrere Einkäufe in **eine** Abrechnung übernehmen? Öffne unter **Auslagen prüfen → Anzeigen In Arbeit** die Abrechnung der anderen Person. Schalte im Menü mit den drei Punkten **Schreibgeschützt** aus. Neben **Auslage hinzufügen** erscheinen dann **CSV Import** und die [CSV Vorlage](../auslagen/#mehrere-auslagen-per-csv-importieren).
